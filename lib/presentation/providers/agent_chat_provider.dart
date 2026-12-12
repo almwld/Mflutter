@@ -162,7 +162,8 @@ class AgentChatProvider extends ChangeNotifier {
         return;
       }
       _streamingAnswer = '';
-      task = task.copyWith(\n        status: TaskStatus.completed,
+      task = task.copyWith(
+        status: TaskStatus.completed,
         completedAt: DateTime.now(),
         finalAnswer: answer,
       );
