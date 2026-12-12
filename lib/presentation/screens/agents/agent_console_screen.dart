@@ -161,7 +161,8 @@ class _AgentConsoleViewState extends State<_AgentConsoleView> {
               Expanded(
                 child: _Transcript(
                   task: task,
-                  messages: provider.messages,\n                  streamingAnswer: provider.streamingAnswer,\n                  loadingKnowledge: provider.loadedKnowledgeSources.isEmpty,
+                  messages: provider.messages,
+                  streamingAnswer: provider.streamingAnswer,\n                  loadingKnowledge: provider.loadedKnowledgeSources.isEmpty,
                 ),
               ),
               _Composer(
