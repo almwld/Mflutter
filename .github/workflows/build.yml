@@ -124,7 +124,7 @@ jobs:
           if "import io.flutter.embedding.engine.FlutterEngine" not in source:
               source = source.replace(
                   "import io.flutter.embedding.android.FlutterFragmentActivity",
-                  "import io.flutter.embedding.android.FlutterFragmentActivity\\nimport io.flutter.embedding.engine.FlutterEngine"
+                  "import io.flutter.embedding.android.FlutterFragmentActivity\nimport io.flutter.embedding.engine.FlutterEngine"
               )
           if "VoiceCaptureBridge.register" not in source:
               source, count = re.subn(
