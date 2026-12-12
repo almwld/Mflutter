@@ -65,6 +65,9 @@ flutter:
         - asset: assets/fonts/Amiri-Regular.ttf
         - asset: assets/fonts/Amiri-Bold.ttf
           weight: 700
+    - family: MudabbirOld
+      fonts:
+        - asset: assets/fonts/MudabbirOld.ttf
     - family: Musnad
       fonts:
         - asset: assets/fonts/MudabbirMusnad.ttf
