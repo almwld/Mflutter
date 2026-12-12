@@ -151,6 +151,12 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
 
+      - name: Prepare pinned offline Arabic voice models
+        run: python3 tool/prepare_voice_models.py
+
+      - name: Patch flutter_whisper native WAV/JNI backend
+        run: python3 tool/patch_flutter_whisper.py
+
       - name: Remove obsolete Tesseract Gradle buildscript
         run: |
           python3 - <<'PY'
