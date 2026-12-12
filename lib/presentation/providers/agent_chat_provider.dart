@@ -26,11 +26,13 @@ class AgentChatProvider extends ChangeNotifier {
   int _executionGeneration = 0;
   bool _initialized = false;
   String? _selectedAgent;
+  String _streamingAnswer = '';
 
   AgentTask? get activeTask => _activeTask;
   List<String> get messages => List.unmodifiable(_messages);
   bool get paused => _paused;
   String? get selectedAgent => _selectedAgent;
+  String get streamingAnswer => _streamingAnswer;
   int get agentCount => AgentRegistry.all.length;
   int get indexedDocumentCount => _knowledge.documentCount;
   List<String> get loadedKnowledgeSources => _knowledge.loadedSources;
@@ -65,6 +67,7 @@ class AgentChatProvider extends ChangeNotifier {
     final generation = ++_executionGeneration;
     _cancelled = false;
     _paused = false;
+    _streamingAnswer = '';
     _attemptsByAgent.clear();
 
     final agents = _route(clean);
@@ -158,8 +161,7 @@ class AgentChatProvider extends ChangeNotifier {
         _markCancelledIfCurrent(task);
         return;
       }
-      task = task.copyWith(
-        status: TaskStatus.completed,
+      _streamingAnswer = '';\n      task = task.copyWith(\n        status: TaskStatus.completed,
         completedAt: DateTime.now(),
         finalAnswer: answer,
       );
@@ -525,7 +527,8 @@ class AgentChatProvider extends ChangeNotifier {
           question: task.userQuery,
           evidence: boundedEvidence,
           maxTokens: 512,
-        );
+          onToken: (token) {\n            _streamingAnswer += token;\n            notifyListeners();\n          },
+        );\n        _streamingAnswer = '';
         return 'إجابة مولّدة محليًا بواسطة نموذج GGUF المحمّل (ليست نصًا قرآنيًا):\n'
             '$generated\n\n'
             'الأدلة المسترجعة من التطبيق، للرجوع والتحقق:\n$evidence\n\n'
