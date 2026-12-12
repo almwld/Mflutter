@@ -17,12 +17,16 @@ Build a guided video-production workflow inspired by Luma's agentic creative pro
 ## Provider capability map
 
 Use the current Luma Agents API documentation as the source of truth:
-- Create: `POST /v1/generations`
-- Poll: `GET /v1/generations/{id}`
-- Download: use the returned output URL promptly; signed output URLs are temporary.
-- Video model: `ray-3.2`
-- Modes: text-to-video, image-to-video, multi-keyframe image-to-video, video edit, reframe, and extension where supported.
-- Validate combinations of duration, resolution, HDR, start/end frames, and keyframes against the live provider schema. Do not assume every option can be combined.
+- API base URL: `https://agents.lumalabs.ai/v1`.
+- Create: `POST /generations` (returns a generation ID and initial state).
+- Poll: `GET /generations/{id}` until `completed` or `failed`.
+- Download: use `assets[].url` / returned output URL promptly; presigned output URLs are temporary (the guide currently documents one-hour validity).
+- Video model: `ray-3.2`.
+- Modes: text-to-video and image-to-video (`type: video`), multi-keyframe guidance, video edit (`video_edit`), and reframe (`video_reframe`). Extend by anchoring to a prior generation where supported.
+- Current documented standard durations are `5s` and `10s`; resolutions include `360p`, `540p`, `720p`, and `1080p`. Confirm the live schema before exposing options.
+- Multi-keyframe requests require a parallel `keyframe_indexes` array. The documented API schema allows up to 64 keyframes; indexes must be unique and within the output frame range. Keyframes cannot be combined with start/end frame or loop fields.
+- HDR, 10-second duration, loop, and start/end-frame combinations have provider-side restrictions. Validate combinations against the live schema rather than assuming all options can be combined.
+- Status values documented by the API are `queued`, `processing`, `completed`, and `failed`.
 
 ## Cost, safety, and privacy
 
@@ -43,3 +47,11 @@ Use the current Luma Agents API documentation as the source of truth:
 - `GET /api/video/projects/{projectId}` — restore project, shots, references, and generation history.
 
 These are proposed application endpoints, not existing endpoints. Implement and secure them on the backend before enabling paid generation in the app.
+
+
+## Official references
+
+- [Luma Agents API overview](https://docs.agents.lumalabs.ai/guides/)
+- [Ray 3.2 video generation](https://docs.agents.lumalabs.ai/guides/videos/generation/)
+- [Generation create endpoint](https://docs.agents.lumalabs.ai/api/resources/generations/methods/create/)
+- [Video capabilities](https://docs.agents.lumalabs.ai/guides/videos/)
