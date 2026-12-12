@@ -20,7 +20,7 @@ Use the current Luma Agents API documentation as the source of truth:
 - API base URL: `https://agents.lumalabs.ai/v1`.
 - Create: `POST /generations` (returns a generation ID and initial state).
 - Poll: `GET /generations/{id}` until `completed` or `failed`.
-- Download: use `assets[].url` / returned output URL promptly; presigned output URLs are temporary (the guide currently documents one-hour validity).
+- Download: use `output[].url` promptly; presigned output URLs are temporary (the guide currently documents one-hour validity).
 - Video model: `ray-3.2`.
 - Modes: text-to-video and image-to-video (`type: video`), multi-keyframe guidance, video edit (`video_edit`), and reframe (`video_reframe`). Extend by anchoring to a prior generation where supported.
 - Current documented standard durations are `5s` and `10s`; resolutions include `360p`, `540p`, `720p`, and `1080p`. Confirm the live schema before exposing options.
