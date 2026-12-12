@@ -44,6 +44,7 @@ import 'challenges_screen.dart';
 import 'leaderboard_screen.dart';
 import 'planets_screen.dart';
 import 'letters_screen.dart';
+import 'star_sky_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -528,6 +529,7 @@ class _MoreScreenState extends State<MoreScreen> {
       ('التحديات', Icons.flag_outlined, const ChallengesScreen()),
       ('لوحة المتصدرين', Icons.leaderboard_rounded, const LeaderboardScreen()),
       ('علم الكواكب', Icons.public_rounded, const PlanetsScreen()),
+      ('Star Sky - سماء النجوم', Icons.nights_stay_rounded, const StarSkyScreen()),
       ('علم الحروف', Icons.abc_rounded, const LettersScreen()),
     ];
     final normalizedQuery = _normalizeSearchText(_query.trim());
