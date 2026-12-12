@@ -527,8 +527,12 @@ class AgentChatProvider extends ChangeNotifier {
           question: task.userQuery,
           evidence: boundedEvidence,
           maxTokens: 512,
-          onToken: (token) {\n            _streamingAnswer += token;\n            notifyListeners();\n          },
-        );\n        _streamingAnswer = '';
+          onToken: (token) {
+            _streamingAnswer += token;
+            notifyListeners();
+          },
+        );
+        _streamingAnswer = '';
         return 'إجابة مولّدة محليًا بواسطة نموذج GGUF المحمّل (ليست نصًا قرآنيًا):\n'
             '$generated\n\n'
             'الأدلة المسترجعة من التطبيق، للرجوع والتحقق:\n$evidence\n\n'
