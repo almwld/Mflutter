@@ -210,7 +210,7 @@ class LocalGgufRuntimeService extends ChangeNotifier {
     notifyListeners();
 
     final result = Completer<String>();
-    () async {
+    unawaited(() async {
       try {
         await previous;
         result.complete(await _generateGroundedAnswerNow(
@@ -226,7 +226,7 @@ class LocalGgufRuntimeService extends ChangeNotifier {
         release.complete();
         notifyListeners();
       }
-    }();
+    }());
     return result.future;
   }
 
@@ -254,8 +254,8 @@ class LocalGgufRuntimeService extends ChangeNotifier {
     final prompt = 'أنت مساعد عربي يعمل محليًا داخل تطبيق مُدَبِّر. '
         'أجب باللغة العربية. استخدم الأدلة المرفقة فقط للادعاءات المتعلقة بالقرآن. '
         'لا تخترع آيات أو مراجع أو أسماء مصادر. إذا لم تكف الأدلة فصرّح بذلك. '
-        'ميّز بين نص المصدر والاستنتاج المولّد.\\n\\n'
-        'السؤال: $question\\n\\nالأدلة المحلية:\\n$evidence';
+        'ميّز بين نص المصدر والاستنتاج المولّد.\n\n'
+        'السؤال: $question\n\nالأدلة المحلية:\n$evidence';
     final buffer = StringBuffer();
     _generating = true;
     _status = 'جارٍ التوليد محليًا...';
@@ -292,8 +292,8 @@ class LocalGgufRuntimeService extends ChangeNotifier {
   }
 
   Future<void> unloadModel() async {
-    if (_busy || _generating) {
-      throw StateError('أوقف العملية الحالية قبل تحرير النموذج.');
+    if (_busy || _generating || _queuedGenerations > 0) {
+      throw StateError('انتظر انتهاء طابور الاستدلال قبل تحرير النموذج.');
     }
     final controller = _controller;
     _controller = null;
