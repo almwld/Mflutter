@@ -98,7 +98,7 @@ jobs:
           if "android.permission.CAMERA" not in text:
               text = text.replace(marker, marker + permissions)
           if "android.permission.RECORD_AUDIO" not in text:
-              text = text.replace(marker, marker + '\\n          <uses-permission android:name="android.permission.RECORD_AUDIO" />')
+              text = text.replace(marker, marker + '\n          <uses-permission android:name="android.permission.RECORD_AUDIO" />')
           manifest.write_text(text)
 
           # Install the app-owned native microphone bridge into the generated host.
@@ -121,7 +121,7 @@ jobs:
                   activity = candidate
           if "VoiceCaptureBridge.register" not in activity.read_text():
               source = activity.read_text()
-              source = source.replace("import io.flutter.embedding.android.FlutterFragmentActivity", "import io.flutter.embedding.android.FlutterFragmentActivity\\nimport io.flutter.embedding.engine.FlutterEngine")
+              source = source.replace("import io.flutter.embedding.android.FlutterFragmentActivity", "import io.flutter.embedding.android.FlutterFragmentActivity\nimport io.flutter.embedding.engine.FlutterEngine")
               source = source.replace("class MainActivity : FlutterFragmentActivity() {", """class MainActivity : FlutterFragmentActivity() {
               override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
                   super.configureFlutterEngine(flutterEngine)
