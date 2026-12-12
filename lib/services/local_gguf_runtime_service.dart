@@ -129,7 +129,7 @@ class LocalGgufRuntimeService extends ChangeNotifier {
 
   Future<void> loadModel({int threads = 4, int contextSize = 2048}) async {
     _ensureAndroid();
-    if (_busy || _generating) throw StateError('أوقف العملية الحالية قبل تحميل النموذج.');
+    if (_busy || _generating || _queuedGenerations > 0) throw StateError('انتظر انتهاء طابور الاستدلال قبل تحميل نموذج آخر.');
     _busy = true;
     _status = 'جارٍ تحميل النموذج داخل llama.cpp...';
     notifyListeners();
