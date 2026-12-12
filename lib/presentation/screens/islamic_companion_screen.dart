@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 
-import '../../../services/islamic_companion_service.dart';
+import 'daily_verse_screen.dart';
+import 'recitation_screen.dart';
+
+import '../../services/islamic_companion_service.dart';
 
 class IslamicCompanionScreen extends StatefulWidget {
   const IslamicCompanionScreen({super.key});
@@ -24,12 +27,20 @@ class _IslamicCompanionScreenState extends State<IslamicCompanionScreen> {
   }
 
   Future<void> _load() async {
-    final state = await _service.loadToday();
-    if (!mounted) return;
-    setState(() {
-      _state = state;
-      _loading = false;
-    });
+    try {
+      final state = await _service.loadToday();
+      if (!mounted) return;
+      setState(() {
+        _state = state;
+        _loading = false;
+      });
+    } catch (error) {
+      if (!mounted) return;
+      setState(() => _loading = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('تعذر تحميل تقدمك اليوم: $error')),
+      );
+    }
   }
 
   Future<void> _save(IslamicCompanionState next) async {
@@ -39,6 +50,12 @@ class _IslamicCompanionScreenState extends State<IslamicCompanionScreen> {
     });
     try {
       await _service.saveToday(next);
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('تعذر حفظ التغيير: $error')),
+      );
+      await _load();
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -193,6 +210,33 @@ class _IslamicCompanionScreenState extends State<IslamicCompanionScreen> {
                         ),
                       ],
                     ),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                _sectionTitle(context, 'مساحتك الإسلامية'),
+                Card(
+                  child: Column(
+                    children: [
+                      ListTile(
+                        leading: Icon(Icons.auto_awesome_rounded, color: colors.primary),
+                        title: const Text('آية اليوم'),
+                        subtitle: const Text('من فهرس القرآن المحلي مع موضعها في المصحف'),
+                        trailing: const Icon(Icons.chevron_left_rounded),
+                        onTap: () => Navigator.of(context).push(
+                          MaterialPageRoute(builder: (_) => const DailyVerseScreen()),
+                        ),
+                      ),
+                      const Divider(height: 1),
+                      ListTile(
+                        leading: Icon(Icons.headphones_rounded, color: colors.primary),
+                        title: const Text('التلاوة الصوتية'),
+                        subtitle: const Text('اختر السورة واستمع إلى التلاوة'),
+                        trailing: const Icon(Icons.chevron_left_rounded),
+                        onTap: () => Navigator.of(context).push(
+                          MaterialPageRoute(builder: (_) => const RecitationScreen()),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
                 const SizedBox(height: 12),
