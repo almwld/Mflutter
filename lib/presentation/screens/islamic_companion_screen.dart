@@ -19,6 +19,7 @@ class _IslamicCompanionScreenState extends State<IslamicCompanionScreen> {
   IslamicCompanionState _state = IslamicCompanionState.empty();
   bool _loading = true;
   bool _saving = false;
+  int _streak = 0;
 
   @override
   void initState() {
@@ -29,9 +30,11 @@ class _IslamicCompanionScreenState extends State<IslamicCompanionScreen> {
   Future<void> _load() async {
     try {
       final state = await _service.loadToday();
+      final streak = await _service.getCurrentStreak();
       if (!mounted) return;
       setState(() {
         _state = state;
+        _streak = streak;
         _loading = false;
       });
     } catch (error) {
@@ -50,6 +53,8 @@ class _IslamicCompanionScreenState extends State<IslamicCompanionScreen> {
     });
     try {
       await _service.saveToday(next);
+      final streak = await _service.getCurrentStreak();
+      if (mounted) setState(() => _streak = streak);
     } catch (error) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -104,6 +109,8 @@ class _IslamicCompanionScreenState extends State<IslamicCompanionScreen> {
               padding: const EdgeInsets.all(16),
               children: [
                 _introCard(colors),
+                const SizedBox(height: 10),
+                _streakCard(context),
                 const SizedBox(height: 16),
                 _sectionTitle(context, 'صلوات اليوم'),
                 Card(
@@ -248,6 +255,43 @@ class _IslamicCompanionScreenState extends State<IslamicCompanionScreen> {
                 ),
               ],
             ),
+    );
+  }
+
+  Widget _streakCard(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Row(
+          children: [
+            Icon(Icons.local_fire_department_outlined,
+                color: colors.primary, size: 30),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text('أيام النشاط المتتالية'),
+                  Text(
+                    '$_streak يوم',
+                    style: theme.textTheme.titleLarge?.copyWith(
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Text(
+              'الاستمرار بلطف',
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: colors.onSurfaceVariant,
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 
