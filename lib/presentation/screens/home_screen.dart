@@ -34,6 +34,7 @@ import 'personalization_screen.dart';
 import 'player_profile_screen.dart';
 import 'recitation_screen.dart';
 import 'help_screen.dart';
+import 'islamic_companion_screen.dart';
 import 'package:provider/provider.dart';
 import '../providers/abjad_provider.dart';
 import '../providers/training_provider.dart';
@@ -494,6 +495,7 @@ class _MoreScreenState extends State<MoreScreen> {
   @override
   Widget build(BuildContext context) {
     final items = [
+      ('رفيقي الإيماني', Icons.nightlight_round, const IslamicCompanionScreen()),
       ('الوكلاء', Icons.psychology_alt_rounded, const AgentsScreen()),
       ('مستكشف المعرفة', Icons.auto_stories_rounded, const OccultExplorerScreen()),
       ('التدبر', Icons.lightbulb_outline_rounded, const InsightScreen()),
