@@ -97,7 +97,15 @@ jobs:
           """
           if "android.permission.CAMERA" not in text:
               text = text.replace(marker, marker + permissions)
+          if "android.permission.RECORD_AUDIO" not in text:
+              text = text.replace(marker, marker + '\\n          <uses-permission android:name="android.permission.RECORD_AUDIO" />')
           manifest.write_text(text)
+
+          # Install the app-owned native microphone bridge into the generated host.
+          import shutil
+          kotlin_root = Path("android/app/src/main/kotlin/com/mudabbir/mudabbir_al_asrar")
+          kotlin_root.mkdir(parents=True, exist_ok=True)
+          shutil.copyfile("tool/android/VoiceCaptureBridge.kt", kotlin_root / "VoiceCaptureBridge.kt")
 
           activity = Path("android/app/src/main/kotlin/com/mudabbir/mudabbir_al_asrar/MainActivity.kt")
           if activity.exists():
@@ -106,9 +114,21 @@ jobs:
                   text = "import io.flutter.embedding.android.FlutterFragmentActivity\n\n" + text
               activity.write_text(text)
           else:
-              for candidate in Path("android/app/src/main/kotlin").rglob("MainActivity.kt"):
+              candidates = list(Path("android/app/src/main/kotlin").rglob("MainActivity.kt"))
+              for candidate in candidates:
                   text = candidate.read_text().replace("FlutterActivity", "FlutterFragmentActivity")
                   candidate.write_text(text)
+                  activity = candidate
+          if "VoiceCaptureBridge.register" not in activity.read_text():
+              source = activity.read_text()
+              source = source.replace("import io.flutter.embedding.android.FlutterFragmentActivity", "import io.flutter.embedding.android.FlutterFragmentActivity\\nimport io.flutter.embedding.engine.FlutterEngine")
+              source = source.replace("class MainActivity : FlutterFragmentActivity() {", """class MainActivity : FlutterFragmentActivity() {
+              override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
+                  super.configureFlutterEngine(flutterEngine)
+                  VoiceCaptureBridge.register(this, flutterEngine.dartExecutor.binaryMessenger)
+              }
+          """)
+              activity.write_text(source)
 
           PY
 
