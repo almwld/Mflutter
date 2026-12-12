@@ -51,7 +51,7 @@ class _IslamicCompanionScreenState extends State<IslamicCompanionScreen> {
 
   Future<void> _changePages(int delta) {
     return _save(_state.copyWith(
-      quranPages: (_state.quranPages + delta).clamp(0, 604),
+      quranPages: (_state.quranPages + delta).clamp(0, 604).toInt(),
     ));
   }
 
