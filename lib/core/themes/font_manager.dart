@@ -1,15 +1,15 @@
 import 'package:flutter/material.dart';
 
-/// 🔤 نظام الخطوط
+/// نظام الخطوط المعتمدة في مُدَبِّر الأسرار العليا.
 enum MudabbirFont { amiri, uthmani, musnad, kufi, hieroglyphic }
 
 class FontManager {
   static const Map<MudabbirFont, String> _fontFamilies = {
     MudabbirFont.amiri: 'Amiri',
-    MudabbirFont.uthmani: 'Amiri',       // نستخدم Amiri بدل Uthmani
+    MudabbirFont.uthmani: 'Amiri',
     MudabbirFont.musnad: 'Musnad',
-    MudabbirFont.kufi: 'Amiri',          // كوفي مبسط
-    MudabbirFont.hieroglyphic: 'Amiri',
+    MudabbirFont.kufi: 'MudabbirOld',
+    MudabbirFont.hieroglyphic: 'NotoSansEgyptianHieroglyphs',
   };
 
   static String getFamily(MudabbirFont font) => _fontFamilies[font] ?? 'Amiri';
