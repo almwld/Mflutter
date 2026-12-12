@@ -542,7 +542,7 @@ class _AnswerCard extends StatelessWidget {
           border: Border.all(color: AppColors.primaryGold.withOpacity(.4)),
         ),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const Row(children: [
+          Row(children: [
             Icon(Icons.task_alt_rounded, color: AppColors.primaryGold, size: 19),
             SizedBox(width: 7),
             Text(isStreaming ? 'إجابة محلية قيد التوليد' : 'النتيجة النهائية', style: TextStyle(color: AppColors.primaryGold, fontWeight: FontWeight.bold)),
