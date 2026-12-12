@@ -29,6 +29,40 @@ void main() {
     expect(restored.quranPages, 3);
   });
 
+  test('activity streak counts consecutive active days and tolerates today being empty', () async {
+    const service = IslamicCompanionService();
+    await service.saveToday(
+      IslamicCompanionState.empty().copyWith(dhikrCount: 10),
+      date: DateTime(2026, 12, 10),
+    );
+    await service.saveToday(
+      IslamicCompanionState.empty().copyWith(quranPages: 2),
+      date: DateTime(2026, 12, 11),
+    );
+
+    expect(
+      await service.getCurrentStreak(today: DateTime(2026, 12, 12)),
+      2,
+    );
+  });
+
+  test('activity streak resets when a full day is missed', () async {
+    const service = IslamicCompanionService();
+    await service.saveToday(
+      IslamicCompanionState.empty().copyWith(dhikrCount: 1),
+      date: DateTime(2026, 12, 9),
+    );
+    await service.saveToday(
+      IslamicCompanionState.empty().copyWith(dhikrCount: 1),
+      date: DateTime(2026, 12, 11),
+    );
+
+    expect(
+      await service.getCurrentStreak(today: DateTime(2026, 12, 11)),
+      1,
+    );
+  });
+
   test('a new date starts with a clean daily state', () async {
     const service = IslamicCompanionService();
     await service.saveToday(
