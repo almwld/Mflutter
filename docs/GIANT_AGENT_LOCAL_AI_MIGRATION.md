@@ -44,3 +44,32 @@ TTS, and its native microphone AEC/VAD bridge) is a separate native integration.
 It is intentionally not represented as migrated here. It requires dedicated
 model installation, Android plugin compatibility work, microphone permission
 and lifecycle handling, and emulator plus physical-device verification.
+
+
+## Offline Arabic voice stack migration
+
+The voice implementation is now being ported from Giant Agent rather than
+re-created:
+
+- `LocalSpeechRecognitionService` runs the pinned multilingual Whisper
+  Base model through `flutter_whisper` and consumes the app-owned
+  16 kHz mono PCM16 WAV capture bridge.
+- `LocalArabicTtsService` runs the pinned Nabra 82M INT8 model through
+  `sherpa_onnx`, with a persistent worker isolate and bounded Arabic
+  utterance chunking.
+- `VoiceOutputService` preserves offline-only Android TTS fallback
+  rules; the chat screen uses the local Nabra path for spoken replies.
+- The Android capture bridge is ported from Giant Agent with conditional AEC,
+  noise suppression, automatic gain control, communication audio routing,
+  20 ms energy VAD and app-cache WAV output.
+- CI downloads the model artifacts at build time, verifies SHA-256 (and the
+  Whisper byte count), compresses/packages them as APK assets, and extracts
+  them into app-private storage on first use. Runtime inference is offline;
+  no model weights are committed to Git.
+- `tool/patch_flutter_whisper.py` applies the known upstream WAV decoder,
+  JNI symbol, soname and ABI fixes needed by the Android plugin.
+
+The current migration is not considered validated until the CI build and
+native library/model checks pass, followed by Whisper Arabic transcription
+and Nabra playback on physical Android hardware. The chat integration currently
+uses push-to-finish recording; it does not claim full-duplex barge-in.
