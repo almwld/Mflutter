@@ -189,6 +189,9 @@ jobs:
       - name: Test nucleus core contracts
         run: flutter test test/nucleus_service_test.dart
 
+      - name: Test Islamic Companion local persistence
+        run: flutter test test/services/islamic_companion_service_test.dart
+
 
       - name: Generate launcher icons
         run: dart run flutter_launcher_icons
