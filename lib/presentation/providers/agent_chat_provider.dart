@@ -161,7 +161,8 @@ class AgentChatProvider extends ChangeNotifier {
         _markCancelledIfCurrent(task);
         return;
       }
-      _streamingAnswer = '';\n      task = task.copyWith(\n        status: TaskStatus.completed,
+      _streamingAnswer = '';
+      task = task.copyWith(\n        status: TaskStatus.completed,
         completedAt: DateTime.now(),
         finalAnswer: answer,
       );
