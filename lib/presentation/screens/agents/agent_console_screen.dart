@@ -479,7 +479,10 @@ class _TaskProgress extends StatelessWidget {
 
 class _Transcript extends StatelessWidget {
   final AgentTask? task;
-  final List<String> messages;\n  final String streamingAnswer;\n  final bool loadingKnowledge;\n  const _Transcript({required this.task, required this.messages, required this.streamingAnswer, required this.loadingKnowledge});
+  final List<String> messages;
+  final String streamingAnswer;
+  final bool loadingKnowledge;
+  const _Transcript({required this.task, required this.messages, required this.streamingAnswer, required this.loadingKnowledge});
 
   @override
   Widget build(BuildContext context) {
@@ -516,7 +519,8 @@ class _Transcript extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.fromLTRB(14, 6, 14, 12),
       children: [
-        if (task?.finalAnswer != null) _AnswerCard(text: task!.finalAnswer!),\n        if (streamingAnswer.isNotEmpty) _AnswerCard(text: streamingAnswer, isStreaming: true),
+        if (task?.finalAnswer != null) _AnswerCard(text: task!.finalAnswer!),
+        if (streamingAnswer.isNotEmpty) _AnswerCard(text: streamingAnswer, isStreaming: true),
         if (task != null) ...task!.steps.map((step) => _StepCard(step: step)),
         ...messages.reversed.map((message) => _MessageBubble(text: message)),
       ],
@@ -525,7 +529,9 @@ class _Transcript extends StatelessWidget {
 }
 
 class _AnswerCard extends StatelessWidget {
-  final String text;\n  final bool isStreaming;\n  const _AnswerCard({required this.text, this.isStreaming = false});
+  final String text;
+  final bool isStreaming;
+  const _AnswerCard({required this.text, this.isStreaming = false});
   @override
   Widget build(BuildContext context) => Container(
         margin: const EdgeInsets.only(bottom: 11),
