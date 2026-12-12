@@ -119,15 +119,28 @@ jobs:
                   text = candidate.read_text().replace("FlutterActivity", "FlutterFragmentActivity")
                   candidate.write_text(text)
                   activity = candidate
-          if "VoiceCaptureBridge.register" not in activity.read_text():
-              source = activity.read_text()
-              source = source.replace("import io.flutter.embedding.android.FlutterFragmentActivity", "import io.flutter.embedding.android.FlutterFragmentActivity\nimport io.flutter.embedding.engine.FlutterEngine")
-              source = source.replace("class MainActivity : FlutterFragmentActivity() {", """class MainActivity : FlutterFragmentActivity() {
+          import re
+          source = activity.read_text()
+          if "import io.flutter.embedding.engine.FlutterEngine" not in source:
+              source = source.replace(
+                  "import io.flutter.embedding.android.FlutterFragmentActivity",
+                  "import io.flutter.embedding.android.FlutterFragmentActivity\\nimport io.flutter.embedding.engine.FlutterEngine"
+              )
+          if "VoiceCaptureBridge.register" not in source:
+              source, count = re.subn(
+                  r"^class MainActivity.*$",
+                  """class MainActivity : FlutterFragmentActivity() {
               override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
                   super.configureFlutterEngine(flutterEngine)
                   VoiceCaptureBridge.register(this, flutterEngine.dartExecutor.binaryMessenger)
               }
-          """)
+          }""",
+                  source,
+                  count=1,
+                  flags=re.MULTILINE
+              )
+              if count != 1:
+                  raise SystemExit("Could not safely install VoiceCaptureBridge in MainActivity")
               activity.write_text(source)
 
           PY
