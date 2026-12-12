@@ -96,6 +96,39 @@ class IslamicCompanionService {
     }
   }
 
+  Future<int> getCurrentStreak({DateTime? today}) async {
+    final preferences = await SharedPreferences.getInstance();
+    final now = (today ?? DateTime.now()).toLocal();
+    DateTime cursor = DateTime(now.year, now.month, now.day);
+
+    bool hasActivity(DateTime date) {
+      final encoded = preferences.getString(_keyFor(date));
+      if (encoded == null) return false;
+      try {
+        final decoded = jsonDecode(encoded);
+        if (decoded is! Map<String, dynamic>) return false;
+        final state = IslamicCompanionState.fromJson(decoded);
+        return state.completedPrayers > 0 ||
+            state.dhikrCount > 0 ||
+            state.quranPages > 0;
+      } on FormatException {
+        return false;
+      }
+    }
+
+    // If today has not started yet, continue counting from yesterday.
+    if (!hasActivity(cursor)) {
+      cursor = cursor.subtract(const Duration(days: 1));
+    }
+
+    var streak = 0;
+    while (hasActivity(cursor)) {
+      streak++;
+      cursor = cursor.subtract(const Duration(days: 1));
+    }
+    return streak;
+  }
+
   Future<void> saveToday(
     IslamicCompanionState state, {
     DateTime? date,
