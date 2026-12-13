@@ -1,3 +1,4 @@
+import '../experience/luma_screen_experience.dart';
 import 'package:flutter/material.dart';
 
 /// Local storyboard workbench. Cloud generation is intentionally unavailable
@@ -36,7 +37,7 @@ class _VideoStudioScreenState extends State<VideoStudioScreen> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
-    return Scaffold(
+    return LumaScreenExperience(screenId: 'video_studio_screen', preset: LumaMotionPreset.tool, child: Scaffold(
       appBar: AppBar(title: const Text('استوديو الفيديو الذكي')),
       body: ListView(
         padding: const EdgeInsets.all(16),
@@ -169,7 +170,7 @@ class _VideoStudioScreenState extends State<VideoStudioScreen> {
           ),
         ],
       ),
-    );
+    ));
   }
 
   Widget _choiceField({
