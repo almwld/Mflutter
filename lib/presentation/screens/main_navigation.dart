@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../experience/luma_screen_experience.dart';
 import 'chat_screen.dart';
 import 'quran_screen.dart';
 import 'abjad_screen.dart';
@@ -49,10 +50,10 @@ class _MainNavigationState extends State<MainNavigation> {
 
   Widget _getScreen() {
     switch (_index) {
-      case 0: return const ChatScreen();
+      case 0: return const LumaScreenExperience(preset: LumaMotionPreset.conversation, screenId: 'chat', child: ChatScreen());
       case 1: return const QuranScreen();
-      case 2: return const AbjadCalculatorScreen();
-      case 3: return const MoreScreen();
+      case 2: return const LumaScreenExperience(preset: LumaMotionPreset.tool, screenId: 'abjad', child: AbjadCalculatorScreen());
+      case 3: return const LumaScreenExperience(screenId: 'more', child: MoreScreen());
       default: return const ChatScreen();
     }
   }
@@ -90,7 +91,7 @@ class MoreScreen extends StatelessWidget {
     return Card(
       color: Theme.of(context).colorScheme.surface,
       child: InkWell(
-        onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => screen)),
+        onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => LumaScreenExperience(child: screen, screenId: label))),
         child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
           Icon(icon, color: Theme.of(context).colorScheme.primary, size: 32),
           const SizedBox(height: 8),
