@@ -257,7 +257,25 @@ class _MushafHome extends StatelessWidget {
         separatorBuilder: (_, __) => const SizedBox(width: 10),
         itemBuilder: (context, i) {
           final item = items[i];
-          return _ActionCard(title: item.$1, icon: item.$2, onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => _screenExperience(item.$1, item.$3))));
+          final fixedQuran = _isFixedQuranPresentation(item.$1) ||
+              item.$3 is QuranIndexScreen || item.$3 is QuranScreen ||
+              item.$3 is QuranPageScreen || item.$3 is SurahIndexScreen;
+          return LumaReveal(
+            key: ValueKey('quick-action-${item.$1}'),
+            enabled: !fixedQuran,
+            delay: Duration(milliseconds: (i * 55).clamp(0, 275).toInt()),
+            child: LumaPressMotion(
+              enabled: !fixedQuran,
+              child: _ActionCard(
+                title: item.$1,
+                icon: item.$2,
+                onTap: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => _screenExperience(item.$1, item.$3)),
+                ),
+              ),
+            ),
+          );
         },
       ),
     );
@@ -355,7 +373,27 @@ class _MushafHome extends StatelessWidget {
         gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 3, crossAxisSpacing: 9, mainAxisSpacing: 9, childAspectRatio: 1.05),
         itemBuilder: (context, i) {
           final item = items[i];
-          return _ToolCard(title: item.$1, icon: item.$2, onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => _screenExperience(item.$1, item.$3))));
+          final fixedQuran = _isFixedQuranPresentation(item.$1) ||
+              item.$3 is QuranIndexScreen || item.$3 is QuranScreen ||
+              item.$3 is QuranPageScreen || item.$3 is SurahIndexScreen;
+          return LumaReveal(
+            key: ValueKey('tool-card-${item.$1}'),
+            enabled: !fixedQuran,
+            delay: Duration(milliseconds: (i * 38).clamp(0, 418).toInt()),
+            duration: const Duration(milliseconds: 420),
+            offset: const Offset(0, .03),
+            child: LumaPressMotion(
+              enabled: !fixedQuran,
+              child: _ToolCard(
+                title: item.$1,
+                icon: item.$2,
+                onTap: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => _screenExperience(item.$1, item.$3)),
+                ),
+              ),
+            ),
+          );
         },
       ),
     );
