@@ -69,9 +69,9 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget build(BuildContext context) {
     final screens = [
       const _MushafHome(),
-      LumaScreenExperience(preset: LumaMotionPreset.tool, screenId: 'advanced-search', enabled: _currentIndex == 1, child: const AdvancedSearchScreen()),
-      LumaScreenExperience(preset: LumaMotionPreset.knowledge, screenId: 'daily-verse', enabled: _currentIndex == 2, child: const DailyVerseScreen()),
-      LumaScreenExperience(preset: LumaMotionPreset.conversation, screenId: 'chat', enabled: _currentIndex == 3, child: const ChatScreen()),
+      const AdvancedSearchScreen(),
+      const DailyVerseScreen(),
+      const ChatScreen(),
       LumaScreenExperience(preset: LumaMotionPreset.knowledge, screenId: 'more', enabled: _currentIndex == 4, child: const MoreScreen()),
     ];
 
@@ -702,48 +702,13 @@ bool _isFixedQuranPresentation(String label) =>
     label.contains('فهرس السور') || label.contains('الفهرس');
 
 Widget _screenExperience(String label, Widget page) {
-  // The Mushaf/QCF reader, Quran pages and Quran indexes are fixed surfaces.
-  if (_isFixedQuranPresentation(label) ||
-      page is MushafScreen ||
-      page is QuranScreen ||
-      page is QuranPageScreen ||
-      page is SurahIndexScreen ||
-      page is QuranIndexScreen) {
+  // Individual non-Quran screens own their Luma runtime. Keep the Mushaf,
+  // QCF reader, Quran pages and indexes completely outside that runtime.
+  if (_isFixedQuranPresentation(label) || page is MushafScreen ||
+      page is QuranScreen || page is QuranPageScreen ||
+      page is SurahIndexScreen || page is QuranIndexScreen) {
     return page;
   }
+  return page;
 
-  final normalized = label.toLowerCase();
-  final isCosmos = normalized.contains('سماء') ||
-      normalized.contains('كواكب') ||
-      normalized.contains('كونية') ||
-      normalized.contains('star sky');
-  final isConversation = normalized.contains('محادثة') ||
-      normalized.contains('وكلاء') ||
-      normalized.contains('مجتمع') ||
-      normalized.contains('agents');
-  final isTool = normalized.contains('إعدادات') ||
-      normalized.contains('بحث') ||
-      normalized.contains('حاسبة') ||
-      normalized.contains('إحصائيات') ||
-      normalized.contains('تخصيص') ||
-      normalized.contains('ملف') ||
-      normalized.contains('تحديات') ||
-      normalized.contains('متصدرين') ||
-      normalized.contains('مساعدة') ||
-      normalized.contains('عدسة ar') || normalized.contains('ar ');
-
-  final preset = isCosmos
-      ? LumaMotionPreset.cosmos
-      : isConversation
-          ? LumaMotionPreset.conversation
-          : isTool
-              ? LumaMotionPreset.tool
-              : LumaMotionPreset.knowledge;
-
-  return LumaScreenExperience(
-    key: ValueKey('luma-screen-$label'),
-    child: page,
-    screenId: label,
-    preset: preset,
-  );
 }
