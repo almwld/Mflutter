@@ -620,7 +620,7 @@ class _MoreScreenState extends State<MoreScreen> {
             final item = entry.value;
             return LumaReveal(
               key: ValueKey('more-${item.$1}'),
-              delay: Duration(milliseconds: (index * 42).clamp(0, 420)),
+              delay: Duration(milliseconds: (index * 42).clamp(0, 420).toInt()),
               duration: const Duration(milliseconds: 420),
               offset: const Offset(0, .025),
               child: LumaPressMotion(
