@@ -1,8 +1,8 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import '../../services/local_speech_recognition_service.dart';
-import '../../services/local_arabic_tts_service.dart';
+import '../../../services/local_speech_recognition_service.dart';
+import '../../../services/local_arabic_tts_service.dart';
 import '../../providers/chat_provider.dart';
 
 class ChatScreen extends StatefulWidget {
