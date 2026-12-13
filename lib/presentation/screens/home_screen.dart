@@ -689,7 +689,7 @@ Widget _screenExperience(String label, Widget page) {
       normalized.contains('تحديات') ||
       normalized.contains('متصدرين') ||
       normalized.contains('مساعدة') ||
-      normalized.contains('ar');
+      normalized.contains('عدسة ar') || normalized.contains('ar ');
 
   final preset = isCosmos
       ? LumaMotionPreset.cosmos
