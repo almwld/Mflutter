@@ -1,3 +1,4 @@
+import '../experience/luma_screen_experience.dart';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -34,7 +35,7 @@ class _StarSkyScreenState extends State<StarSkyScreen>
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return LumaScreenExperience(screenId: 'star_sky_screen', preset: LumaMotionPreset.cosmos, child: Scaffold(
       backgroundColor: const Color(0xFF030712),
       body: SizedBox.expand(
         child: Stack(
@@ -95,7 +96,7 @@ class _StarSkyScreenState extends State<StarSkyScreen>
           ],
         ),
       ),
-    );
+    ));
   }
 }
 
