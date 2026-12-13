@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../experience/luma_screen_experience.dart';
 import 'quran/mushaf_screen.dart';
 import 'quran_index_screen.dart';
 import 'chat/chat_screen.dart';
@@ -67,10 +68,10 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget build(BuildContext context) {
     final screens = [
       const _MushafHome(),
-      const AdvancedSearchScreen(),
-      const DailyVerseScreen(),
-      const ChatScreen(),
-      const MoreScreen(),
+      const LumaScreenExperience(preset: LumaMotionPreset.tool, screenId: 'advanced-search', child: AdvancedSearchScreen()),
+      const LumaScreenExperience(preset: LumaMotionPreset.knowledge, screenId: 'daily-verse', child: DailyVerseScreen()),
+      const LumaScreenExperience(preset: LumaMotionPreset.conversation, screenId: 'chat', child: ChatScreen()),
+      const LumaScreenExperience(preset: LumaMotionPreset.knowledge, screenId: 'more', child: MoreScreen()),
     ];
 
     return Scaffold(
@@ -255,7 +256,7 @@ class _MushafHome extends StatelessWidget {
         separatorBuilder: (_, __) => const SizedBox(width: 10),
         itemBuilder: (context, i) {
           final item = items[i];
-          return _ActionCard(title: item.$1, icon: item.$2, onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => item.$3)));
+          return _ActionCard(title: item.$1, icon: item.$2, onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => LumaScreenExperience(child: item.$3, screenId: item.$1))));
         },
       ),
     );
@@ -266,9 +267,9 @@ class _MushafHome extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 16),
       child: Row(
         children: [
-          Expanded(child: _FeatureCard(title: 'آية اليوم', subtitle: 'تأمل في الآية المختارة', icon: Icons.auto_awesome, onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const DailyVerseScreen())))),
+          Expanded(child: _FeatureCard(title: 'آية اليوم', subtitle: 'تأمل في الآية المختارة', icon: Icons.auto_awesome, onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const LumaScreenExperience(preset: LumaMotionPreset.knowledge, screenId: 'daily-verse', child: DailyVerseScreen()))))),
           const SizedBox(width: 10),
-          Expanded(child: _FeatureCard(title: 'التدبر', subtitle: 'اكتشف أدوات الفهم', icon: Icons.lightbulb_outline_rounded, onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const InsightScreen())))),
+          Expanded(child: _FeatureCard(title: 'التدبر', subtitle: 'اكتشف أدوات الفهم', icon: Icons.lightbulb_outline_rounded, onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const LumaScreenExperience(preset: LumaMotionPreset.knowledge, screenId: 'insight', child: InsightScreen()))))),
         ],
       ),
     );
@@ -285,7 +286,7 @@ class _MushafHome extends StatelessWidget {
           borderRadius: BorderRadius.circular(22),
           onTap: () => Navigator.push(
             context,
-            MaterialPageRoute(builder: (_) => const AgentsScreen()),
+            MaterialPageRoute(builder: (_) => const LumaScreenExperience(preset: LumaMotionPreset.conversation, screenId: 'agents', child: AgentsScreen())),
           ),
           child: Container(
             padding: const EdgeInsets.all(17),
@@ -623,7 +624,10 @@ class _MoreScreenState extends State<MoreScreen> {
                 leading: Icon(item.$2, color: Theme.of(context).colorScheme.primary),
                 title: Text(item.$1),
                 trailing: Icon(Icons.chevron_left_rounded, color: Theme.of(context).colorScheme.onSurface.withOpacity(.55)), 
-                onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => item.$3)),
+                onTap: () {
+                  final isQuranPresentation = item.$3 is QuranScreen || item.$3 is QuranPageScreen;
+                  Navigator.push(context, MaterialPageRoute(builder: (_) => isQuranPresentation ? item.$3 : LumaScreenExperience(child: item.$3, screenId: item.$1, preset: item.$1.contains('سماء') || item.$1.contains('كواكب') || item.$1.contains('كونية') ? LumaMotionPreset.cosmos : item.$1.contains('محادثة') || item.$1.contains('وكلاء') ? LumaMotionPreset.conversation : LumaMotionPreset.knowledge)));
+                },
               ),
             ),
           )),
