@@ -51,9 +51,9 @@ class _MainNavigationState extends State<MainNavigation> {
 
   Widget _getScreen() {
     switch (_index) {
-      case 0: return const LumaScreenExperience(preset: LumaMotionPreset.conversation, screenId: 'chat', child: ChatScreen());
+      case 0: return const ChatScreen();
       case 1: return const QuranScreen();
-      case 2: return const LumaScreenExperience(preset: LumaMotionPreset.tool, screenId: 'abjad', child: AbjadCalculatorScreen());
+      case 2: return const AbjadCalculatorScreen();
       case 3: return const LumaScreenExperience(screenId: 'more', child: MoreScreen());
       default: return const ChatScreen();
     }
