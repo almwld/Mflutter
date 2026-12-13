@@ -286,9 +286,9 @@ class _MushafHome extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 16),
       child: Row(
         children: [
-          Expanded(child: _FeatureCard(title: 'آية اليوم', subtitle: 'تأمل في الآية المختارة', icon: Icons.auto_awesome, onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const LumaScreenExperience(preset: LumaMotionPreset.knowledge, screenId: 'daily-verse', child: DailyVerseScreen()))))),
+          Expanded(child: _FeatureCard(title: 'آية اليوم', subtitle: 'تأمل في الآية المختارة', icon: Icons.auto_awesome, onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const DailyVerseScreen())))),
           const SizedBox(width: 10),
-          Expanded(child: _FeatureCard(title: 'التدبر', subtitle: 'اكتشف أدوات الفهم', icon: Icons.lightbulb_outline_rounded, onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const LumaScreenExperience(preset: LumaMotionPreset.knowledge, screenId: 'insight', child: InsightScreen()))))),
+          Expanded(child: _FeatureCard(title: 'التدبر', subtitle: 'اكتشف أدوات الفهم', icon: Icons.lightbulb_outline_rounded, onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const InsightScreen())))),
         ],
       ),
     );
@@ -305,7 +305,7 @@ class _MushafHome extends StatelessWidget {
           borderRadius: BorderRadius.circular(22),
           onTap: () => Navigator.push(
             context,
-            MaterialPageRoute(builder: (_) => const LumaScreenExperience(preset: LumaMotionPreset.conversation, screenId: 'agents', child: AgentsScreen())),
+            MaterialPageRoute(builder: (_) => const AgentsScreen()),
           ),
           child: Container(
             padding: const EdgeInsets.all(17),
