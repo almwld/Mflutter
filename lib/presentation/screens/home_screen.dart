@@ -657,7 +657,9 @@ class _MoreScreenState extends State<MoreScreen> {
             final index = entry.key;
             final item = entry.value;
             final isQuranPresentation = _isFixedQuranPresentation(item.$1) ||
-                item.$3 is QuranScreen || item.$3 is QuranPageScreen;
+                item.$3 is MushafScreen || item.$3 is QuranScreen ||
+                item.$3 is QuranPageScreen || item.$3 is QuranIndexScreen ||
+                item.$3 is SurahIndexScreen;
             return LumaReveal(
               key: ValueKey('more-${item.$1}'),
               enabled: !isQuranPresentation,
