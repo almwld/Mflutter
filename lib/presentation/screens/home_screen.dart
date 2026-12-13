@@ -704,6 +704,7 @@ bool _isFixedQuranPresentation(String label) =>
 Widget _screenExperience(String label, Widget page) {
   // The Mushaf/QCF reader, Quran pages and Quran indexes are fixed surfaces.
   if (_isFixedQuranPresentation(label) ||
+      page is MushafScreen ||
       page is QuranScreen ||
       page is QuranPageScreen ||
       page is SurahIndexScreen ||
