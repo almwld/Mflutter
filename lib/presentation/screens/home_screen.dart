@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../experience/luma_screen_experience.dart';
+import '../experience/luma_content_motion.dart';
 import 'quran/mushaf_screen.dart';
 import 'quran_index_screen.dart';
 import 'chat/chat_screen.dart';
@@ -614,23 +615,35 @@ class _MoreScreenState extends State<MoreScreen> {
                 ],
               ),
             ),
-          ...filteredItems.map((item) => Padding(
-            padding: const EdgeInsets.only(bottom: 8),
-            child: Material(
-              color: Theme.of(context).colorScheme.surface,
-              borderRadius: BorderRadius.circular(16),
-              child: ListTile(
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                leading: Icon(item.$2, color: Theme.of(context).colorScheme.primary),
-                title: Text(item.$1),
-                trailing: Icon(Icons.chevron_left_rounded, color: Theme.of(context).colorScheme.onSurface.withOpacity(.55)), 
-                onTap: () {
-                  final isQuranPresentation = _isFixedQuranPresentation(item.$1) || item.$3 is QuranScreen || item.$3 is QuranPageScreen;
-                  Navigator.push(context, MaterialPageRoute(builder: (_) => isQuranPresentation ? item.$3 : _screenExperience(item.$1, item.$3)));
-                },
+          ...filteredItems.asMap().entries.map((entry) {
+            final index = entry.key;
+            final item = entry.value;
+            return LumaReveal(
+              key: ValueKey('more-${item.$1}'),
+              delay: Duration(milliseconds: (index * 42).clamp(0, 420)),
+              duration: const Duration(milliseconds: 420),
+              offset: const Offset(0, .025),
+              child: LumaPressMotion(
+                child: Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: Material(
+                    color: Theme.of(context).colorScheme.surface,
+                    borderRadius: BorderRadius.circular(16),
+                    child: ListTile(
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                      leading: Icon(item.$2, color: Theme.of(context).colorScheme.primary),
+                      title: Text(item.$1),
+                      trailing: Icon(Icons.chevron_left_rounded, color: Theme.of(context).colorScheme.onSurface.withOpacity(.55)),
+                      onTap: () {
+                        final isQuranPresentation = _isFixedQuranPresentation(item.$1) || item.$3 is QuranScreen || item.$3 is QuranPageScreen;
+                        Navigator.push(context, MaterialPageRoute(builder: (_) => isQuranPresentation ? item.$3 : _screenExperience(item.$1, item.$3)));
+                      },
+                    ),
+                  ),
+                ),
               ),
-            ),
-          )),
+            );
+          }),
         ],
       ),
     );
