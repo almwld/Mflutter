@@ -33,13 +33,13 @@ void main() {
       const MaterialApp(
         home: Scaffold(
           body: LumaPressMotion(
-            child: SizedBox(width: 120, height: 60),
+            child: SizedBox(key: const ValueKey('press-target'), width: 120, height: 60),
           ),
         ),
       ),
     );
 
-    final gesture = await tester.startGesture(tester.getCenter(find.byType(SizedBox)));
+    final gesture = await tester.startGesture(tester.getCenter(find.byKey(const ValueKey('press-target'))));
     await tester.pump(const Duration(milliseconds: 180));
     var scale = tester.widget<AnimatedScale>(find.byType(AnimatedScale));
     expect(scale.scale, lessThan(1));
