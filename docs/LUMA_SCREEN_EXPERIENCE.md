@@ -36,3 +36,28 @@ When adding a screen, select a preset at its navigation entry point. Use
 knowledge for explanatory content, cosmos for spatial/astronomical content,
 tool for focused utilities, and conversation for chat/agent experiences.
 Keep Quran/Mushaf presentation routes outside the wrapper.
+
+## Live content motion
+
+- `LumaReveal` animates individual content blocks with a short fade, lift and
+  scale reveal. Lists use bounded stagger delays so a screen unfolds in a
+  readable sequence rather than animating every item simultaneously.
+- `LumaPressMotion` adds a subtle press response to interactive surfaces while
+  preserving the existing InkWell navigation and hit-testing.
+- Both primitives honor the platform's reduced-motion accessibility setting.
+- The More screen applies staggered reveals and press feedback to non-Quran
+  destinations. Screen families select a motion preset at the route boundary:
+  cosmos, conversation, focused tools, or general knowledge.
+- Quran/Mushaf entries are explicitly excluded from both entrance and press
+  motion. Their destination widgets are pushed directly, without a Luma wrapper.
+- The primary Mushaf home, Quran reader, QCF pages, Quran index and Surah index
+  remain fixed. No Quran text, font, line geometry, page layout or source data
+  is modified by the motion layer.
+
+## Validation
+
+Run the focused motion tests with:
+
+```sh
+flutter test test/luma_screen_experience_test.dart test/luma_content_motion_test.dart
+```
