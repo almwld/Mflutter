@@ -1,3 +1,4 @@
+import '../experience/luma_screen_experience.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../services/theme_service.dart';
@@ -12,7 +13,7 @@ class CustomizeScreen extends StatelessWidget {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
 
-    return Scaffold(
+    return LumaScreenExperience(screenId: 'customize_screen', preset: LumaMotionPreset.tool, child: Scaffold(
       appBar: AppBar(title: const Text('تخصيص المظهر')),
       body: ListView(
         padding: const EdgeInsets.all(20),
@@ -125,6 +126,6 @@ class CustomizeScreen extends StatelessWidget {
           ),
         ],
       ),
-    );
+    ));
   }
 }
