@@ -132,7 +132,9 @@ class _LumaScreenExperienceState extends State<LumaScreenExperience>
   Widget build(BuildContext context) {
     // Respect the OS accessibility preference without changing the screen's
     // layout, semantics, hit testing, or content.
-    if (MediaQuery.of(context).disableAnimations) return widget.child;
+    if (!widget.enabled || MediaQuery.of(context).disableAnimations) {
+      return widget.child;
+    }
 
     return RepaintBoundary(
       child: FadeTransition(
