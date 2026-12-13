@@ -618,12 +618,16 @@ class _MoreScreenState extends State<MoreScreen> {
           ...filteredItems.asMap().entries.map((entry) {
             final index = entry.key;
             final item = entry.value;
+            final isQuranPresentation = _isFixedQuranPresentation(item.$1) ||
+                item.$3 is QuranScreen || item.$3 is QuranPageScreen;
             return LumaReveal(
               key: ValueKey('more-${item.$1}'),
+              enabled: !isQuranPresentation,
               delay: Duration(milliseconds: (index * 42).clamp(0, 420).toInt()),
               duration: const Duration(milliseconds: 420),
               offset: const Offset(0, .025),
               child: LumaPressMotion(
+                enabled: !isQuranPresentation,
                 child: Padding(
                   padding: const EdgeInsets.only(bottom: 8),
                   child: Material(
@@ -635,8 +639,11 @@ class _MoreScreenState extends State<MoreScreen> {
                       title: Text(item.$1),
                       trailing: Icon(Icons.chevron_left_rounded, color: Theme.of(context).colorScheme.onSurface.withOpacity(.55)),
                       onTap: () {
-                        final isQuranPresentation = _isFixedQuranPresentation(item.$1) || item.$3 is QuranScreen || item.$3 is QuranPageScreen;
-                        Navigator.push(context, MaterialPageRoute(builder: (_) => isQuranPresentation ? item.$3 : _screenExperience(item.$1, item.$3)));
+                        Navigator.push(context, MaterialPageRoute(
+                          builder: (_) => isQuranPresentation
+                              ? item.$3
+                              : _screenExperience(item.$1, item.$3),
+                        ));
                       },
                     ),
                   ),
