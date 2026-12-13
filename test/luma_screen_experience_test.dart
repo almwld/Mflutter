@@ -33,4 +33,42 @@ void main() {
     expect(fade.opacity.value, 1);
     expect(find.text('screen content'), findsOneWidget);
   });
+
+  testWidgets('screen motion is omitted when reduced motion is requested',
+      (tester) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: MediaQuery(
+          data: MediaQueryData(disableAnimations: true),
+          child: LumaScreenExperience(
+            child: Text('accessible content'),
+          ),
+        ),
+      ),
+    );
+
+    expect(find.byType(FadeTransition), findsNothing);
+    expect(find.byType(SlideTransition), findsNothing);
+    expect(find.text('accessible content'), findsOneWidget);
+  });
+
+  testWidgets('changing a screen preset rebuilds its motion profile',
+      (tester) async {
+    Widget app(LumaMotionPreset preset) => MaterialApp(
+          home: LumaScreenExperience(
+            preset: preset,
+            child: const Text('profile content'),
+          ),
+        );
+
+    await tester.pumpWidget(app(LumaMotionPreset.knowledge));
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.pumpWidget(app(LumaMotionPreset.cosmos));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 800));
+
+    final fade = tester.widget<FadeTransition>(find.byType(FadeTransition));
+    expect(fade.opacity.value, 1);
+    expect(find.text('profile content'), findsOneWidget);
+  });
 }
