@@ -59,12 +59,14 @@ class LumaScreenExperience extends StatefulWidget {
     required this.child,
     this.preset = LumaMotionPreset.knowledge,
     this.screenId,
+    this.enabled = true,
     super.key,
   });
 
   final Widget child;
   final LumaMotionPreset preset;
   final String? screenId;
+  final bool enabled;
 
   @override
   State<LumaScreenExperience> createState() => _LumaScreenExperienceState();
@@ -92,7 +94,9 @@ class _LumaScreenExperienceState extends State<LumaScreenExperience>
       begin: profile.beginOffset,
       end: Offset.zero,
     ).animate(curve);
-    _controller.forward();
+    if (widget.enabled) {
+      _controller.forward();
+    }
   }
 
   @override
@@ -101,6 +105,8 @@ class _LumaScreenExperienceState extends State<LumaScreenExperience>
     if (oldWidget.preset != widget.preset) {
       _controller.duration =
           LumaMotionProfile.forPreset(widget.preset).duration;
+    }
+    if (widget.enabled && (!oldWidget.enabled || oldWidget.preset != widget.preset)) {
       _controller.forward(from: 0);
     }
   }
