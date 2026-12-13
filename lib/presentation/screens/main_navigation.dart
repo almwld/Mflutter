@@ -93,7 +93,7 @@ class MoreScreen extends StatelessWidget {
       child: Card(
         color: Theme.of(context).colorScheme.surface,
         child: InkWell(
-          onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => LumaScreenExperience(child: screen, screenId: label))),
+          onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => screen)),
           child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
             Icon(icon, color: Theme.of(context).colorScheme.primary, size: 32),
             const SizedBox(height: 8),
