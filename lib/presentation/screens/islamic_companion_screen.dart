@@ -1,3 +1,4 @@
+import '../experience/luma_screen_experience.dart';
 import 'package:flutter/material.dart';
 
 import 'daily_verse_screen.dart';
@@ -86,7 +87,7 @@ class _IslamicCompanionScreenState extends State<IslamicCompanionScreen> {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
 
-    return Scaffold(
+    return LumaScreenExperience(screenId: 'islamic_companion_screen', preset: LumaMotionPreset.conversation, child: Scaffold(
       appBar: AppBar(
         title: const Text('رفيقي الإيماني'),
         actions: [
@@ -255,7 +256,7 @@ class _IslamicCompanionScreenState extends State<IslamicCompanionScreen> {
                 ),
               ],
             ),
-    );
+    ));
   }
 
   Widget _streakCard(BuildContext context) {
