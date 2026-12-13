@@ -14,8 +14,9 @@ void main() {
       ),
     );
 
-    var fade = tester.widget<FadeTransition>(find.byType(FadeTransition));
-    expect(fade.opacity.value, 0);
+    expect(find.byType(FadeTransition), findsNothing);
+    expect(find.byType(SlideTransition), findsNothing);
+    expect(find.text('screen content'), findsOneWidget);
 
     await tester.pumpWidget(
       const MaterialApp(
@@ -29,7 +30,7 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 600));
 
-    fade = tester.widget<FadeTransition>(find.byType(FadeTransition));
+    final fade = tester.widget<FadeTransition>(find.byType(FadeTransition));
     expect(fade.opacity.value, 1);
     expect(find.text('screen content'), findsOneWidget);
   });
