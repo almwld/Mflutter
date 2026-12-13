@@ -1,3 +1,4 @@
+import '../../experience/luma_screen_experience.dart';
 import 'package:flutter/material.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:provider/provider.dart';
@@ -13,10 +14,10 @@ class AgentConsoleScreen extends StatelessWidget {
   const AgentConsoleScreen({super.key});
 
   @override
-  Widget build(BuildContext context) => ChangeNotifierProvider(
+  Widget build(BuildContext context) => LumaScreenExperience(screenId: 'agent_console_screen', preset: LumaMotionPreset.conversation, child: ChangeNotifierProvider(
         create: (_) => AgentChatProvider()..initialize(),
         child: const _AgentConsoleView(),
-      );
+      ));
 }
 
 class _AgentConsoleView extends StatefulWidget {
