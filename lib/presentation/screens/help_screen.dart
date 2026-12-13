@@ -1,3 +1,4 @@
+import '../experience/luma_screen_experience.dart';
 import 'package:flutter/material.dart';
 
 class HelpScreen extends StatelessWidget {
@@ -16,7 +17,7 @@ class HelpScreen extends StatelessWidget {
       (Icons.lightbulb_outline, 'التدبر', 'اقرأ الآيات وتأمل معانيها وسياقها.'),
     ];
 
-    return Scaffold(
+    return LumaScreenExperience(screenId: 'help_screen', preset: LumaMotionPreset.knowledge, child: Scaffold(
       appBar: AppBar(title: const Text('المساعدة')),
       body: ListView.separated(
         padding: const EdgeInsets.all(20),
@@ -62,6 +63,6 @@ class HelpScreen extends StatelessWidget {
           );
         },
       ),
-    );
+    ));
   }
 }
