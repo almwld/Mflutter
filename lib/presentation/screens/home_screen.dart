@@ -662,13 +662,47 @@ bool _isFixedQuranPresentation(String label) =>
     label.contains('فهرس السور') || label.contains('الفهرس');
 
 Widget _screenExperience(String label, Widget page) {
-  if (_isFixedQuranPresentation(label) || page is QuranScreen || page is QuranPageScreen) {
+  // The Mushaf/QCF reader, Quran pages and Quran indexes are fixed surfaces.
+  if (_isFixedQuranPresentation(label) ||
+      page is QuranScreen ||
+      page is QuranPageScreen ||
+      page is SurahIndexScreen ||
+      page is QuranIndexScreen) {
     return page;
   }
-  final preset = label.contains('سماء') || label.contains('كواكب') || label.contains('كونية')
+
+  final normalized = label.toLowerCase();
+  final isCosmos = normalized.contains('سماء') ||
+      normalized.contains('كواكب') ||
+      normalized.contains('كونية') ||
+      normalized.contains('star sky');
+  final isConversation = normalized.contains('محادثة') ||
+      normalized.contains('وكلاء') ||
+      normalized.contains('مجتمع') ||
+      normalized.contains('agents');
+  final isTool = normalized.contains('إعدادات') ||
+      normalized.contains('بحث') ||
+      normalized.contains('حاسبة') ||
+      normalized.contains('إحصائيات') ||
+      normalized.contains('تخصيص') ||
+      normalized.contains('ملف') ||
+      normalized.contains('تحديات') ||
+      normalized.contains('متصدرين') ||
+      normalized.contains('مساعدة') ||
+      normalized.contains('ar');
+
+  final preset = isCosmos
       ? LumaMotionPreset.cosmos
-      : label.contains('محادثة') || label.contains('وكلاء')
+      : isConversation
           ? LumaMotionPreset.conversation
-          : LumaMotionPreset.knowledge;
-  return LumaScreenExperience(child: page, screenId: label, preset: preset);
+          : isTool
+              ? LumaMotionPreset.tool
+              : LumaMotionPreset.knowledge;
+
+  return LumaScreenExperience(
+    key: ValueKey('luma-screen-$label'),
+    child: page,
+    screenId: label,
+    preset: preset,
+  );
 }
