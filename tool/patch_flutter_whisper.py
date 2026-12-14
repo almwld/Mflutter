@@ -224,6 +224,27 @@ def patch_whisper_context_libraries(root: Path) -> bool:
     old_output = "set_target_properties(whisper_jni PROPERTIES OUTPUT_NAME whisper)"
     new_output = "set_target_properties(whisper_jni PROPERTIES OUTPUT_NAME whisper_jni)"
     changed = False
+
+    # GIANT_AGENT_ISOLATE_GGML_BASE_SONAME
+    # Both plugins ship independent GGML builds. Give Whisper's base library
+    # a private SONAME so its dependent ELF objects never bind to Llama's copy.
+    isolation_marker = "# GIANT_AGENT_ISOLATE_GGML_BASE_SONAME"
+    ggml_anchor = "add_subdirectory(${WHISPER_CPP} whisper_cpp)"
+    if isolation_marker not in cmake_source:
+        if ggml_anchor not in cmake_source:
+            raise RuntimeError("Unexpected Whisper CMake config: GGML subdirectory anchor not found.")
+        isolation = ggml_anchor + """
+
+# GIANT_AGENT_ISOLATE_GGML_BASE_SONAME
+if(NOT TARGET ggml-base)
+    message(FATAL_ERROR "Whisper GGML base target is missing; cannot isolate its SONAME.")
+endif()
+set_target_properties(ggml-base PROPERTIES OUTPUT_NAME "whisper_ggml_base")
+"""
+        cmake_source = cmake_source.replace(ggml_anchor, isolation, 1)
+        changed = True
+    elif 'OUTPUT_NAME "whisper_ggml_base"' not in cmake_source:
+        raise RuntimeError("Whisper GGML SONAME isolation marker exists without its target property.")
     if old_output in cmake_source:
         cmake_source = cmake_source.replace(old_output, new_output, 1)
         changed = True
@@ -239,6 +260,14 @@ def patch_whisper_context_libraries(root: Path) -> bool:
         changed = True
     elif 'System.loadLibrary("ggml")' not in source:
         raise RuntimeError("Unexpected WhisperContext Kotlin source: GGML load declaration not found.")
+    private_ggml_load = 'System.loadLibrary("whisper_ggml_base")'
+    if private_ggml_load not in source:
+        source = source.replace(
+            'System.loadLibrary("ggml")',
+            private_ggml_load + chr(10) + '        System.loadLibrary("ggml")',
+            1,
+        )
+        changed = True
 
     engine_load = 'System.loadLibrary("whisper")'
     bridge_load = 'System.loadLibrary("whisper_jni")'
