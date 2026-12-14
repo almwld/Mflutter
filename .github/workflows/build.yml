@@ -286,49 +286,29 @@ jobs:
           if marker not in source:
               source += """
 
-          // Mudabbir CI: verify duplicate GGML native libraries
-          android {
-              packaging {
-                  jniLibs {
-                      // Keep one copy only after the task below proves that
-                      // Whisper and llama.cpp ship byte-identical binaries.
-                      pickFirsts.add("**/libggml-base.so")
-                  }
-              }
-          }
-
+          // Mudabbir CI: verify Whisper uses a private GGML SONAME.
           tasks.matching { it.name == "mergeReleaseNativeLibs" }.configureEach {
               doFirst {
                   val root = rootProject.projectDir.parentFile
-                  val pluginRoots = listOf(
-                      root.resolve("build/flutter_whisper/intermediates/library_jni/release"),
-                      root.resolve("build/llama_flutter_android/intermediates/library_jni/release")
-                  )
+                  val whisperRoot = root.resolve("build/flutter_whisper/intermediates/library_jni/release")
+                  val llamaRoot = root.resolve("build/llama_flutter_android/intermediates/library_jni/release")
                   val abis = listOf("arm64-v8a", "armeabi-v7a", "x86_64")
                   for (abi in abis) {
-                      val candidates = mutableListOf<java.io.File>()
-                      for (pluginRoot in pluginRoots) {
-                          if (pluginRoot.exists()) {
-                              pluginRoot.walkTopDown().forEach { file ->
-                                  if (file.isFile && file.name == "libggml-base.so" && file.parentFile.name == abi) {
-                                      candidates.add(file)
-                                  }
-                              }
-                          }
+                      val whisperBase = mutableListOf<java.io.File>()
+                      val llamaBase = mutableListOf<java.io.File>()
+                      if (whisperRoot.exists()) whisperRoot.walkTopDown().forEach { file ->
+                          if (file.isFile && file.name == "libwhisper_ggml_base.so" && file.parentFile.name == abi) whisperBase.add(file)
                       }
-                      if (candidates.size > 1) {
-                          val referenceBytes = candidates.first().readBytes()
-                          val identical = candidates.drop(1).all { file ->
-                              referenceBytes.contentEquals(file.readBytes())
-                          }
-                          if (!identical) {
-                              throw GradleException(
-                                  "Conflicting libggml-base.so binaries for $abi; refusing to package an arbitrary copy: " +
-                                  candidates.joinToString { it.absolutePath }
-                              )
-                          }
-                          logger.lifecycle("Verified byte-identical libggml-base.so copies for $abi; packaging one copy.")
+                      if (llamaRoot.exists()) llamaRoot.walkTopDown().forEach { file ->
+                          if (file.isFile && file.name == "libggml-base.so" && file.parentFile.name == abi) llamaBase.add(file)
                       }
+                      if (whisperBase.size != 1) {
+                          throw GradleException("Expected one isolated Whisper GGML base for $abi, found ${whisperBase.size}: " + whisperBase.joinToString { it.absolutePath })
+                      }
+                      if (llamaBase.size != 1) {
+                          throw GradleException("Expected one Llama GGML base for $abi, found ${llamaBase.size}: " + llamaBase.joinToString { it.absolutePath })
+                      }
+                      logger.lifecycle("Verified isolated native libraries for $abi: ${whisperBase.single().name} + ${llamaBase.single().name}")
                   }
               }
           }
