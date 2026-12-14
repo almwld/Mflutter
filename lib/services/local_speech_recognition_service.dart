@@ -56,10 +56,17 @@ class LocalSpeechRecognitionService {
     }
   }
 
+  // Keep the native Whisper runtime isolated until its per-ABI smoke tests pass.
+  static const bool _whisperRuntimeEnabled = false;
+  bool get isAvailable => _whisperRuntimeEnabled;
+
   Future<void> initialize({
     void Function(double fraction)? onProgress,
   }) async {
     if (_disposed) throw StateError('Speech service has been disposed.');
+    if (!_whisperRuntimeEnabled) {
+      throw StateError('محرك Whisper معزول مؤقتاً عن تشغيل التطبيق، وسيُفعّل بعد اختبار مكتباته الأصلية.');
+    }
     if (_initialized) return;
     await _ensureVerifiedBaseModel(onProgress: onProgress);
     await _whisper.initialize(
@@ -213,7 +220,7 @@ class LocalSpeechRecognitionService {
     if (_disposed) return;
     await cancelListening();
     _disposed = true;
-    await _whisper.dispose();
+    if (_initialized) await _whisper.dispose();
     _initialized = false;
   }
 }
