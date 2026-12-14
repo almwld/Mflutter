@@ -269,26 +269,28 @@ jobs:
                   )
                   val abis = listOf("arm64-v8a", "armeabi-v7a", "x86_64")
                   for (abi in abis) {
-                      val candidates = pluginRoots.flatMap { pluginRoot ->
+                      val candidates = mutableListOf<java.io.File>()
+                      for (pluginRoot in pluginRoots) {
                           if (pluginRoot.exists()) {
-                              pluginRoot.walkTopDown()
-                                  .filter { it.isFile && it.name == "libggml-base.so" && it.parentFile.name == abi }
-                                  .toList()
-                          } else emptyList()
+                              pluginRoot.walkTopDown().forEach { file ->
+                                  if (file.isFile && file.name == "libggml-base.so" && file.parentFile.name == abi) {
+                                      candidates.add(file)
+                                  }
+                              }
+                          }
                       }
                       if (candidates.size > 1) {
-                          val hashes = candidates.map { file ->
-                              java.security.MessageDigest.getInstance("SHA-256")
-                                  .digest(file.readBytes())
-                                  .joinToString("") { byte -> "%02x".format(byte) }
-                          }.distinct()
-                          if (hashes.size != 1) {
+                          val referenceBytes = candidates.first().readBytes()
+                          val identical = candidates.drop(1).all { file ->
+                              referenceBytes.contentEquals(file.readBytes())
+                          }
+                          if (!identical) {
                               throw GradleException(
                                   "Conflicting libggml-base.so binaries for $abi; refusing to package an arbitrary copy: " +
                                   candidates.joinToString { it.absolutePath }
                               )
                           }
-                          logger.lifecycle("Verified identical libggml-base.so copies for $abi; packaging one copy.")
+                          logger.lifecycle("Verified byte-identical libggml-base.so copies for $abi; packaging one copy.")
                       }
                   }
               }
@@ -375,17 +377,17 @@ jobs:
               echo
               echo "[Launch Zion OS in Appetize](https://appetize.io/app/$APPETIZE_BUILD_ID)"
               echo
-              echo "Appetize build ID: `$APPETIZE_BUILD_ID`"
+              echo "Appetize build ID: $APPETIZE_BUILD_ID"
             elif [ "$APPETIZE_CONFIGURED" != "true" ]; then
               echo "## Appetize cloud test"
               echo
-              echo "Not uploaded: add the `APPETIZE_API_TOKEN` Actions secret. Optionally add `APPETIZE_PUBLIC_KEY` to update an existing Appetize app instead of creating a new one."
+              echo "Not uploaded: add the APPETIZE_API_TOKEN Actions secret. Optionally add APPETIZE_PUBLIC_KEY to update an existing Appetize app instead of creating a new one."
             else
               echo "## Appetize cloud test"
               echo
               echo "Upload did not produce an Appetize build ID. Check the Upload Zion OS to Appetize step logs."
             fi
             echo
-            echo "Commit: `$GITHUB_SHA`"
+            echo "Commit: $GITHUB_SHA"
             echo "Workflow run: [#$GITHUB_RUN_NUMBER]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID)"
           } >> "$GITHUB_STEP_SUMMARY"
