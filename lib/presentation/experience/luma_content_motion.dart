@@ -133,6 +133,10 @@ class _LumaPressMotionState extends State<LumaPressMotion> {
       return widget.child;
     }
     return Listener(
+      // A decorative child such as SizedBox has no hit-test entry of its own.
+      // Opaque lets the wrapper receive pointer-down over the full child bounds
+      // while still forwarding events through the normal gesture system.
+      behavior: HitTestBehavior.opaque,
       onPointerDown: (_) => _setPressed(true),
       onPointerUp: (_) => _setPressed(false),
       onPointerCancel: (_) => _setPressed(false),
