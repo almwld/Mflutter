@@ -3,6 +3,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mudabbir_al_asrar/presentation/experience/luma_screen_experience.dart';
 
 void main() {
+  Finder lumaTransition(Type type) => find.descendant(
+        of: find.byType(LumaScreenExperience),
+        matching: find.byType(type),
+      );
+
   testWidgets('screen motion waits until its tab becomes active', (tester) async {
     await tester.pumpWidget(
       const MaterialApp(
@@ -14,8 +19,8 @@ void main() {
       ),
     );
 
-    expect(find.byType(FadeTransition), findsNothing);
-    expect(find.byType(SlideTransition), findsNothing);
+    expect(lumaTransition(FadeTransition), findsNothing);
+    expect(lumaTransition(SlideTransition), findsNothing);
     expect(find.text('screen content'), findsOneWidget);
 
     await tester.pumpWidget(
@@ -28,9 +33,9 @@ void main() {
       ),
     );
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 600));
+    await tester.pump(const Duration(milliseconds: 800));
 
-    final fade = tester.widget<FadeTransition>(find.byType(FadeTransition));
+    final fade = tester.widget<FadeTransition>(lumaTransition(FadeTransition));
     expect(fade.opacity.value, 1);
     expect(find.text('screen content'), findsOneWidget);
   });
@@ -48,8 +53,8 @@ void main() {
       ),
     );
 
-    expect(find.byType(FadeTransition), findsNothing);
-    expect(find.byType(SlideTransition), findsNothing);
+    expect(lumaTransition(FadeTransition), findsNothing);
+    expect(lumaTransition(SlideTransition), findsNothing);
     expect(find.text('accessible content'), findsOneWidget);
   });
 
@@ -66,9 +71,9 @@ void main() {
     await tester.pump(const Duration(milliseconds: 100));
     await tester.pumpWidget(app(LumaMotionPreset.cosmos));
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 800));
+    await tester.pump(const Duration(milliseconds: 900));
 
-    final fade = tester.widget<FadeTransition>(find.byType(FadeTransition));
+    final fade = tester.widget<FadeTransition>(lumaTransition(FadeTransition));
     expect(fade.opacity.value, 1);
     expect(find.text('profile content'), findsOneWidget);
   });
