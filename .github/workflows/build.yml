@@ -298,22 +298,94 @@ jobs:
           PY
 
       - name: Build APK
+        id: build
         run: flutter build apk --release --split-per-abi
 
       - name: Upload arm64-v8a
+        id: upload-arm64
         uses: actions/upload-artifact@v4
         with:
           name: mudabbir-arm64-v8a
           path: build/app/outputs/flutter-apk/app-arm64-v8a-release.apk
 
+      - name: Check Appetize configuration
+        id: appetize-config
+        env:
+          APPETIZE_TOKEN: ${{ secrets.APPETIZE_API_TOKEN }}
+        run: |
+          if [ -n "$APPETIZE_TOKEN" ]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Appetize upload skipped. Configure APPETIZE_API_TOKEN in repository Actions secrets."
+          fi
+
+      - name: Upload Zion OS to Appetize
+        id: appetize
+        if: ${{ steps.appetize-config.outputs.enabled == 'true' }}
+        uses: appetizeio/github-action-appetize@v1.1.0
+        with:
+          apiToken: ${{ secrets.APPETIZE_API_TOKEN }}
+          publicKey: ${{ secrets.APPETIZE_PUBLIC_KEY }}
+          appFile: build/app/outputs/flutter-apk/app-arm64-v8a-release.apk
+          platform: android
+          note: "Zion OS - Mudabbir CI run ${{ github.run_number }}"
+          buttonText: "Open Zion OS"
+          postSessionButtonText: "Restart Zion OS"
+
+
       - name: Upload armeabi-v7a
+        id: upload-armv7
         uses: actions/upload-artifact@v4
         with:
           name: mudabbir-armeabi-v7a
           path: build/app/outputs/flutter-apk/app-armeabi-v7a-release.apk
 
       - name: Upload x86_64
+        id: upload-x86
         uses: actions/upload-artifact@v4
         with:
           name: mudabbir-x86_64
           path: build/app/outputs/flutter-apk/app-x86_64-release.apk
+
+      - name: Generate Build Summary
+        if: ${{ always() }}
+        env:
+          BUILD_OUTCOME: ${{ steps.build.outcome }}
+          ARM64_OUTCOME: ${{ steps.upload-arm64.outcome }}
+          ARMV7_OUTCOME: ${{ steps.upload-armv7.outcome }}
+          X86_OUTCOME: ${{ steps.upload-x86.outcome }}
+          APPETIZE_OUTCOME: ${{ steps.appetize.outcome }}
+          APPETIZE_BUILD_ID: ${{ steps.appetize.outputs.publicKey }}
+          APPETIZE_CONFIGURED: ${{ steps.appetize-config.outputs.enabled }}
+        run: |
+          {
+            echo "# Zion OS — Build summary"
+            echo
+            echo "| Item | Result |"
+            echo "|---|---|"
+            echo "| Build APK | ${BUILD_OUTCOME:-not-run} |"
+            echo "| arm64-v8a artifact | ${ARM64_OUTCOME:-not-run} |"
+            echo "| armeabi-v7a artifact | ${ARMV7_OUTCOME:-not-run} |"
+            echo "| x86_64 artifact | ${X86_OUTCOME:-not-run} |"
+            echo "| Appetize cloud upload | ${APPETIZE_OUTCOME:-not-run} |"
+            echo
+            if [ -n "$APPETIZE_BUILD_ID" ]; then
+              echo "## Open Zion OS in Appetize"
+              echo
+              echo "[Launch Zion OS in Appetize](https://appetize.io/app/$APPETIZE_BUILD_ID)"
+              echo
+              echo "Appetize build ID: `$APPETIZE_BUILD_ID`"
+            elif [ "$APPETIZE_CONFIGURED" != "true" ]; then
+              echo "## Appetize cloud test"
+              echo
+              echo "Not uploaded: add the `APPETIZE_API_TOKEN` Actions secret. Optionally add `APPETIZE_PUBLIC_KEY` to update an existing Appetize app instead of creating a new one."
+            else
+              echo "## Appetize cloud test"
+              echo
+              echo "Upload did not produce an Appetize build ID. Check the Upload Zion OS to Appetize step logs."
+            fi
+            echo
+            echo "Commit: `$GITHUB_SHA`"
+            echo "Workflow run: [#$GITHUB_RUN_NUMBER]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID)"
+          } >> "$GITHUB_STEP_SUMMARY"
