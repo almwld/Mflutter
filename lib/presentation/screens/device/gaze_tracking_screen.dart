@@ -346,10 +346,33 @@ class _GazeTrackingScreenState extends State<GazeTrackingScreen>
                   final camera = _camera;
                   return Stack(fit: StackFit.expand, children: [
                     if (camera != null && camera.value.isInitialized)
-                      Center(child: AspectRatio(
-                        aspectRatio: camera.value.aspectRatio,
-                        child: CameraPreview(camera),
-                      )),
+                      Positioned.fill(
+                        child: ClipRect(
+                          child: LayoutBuilder(
+                            builder: (context, previewConstraints) {
+                              final previewSize = Size(
+                                previewConstraints.maxWidth,
+                                previewConstraints.maxHeight,
+                              );
+                              final screenRatio =
+                                  previewSize.width / previewSize.height;
+                              final cameraRatio = camera.value.aspectRatio;
+                              final scale = math.max(
+                                screenRatio / cameraRatio,
+                                cameraRatio / screenRatio,
+                              );
+
+                              // Fill the entire available screen area. The
+                              // centered crop removes letterboxing while
+                              // keeping the camera preview undistorted.
+                              return Transform.scale(
+                                scale: scale,
+                                child: Center(child: CameraPreview(camera)),
+                              );
+                            },
+                          ),
+                        ),
+                      ),
                     Positioned(left: 12, right: 12, top: 12, child: Card(
                       color: AppColors.primaryNavy.withOpacity(.88),
                       child: Padding(padding: const EdgeInsets.all(12), child: Column(
