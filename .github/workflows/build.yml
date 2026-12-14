@@ -157,6 +157,43 @@ jobs:
       - name: Patch flutter_whisper native WAV/JNI backend
         run: python3 tool/patch_flutter_whisper.py
 
+      - name: Diagnose Whisper GGML build configuration
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+
+          config = Path(".dart_tool/package_config.json")
+          import json
+          from urllib.parse import unquote, urlparse
+          data = json.loads(config.read_text())
+          entry = next(p for p in data["packages"] if p["name"] == "flutter_whisper")
+          uri = urlparse(entry["rootUri"])
+          root = Path(unquote(uri.path)) if uri.scheme == "file" else (config.parent / entry["rootUri"]).resolve()
+          print(f"WHISPER_PACKAGE_ROOT={root}")
+          candidates = [
+              root / "scripts/fetch_whisper_cpp.sh",
+              root / "android/build.gradle",
+              root / "android/src/main/cpp/CMakeLists.txt",
+              root / "third_party/whisper.cpp/CMakeLists.txt",
+              root / "third_party/whisper.cpp/ggml/CMakeLists.txt",
+          ]
+          patterns = re.compile(r"BUILD_SHARED_LIBS|GGML_STATIC|GGML_SHARED|WHISPER_USE_SYSTEM_GGML|add_subdirectory|add_library|target_link_libraries|fetch|git checkout|git clone", re.I)
+          for path in candidates:
+              print(f"\\n===== {path} exists={path.is_file()} =====")
+              if path.is_file():
+                  for number, line in enumerate(path.read_text(errors="replace").splitlines(), 1):
+                      if patterns.search(line):
+                          print(f"{number}: {line[:500]}")
+          source = root / "third_party/whisper.cpp"
+          if source.exists():
+              for path in sorted(source.glob("**/CMakeCache.txt")):
+                  print(f"===== CACHE {path} =====")
+                  for line in path.read_text(errors="replace").splitlines():
+                      if re.search(r"BUILD_SHARED_LIBS|GGML_STATIC|GGML_SHARED|WHISPER_USE_SYSTEM_GGML", line):
+                          print(line)
+          PY
+
       - name: Remove obsolete Tesseract Gradle buildscript
         run: |
           python3 - <<'PY'
