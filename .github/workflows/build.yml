@@ -10,7 +10,7 @@ on:
   push:
     branches: [ main, feat/islamic-companion-luma-kufi-restoration, fix/mudabbir-whisper-llama-ggml-isolation ]
   pull_request:
-    branches: [ main ]
+    branches: [ main, feat/islamic-companion-luma-kufi-restoration ]
   workflow_dispatch:
 
 jobs:
