@@ -282,6 +282,37 @@ set_target_properties(ggml-base PROPERTIES OUTPUT_NAME "whisper_ggml_base")
     return changed
 
 
+def verify_whisper_ggml_isolation(root: Path) -> None:
+    """Fail closed unless Whisper's private GGML SONAME and loader order are explicit."""
+    cmake = root / "android" / "src" / "main" / "cpp" / "CMakeLists.txt"
+    context = root / "android" / "src" / "main" / "kotlin" / "io" / "github" / "govindtank" / "flutter_whisper" / "WhisperContext.kt"
+    cmake_source = cmake.read_text(encoding="utf-8")
+    kotlin_source = context.read_text(encoding="utf-8")
+
+    required_cmake = (
+        "if(NOT TARGET ggml-base)",
+        'set_target_properties(ggml-base PROPERTIES OUTPUT_NAME "whisper_ggml_base")',
+    )
+    missing = [item for item in required_cmake if item not in cmake_source]
+    if missing:
+        raise RuntimeError("Whisper GGML SONAME isolation is incomplete: " + "; ".join(missing))
+
+    required_loads = (
+        'System.loadLibrary("whisper_ggml_base")',
+        'System.loadLibrary("ggml")',
+        'System.loadLibrary("whisper")',
+        'System.loadLibrary("whisper_jni")',
+    )
+    positions = [kotlin_source.find(item) for item in required_loads]
+    if any(position < 0 for position in positions) or positions != sorted(positions):
+        raise RuntimeError(
+            "Whisper native load order must be private GGML base, ggml, whisper engine, then JNI bridge."
+        )
+    if 'System.loadLibrary("ggml-base")' in kotlin_source:
+        raise RuntimeError("Whisper must not load Llama's libggml-base.so by its generic name.")
+    print("Verified Whisper SONAME isolation and deterministic native load order.")
+
+
 def patch_plugin_native_diagnostics(root: Path) -> bool:
     """Preserve the original Android linker error across the Flutter channel."""
     plugin = root / "android" / "src" / "main" / "kotlin" / "io" / "github" / "govindtank" / "flutter_whisper" / "FlutterWhisperPlugin.kt"
@@ -405,6 +436,7 @@ def main() -> int:
     prepare_native_engine(root)
     patch_whisper_model_metadata(root)
     patch_whisper_context_libraries(root)
+    verify_whisper_ggml_isolation(root)
     patch_native_inference_threads(root)
     patch_plugin_native_diagnostics(root)
     native = root / "android" / "src" / "main" / "cpp" / "whisper_jni.cpp"
