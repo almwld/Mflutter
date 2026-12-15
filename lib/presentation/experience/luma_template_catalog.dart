@@ -91,8 +91,8 @@ abstract final class LumaTemplateCatalog {
     LumaTemplateDefinition(id: 'insight_network', title: 'شبكة البصائر', section: 'البصيرة', screenPath: 'lib/presentation/screens/insight_screen.dart', renderer: LumaRenderer.lumaGl, physics: LumaPhysicsProfile.knowledgeGraph, interaction: LumaInteractionProfile.knowledgeExpand, quality: LumaQualityTier.low),
     LumaTemplateDefinition(id: 'miracle_explorer', title: 'مستكشف الإعجاز', section: 'العلوم', screenPath: 'lib/presentation/screens/miracles_screen.dart', renderer: LumaRenderer.lottie, physics: LumaPhysicsProfile.none, interaction: LumaInteractionProfile.tapReveal, quality: LumaQualityTier.balanced),
     LumaTemplateDefinition(id: 'science_cards', title: 'بطاقات العلوم', section: 'العلوم', screenPath: 'lib/presentation/screens/miracles_screen.dart', renderer: LumaRenderer.rive, physics: LumaPhysicsProfile.none, interaction: LumaInteractionProfile.adaptiveCards, quality: LumaQualityTier.high),
-    LumaTemplateDefinition(id: 'companion_dashboard', title: 'لوحة الرفيق', section: 'الرفيق الإسلامي', screenPath: 'lib/presentation/screens/islamic_companion_screen.dart', renderer: LumaRenderer.rive, physics: LumaPhysicsProfile.none, interaction: LumaInteractionProfile.adaptiveCards, quality: LumaQualityTier.high),
-    LumaTemplateDefinition(id: 'companion_progress', title: 'تقدم الرفيق', section: 'الرفيق الإسلامي', screenPath: 'lib/presentation/screens/islamic_companion_screen.dart', renderer: LumaRenderer.lottie, physics: LumaPhysicsProfile.none, interaction: LumaInteractionProfile.tapReveal, quality: LumaQualityTier.balanced),
+    LumaTemplateDefinition(id: 'companion_dashboard', title: 'لوحة الرفيق', section: 'الرفيق الإسلامي', screenPath: 'lib/presentation/screens/daily_verse_screen.dart', renderer: LumaRenderer.rive, physics: LumaPhysicsProfile.none, interaction: LumaInteractionProfile.adaptiveCards, quality: LumaQualityTier.high),
+    LumaTemplateDefinition(id: 'companion_progress', title: 'تقدم الرفيق', section: 'الرفيق الإسلامي', screenPath: 'lib/presentation/screens/daily_verse_screen.dart', renderer: LumaRenderer.lottie, physics: LumaPhysicsProfile.none, interaction: LumaInteractionProfile.tapReveal, quality: LumaQualityTier.balanced),
     LumaTemplateDefinition(id: 'daily_verse_card', title: 'بطاقة آية اليوم', section: 'القرآن والتدبر', screenPath: 'lib/presentation/screens/daily_verse_screen.dart', renderer: LumaRenderer.rive, physics: LumaPhysicsProfile.none, interaction: LumaInteractionProfile.tapReveal, quality: LumaQualityTier.high, preserveSourceText: true),
     LumaTemplateDefinition(id: 'great_verses_gallery', title: 'معرض الآيات العظيمة', section: 'القرآن والتدبر', screenPath: 'lib/presentation/screens/great_verses_screen.dart', renderer: LumaRenderer.lottie, physics: LumaPhysicsProfile.none, interaction: LumaInteractionProfile.adaptiveCards, quality: LumaQualityTier.balanced, preserveSourceText: true),
 
@@ -154,7 +154,6 @@ abstract final class LumaTemplateCatalog {
     'divine_names_screen': 'divine_names_gallery',
     'insight_screen': 'insight_cards',
     'miracles_screen': 'miracle_explorer',
-    'islamic_companion_screen': 'companion_dashboard',
     'daily_verse_screen': 'daily_verse_card',
     'great_verses_screen': 'great_verses_gallery',
     'chat_screen': 'chat_conversation',
