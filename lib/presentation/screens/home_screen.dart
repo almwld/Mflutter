@@ -87,7 +87,7 @@ class _HomeScreenState extends State<HomeScreen> {
         child: const ChatScreen(),
       ),
       LumaScreenExperience(
-        templateId: 'more_tools_grid',
+        screenId: 'home_screen',
         enabled: _currentIndex == 4,
         child: const MoreScreen(),
       ),
