@@ -195,6 +195,25 @@ class _LumaScreenExperienceState extends State<LumaScreenExperience>
     }
   }
 
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Listen for restored or newly selected per-screen templates. Registration
+    // updates are silent here, so this inherited-widget callback cannot cause
+    // a provider notification while descendants are building.
+    Provider.maybeOf<LumaController>(context);
+    final previousTemplateId = _activeTemplateId;
+    _syncTemplateController();
+    if (_activeTemplateId != previousTemplateId) {
+      final profile = _motionProfileFor(widget, _resolvedTemplateId);
+      _controller.duration = profile.duration;
+      _configureAnimations(profile);
+      if (widget.enabled && !MediaQuery.of(context).disableAnimations) {
+        _controller.forward(from: 0);
+      }
+    }
+  }
+
   String? get _resolvedTemplateId =>
       widget.templateId ??
       _lumaController?.templateForScreen(widget.screenId) ??
