@@ -22,6 +22,7 @@ class _StarSkyScreenState extends State<StarSkyScreen>
   bool _appResumed = true;
   bool _reduceMotion = false;
   bool _gpuMode = false;
+  bool _gpuReady = false;
 
   @override
   void initState() {
@@ -49,9 +50,9 @@ class _StarSkyScreenState extends State<StarSkyScreen>
   }
 
   void _syncAnimation() {
-    if (!_controller.isAnimating && _appResumed && !_reduceMotion && !_gpuMode) {
+    if (!_controller.isAnimating && _appResumed && !_reduceMotion && (!_gpuMode || !_gpuReady)) {
       _controller.repeat();
-    } else if ((!_appResumed || _reduceMotion || _gpuMode) && _controller.isAnimating) {
+    } else if ((!_appResumed || _reduceMotion || (_gpuMode && _gpuReady)) && _controller.isAnimating) {
       _controller.stop();
       if (_reduceMotion) _controller.value = 0;
     }
@@ -78,8 +79,16 @@ class _StarSkyScreenState extends State<StarSkyScreen>
               quality: LumaQualityTier.low,
               enabled: _gpuMode,
               onEvent: (event) {
-                if ((event['type'] == 'gpu_error' || event['type'] == 'webview_error') && mounted) {
-                  setState(() => _gpuMode = false);
+                if (event['type'] == 'gpu_ready' && mounted) {
+                  setState(() => _gpuReady = true);
+                  _syncAnimation();
+                } else if ((event['type'] == 'gpu_error' ||
+                        event['type'] == 'webview_error') &&
+                    mounted) {
+                  setState(() {
+                    _gpuMode = false;
+                    _gpuReady = false;
+                  });
                   _syncAnimation();
                 }
               },
@@ -100,7 +109,10 @@ class _StarSkyScreenState extends State<StarSkyScreen>
                   child: IconButton(
                     tooltip: _gpuMode ? 'العودة إلى عرض Flutter' : 'تفعيل مشهد GPU',
                     onPressed: () {
-                      setState(() => _gpuMode = !_gpuMode);
+                      setState(() {
+                        _gpuMode = !_gpuMode;
+                        _gpuReady = false;
+                      });
                       _syncAnimation();
                     },
                     icon: Icon(
