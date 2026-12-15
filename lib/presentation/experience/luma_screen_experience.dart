@@ -145,6 +145,7 @@ class _LumaScreenExperienceState extends State<LumaScreenExperience>
   late Animation<Offset> _position;
   LumaController? _lumaController;
   String? _activeTemplateId;
+  bool _reduceMotion = false;
   final Object _controllerOwner = Object();
 
   @override
@@ -154,7 +155,6 @@ class _LumaScreenExperienceState extends State<LumaScreenExperience>
     final profile = _motionProfileFor(widget, _resolvedTemplateId);
     _controller = AnimationController(vsync: this, duration: profile.duration);
     _configureAnimations(profile);
-    if (widget.enabled) _controller.forward();
     _syncTemplateController();
   }
 
@@ -201,13 +201,24 @@ class _LumaScreenExperienceState extends State<LumaScreenExperience>
 
     if (widget.enabled &&
         (!oldWidget.enabled || routeIdentityChanged || templateChanged)) {
-      _controller.forward(from: 0);
+      if (_reduceMotion) {
+        _controller.value = 1;
+      } else {
+        _controller.forward(from: 0);
+      }
     }
   }
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    _reduceMotion = MediaQuery.of(context).disableAnimations;
+    if (_reduceMotion) {
+      _controller.stop();
+      _controller.value = 1;
+    } else if (widget.enabled && _controller.value == 0) {
+      _controller.forward();
+    }
     // Listen for restored or newly selected per-screen templates. Registration
     // updates are silent here, so this inherited-widget callback cannot cause
     // a provider notification while descendants are building.
@@ -218,8 +229,10 @@ class _LumaScreenExperienceState extends State<LumaScreenExperience>
       final profile = _motionProfileFor(widget, _resolvedTemplateId);
       _controller.duration = profile.duration;
       _configureAnimations(profile);
-      if (widget.enabled && !MediaQuery.of(context).disableAnimations) {
+      if (widget.enabled && !_reduceMotion) {
         _controller.forward(from: 0);
+      } else if (_reduceMotion) {
+        _controller.value = 1;
       }
     }
   }
@@ -272,7 +285,7 @@ class _LumaScreenExperienceState extends State<LumaScreenExperience>
   Widget build(BuildContext context) {
     // Respect the OS accessibility preference without changing the screen's
     // layout, semantics, hit testing, or content.
-    if (!widget.enabled || MediaQuery.of(context).disableAnimations) {
+    if (!widget.enabled || _reduceMotion || MediaQuery.of(context).disableAnimations) {
       return widget.child;
     }
 
