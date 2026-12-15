@@ -46,7 +46,16 @@ class _StarSkyScreenState extends State<StarSkyScreen>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    _appResumed = state == AppLifecycleState.resumed;
+    final resumed = state == AppLifecycleState.resumed;
+    if (_appResumed == resumed) return;
+    if (mounted) {
+      setState(() {
+        _appResumed = resumed;
+        if (!resumed) _gpuReady = false;
+      });
+    } else {
+      _appResumed = resumed;
+    }
     _syncAnimation();
   }
 
@@ -80,7 +89,7 @@ class _StarSkyScreenState extends State<StarSkyScreen>
             LumaGpuSceneView(
               sceneId: 'particle-space',
               quality: quality,
-              enabled: _gpuMode,
+              enabled: _gpuMode && _appResumed && !_reduceMotion,
               onEvent: (event) {
                 if (event['type'] == 'gpu_ready' && mounted) {
                   setState(() => _gpuReady = true);
