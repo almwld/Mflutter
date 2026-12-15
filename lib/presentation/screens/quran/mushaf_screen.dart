@@ -577,6 +577,32 @@ class _MushafScreenState extends State<MushafScreen> with TickerProviderStateMix
             if (_readerControlsVisible)
               Positioned(
                 top: 48,
+                right: 118,
+                child: _roundButton(
+                  icon: Icons.text_fields_rounded,
+                  onPressed: () {
+                    Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => MushafVariantScreen(
+                          initialPage: _currentPage.value,
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ),
+            if (_readerControlsVisible)
+              Positioned(
+                top: _zoomMode ? 146 : 48,
+                left: 18,
+                child: _roundButton(
+                  icon: Icons.visibility_off_rounded,
+                  onPressed: _toggleReaderControls,
+                ),
+              ),
+            if (_readerControlsVisible)
+              Positioned(
+                top: 48,
                 right: 68,
                 child: _roundButton(
                   icon: Icons.format_color_text_rounded,
