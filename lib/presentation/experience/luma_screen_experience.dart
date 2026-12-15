@@ -87,11 +87,16 @@ LumaMotionProfile _motionProfileFor(
   if (template == null) return base;
 
   final interactionOffset = switch (template.interaction) {
-    LumaInteractionProfile.orbitSelect => const Offset(.025, .055),
+    LumaInteractionProfile.tapReveal => const Offset(0, .035),
+    LumaInteractionProfile.longPressPin => const Offset(0, .015),
     LumaInteractionProfile.dragExplore => const Offset(.035, .045),
+    LumaInteractionProfile.orbitSelect => const Offset(.025, .055),
+    LumaInteractionProfile.letterCalculate => const Offset(0, .018),
+    LumaInteractionProfile.knowledgeExpand => const Offset(.018, .035),
+    LumaInteractionProfile.rippleOnTouch => const Offset(0, .06),
+    LumaInteractionProfile.commandActivate => const Offset(0, .012),
     LumaInteractionProfile.conversation => const Offset(0, .025),
     LumaInteractionProfile.adaptiveCards => const Offset(0, .02),
-    _ => base.beginOffset,
   };
   final durationFactor = switch (template.quality) {
     LumaQualityTier.high => 1.0,
