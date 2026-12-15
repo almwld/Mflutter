@@ -8,7 +8,7 @@ concurrency:
 
 on:
   push:
-    branches: [ main ]
+    branches: [ main, recovery/unified-three-months-2026-12-16 ]
   pull_request:
     branches: [ main ]
   workflow_dispatch:
@@ -194,13 +194,69 @@ jobs:
         run: dart run flutter_launcher_icons
 
       - name: Build APK
+        id: build_apk
         run: flutter build apk --release --split-per-abi
 
       - name: Upload arm64-v8a
+        id: upload_arm64
         uses: actions/upload-artifact@v4
         with:
           name: mudabbir-arm64-v8a
           path: build/app/outputs/flutter-apk/app-arm64-v8a-release.apk
+
+      - name: Check Appetize configuration
+        id: appetize_config
+        env:
+          APPETIZE_API_TOKEN: ${{ secrets.APPETIZE_API_TOKEN }}
+        run: |
+          if [[ -n "$APPETIZE_API_TOKEN" ]]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Appetize cloud test
+        id: appetize
+        if: ${{ github.event_name == 'push' && steps.build_apk.outcome == 'success' && steps.appetize_config.outputs.enabled == 'true' }}
+        uses: appetizeio/github-action-appetize@v1.1.0
+        with:
+          apiToken: ${{ secrets.APPETIZE_API_TOKEN }}
+          publicKey: ${{ secrets.APPETIZE_PUBLIC_KEY }}
+          appFile: build/app/outputs/flutter-apk/app-arm64-v8a-release.apk
+          platform: android
+          note: "Mudabbir ARM64 release — run #${{ github.run_number }} — ${{ github.sha }}"
+          buttonText: "Open Mudabbir"
+          postSessionButtonText: "Open Mudabbir"
+          timeout: "120"
+
+      - name: Generate build summary
+        if: always()
+        env:
+          BUILD_OUTCOME: ${{ steps.build_apk.outcome }}
+          ARM64_UPLOAD_OUTCOME: ${{ steps.upload_arm64.outcome }}
+          APPETIZE_OUTCOME: ${{ steps.appetize.outcome }}
+          APPETIZE_ENABLED: ${{ steps.appetize_config.outputs.enabled }}
+          APPETIZE_PUBLIC_KEY: ${{ steps.appetize.outputs.publicKey }}
+        run: |
+          {
+            echo "## Build summary"
+            echo "- APK build: ${BUILD_OUTCOME:-not run}"
+            echo "- arm64-v8a artifact upload: ${ARM64_UPLOAD_OUTCOME:-not run}"
+            echo
+            echo "## Appetize cloud test"
+            if [[ "$APPETIZE_OUTCOME" == "success" && -n "$APPETIZE_PUBLIC_KEY" ]]; then
+              echo "Appetize upload completed successfully for the arm64-v8a release APK."
+              echo "[Open Mudabbir in Appetize](https://appetize.io/app/$APPETIZE_PUBLIC_KEY)"
+            elif [[ "$APPETIZE_ENABLED" != "true" ]]; then
+              echo "Skipped: configure the APPETIZE_API_TOKEN repository secret to enable cloud upload."
+            elif [[ "$APPETIZE_OUTCOME" == "skipped" ]]; then
+              echo "Skipped: Appetize uploads run only for push builds, not pull requests."
+            else
+              echo "Appetize upload status: ${APPETIZE_OUTCOME:-not run}"
+            fi
+            echo
+            echo "Job summary generated at run-time."
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload armeabi-v7a
         uses: actions/upload-artifact@v4
