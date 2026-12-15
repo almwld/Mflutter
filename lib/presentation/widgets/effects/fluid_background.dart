@@ -10,12 +10,14 @@ class FluidBackground extends StatefulWidget {
   final Widget child;
   final Color? primaryColor;
   final Color? secondaryColor;
+  final bool overlayOnly;
 
   const FluidBackground({
     super.key,
     required this.child,
     this.primaryColor,
     this.secondaryColor,
+    this.overlayOnly = false,
   });
 
   @override
@@ -47,9 +49,9 @@ class _FluidBackgroundState extends State<FluidBackground>
       children: [
         // الخلفية العميقة
         Container(
-          decoration: const BoxDecoration(
-            gradient: AppColors.deepGradient,
-          ),
+          decoration: widget.overlayOnly
+              ? const BoxDecoration(color: Colors.transparent)
+              : const BoxDecoration(gradient: AppColors.deepGradient),
         ),
         // الطبقة السيالة
         AnimatedBuilder(
