@@ -225,6 +225,25 @@ def patch_whisper_context_libraries(root: Path) -> bool:
     new_output = "set_target_properties(whisper_jni PROPERTIES OUTPUT_NAME whisper_jni)"
     changed = False
 
+    old_copy = """add_custom_command(
+    TARGET whisper_jni POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different
+        $<TARGET_FILE_DIR:ggml>/libggml-cpu.so
+        $<TARGET_FILE_DIR:whisper_jni>/libggml.so
+    COMMENT "Copy libggml-cpu.so as libggml.so for Android loader"
+)"""
+    new_copy = """# GIANT_AGENT_PACKAGE_PRIVATE_GGML_LIBS
+add_custom_command(
+    TARGET whisper_jni POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different
+        $<TARGET_FILE:ggml-base>
+        $<TARGET_FILE_DIR:whisper_jni>/libwhisper_ggml_base.so
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different
+        $<TARGET_FILE:ggml-cpu>
+        $<TARGET_FILE_DIR:whisper_jni>/libwhisper_ggml_cpu.so
+    COMMENT "Package Whisper's isolated GGML libraries for Android"
+)"""
+
     # GIANT_AGENT_ISOLATE_GGML_BASE_SONAME
     # Both plugins ship independent GGML builds. Give Whisper's base library
     # a private SONAME so its dependent ELF objects never bind to Llama's copy.
@@ -255,6 +274,18 @@ set_target_properties(ggml-cpu PROPERTIES OUTPUT_NAME "whisper_ggml_cpu")
         changed = True
     elif new_output not in cmake_source:
         raise RuntimeError("Unexpected Whisper CMake config: JNI bridge output name is not recognized.")
+    copy_marker = "# GIANT_AGENT_PACKAGE_PRIVATE_GGML_LIBS"
+    if copy_marker not in cmake_source:
+        if old_copy not in cmake_source:
+            raise RuntimeError("Unexpected Whisper CMake config: GGML CPU packaging command not found.")
+        cmake_source = cmake_source.replace(old_copy, new_copy, 1)
+        changed = True
+    elif ("$<TARGET_FILE:ggml-base>" not in cmake_source or
+          "$<TARGET_FILE:ggml-cpu>" not in cmake_source or
+          "libwhisper_ggml_base.so" not in cmake_source or
+          "libwhisper_ggml_cpu.so" not in cmake_source):
+        raise RuntimeError("Whisper private GGML packaging marker exists without both copy commands.")
+
     if changed:
         cmake.write_text(cmake_source, encoding="utf-8")
         print(f"Patched {cmake}: keep upstream libwhisper.so separate from libwhisper_jni.so.")
@@ -307,6 +338,11 @@ def verify_whisper_ggml_isolation(root: Path) -> None:
         'set_target_properties(ggml-base PROPERTIES OUTPUT_NAME "whisper_ggml_base")',
         "if(NOT TARGET ggml-cpu)",
         'set_target_properties(ggml-cpu PROPERTIES OUTPUT_NAME "whisper_ggml_cpu")',
+        "# GIANT_AGENT_PACKAGE_PRIVATE_GGML_LIBS",
+        "$<TARGET_FILE:ggml-base>",
+        "$<TARGET_FILE:ggml-cpu>",
+        "libwhisper_ggml_base.so",
+        "libwhisper_ggml_cpu.so",
     )
     missing = [item for item in required_cmake if item not in cmake_source]
     if missing:
