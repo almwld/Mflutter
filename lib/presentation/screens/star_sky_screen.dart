@@ -78,7 +78,7 @@ class _StarSkyScreenState extends State<StarSkyScreen>
               quality: LumaQualityTier.low,
               enabled: _gpuMode,
               onEvent: (event) {
-                if (event['type'] == 'gpu_error' && mounted) {
+                if ((event['type'] == 'gpu_error' || event['type'] == 'webview_error') && mounted) {
                   setState(() => _gpuMode = false);
                   _syncAnimation();
                 }
