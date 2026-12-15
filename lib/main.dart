@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import 'core/themes/app_theme.dart';
 import 'presentation/providers/theme_provider.dart';
 import 'presentation/experience/luma_template_catalog.dart';
+import 'presentation/experience/luma_screen_experience.dart';
 import 'presentation/screens/splash_screen.dart';
 import 'services/theme_service.dart';
 import 'services/nucleus_service.dart';
@@ -138,7 +139,10 @@ class MudabbirApp extends StatelessWidget {
               themeMode: state.themeMode,
               theme: _applyPreferences(AppTheme.lightTheme, state, dark: false),
               darkTheme: _applyPreferences(AppTheme.darkTheme, state, dark: true),
-              home: const SplashScreen(),
+              home: LumaScreenExperience(
+                screenId: 'splash_screen',
+                child: const SplashScreen(),
+              ),
             ),
           ),
         ),
