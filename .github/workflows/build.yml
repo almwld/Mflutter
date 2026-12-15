@@ -244,13 +244,17 @@ jobs:
             echo "- arm64-v8a artifact upload: ${ARM64_UPLOAD_OUTCOME:-not run}"
             echo
             echo "## Appetize cloud test"
-            if [[ "$APPETIZE_OUTCOME" == "success" && -n "$APPETIZE_PUBLIC_KEY" ]]; then
-              echo "Appetize upload completed successfully for the arm64-v8a release APK."
-              echo "[Open Mudabbir in Appetize](https://appetize.io/app/$APPETIZE_PUBLIC_KEY)"
+            if [[ "$BUILD_OUTCOME" != "success" ]]; then
+              echo "Skipped: the APK build did not succeed."
+            elif [[ "$ARM64_UPLOAD_OUTCOME" != "success" ]]; then
+              echo "Skipped: the arm64-v8a artifact was not uploaded."
             elif [[ "$APPETIZE_ENABLED" != "true" ]]; then
               echo "Skipped: configure the APPETIZE_API_TOKEN repository secret to enable cloud upload."
+            elif [[ "$APPETIZE_OUTCOME" == "success" && -n "$APPETIZE_PUBLIC_KEY" ]]; then
+              echo "Appetize upload completed successfully for the arm64-v8a release APK."
+              echo "[Open Mudabbir in Appetize](https://appetize.io/app/$APPETIZE_PUBLIC_KEY)"
             elif [[ "$APPETIZE_OUTCOME" == "skipped" ]]; then
-              echo "Skipped: Appetize uploads run only for push builds, not pull requests."
+              echo "Skipped: Appetize uploads run only for push builds on main or the recovery branch."
             else
               echo "Appetize upload status: ${APPETIZE_OUTCOME:-not run}"
             fi
