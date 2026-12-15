@@ -12,8 +12,9 @@ it does not render or play generated videos.
   metadata can refine the preset, including orbital, particle, fluid, graph,
   conversation, and adaptive-card interaction profiles.
 - The More screen staggers non-Quran entries and applies a restrained press
-  response. The LUMA gallery exposes all 60 reusable presets and saves a
-  selected preset per existing screen in SharedPreferences.
+  response. The LUMA gallery exposes all 60 reusable presets, saves a
+  selected preset per existing screen in SharedPreferences, and applies it
+  when that screen is opened or when a mounted tab restores its selection.
 - Home tabs use the `enabled` flag so off-screen IndexedStack children do not
   consume their entrance animation before the user opens them.
 - `RepaintBoundary` isolates the animated subtree.
