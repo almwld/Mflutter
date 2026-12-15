@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../experience/luma_template_catalog.dart';
+import '../experience/luma_screen_experience.dart';
 
 /// Lets users choose one of the 60 reusable experience presets for each
 /// existing screen. The original screen and its domain state remain untouched.
@@ -61,7 +62,9 @@ class LumaTemplateGalleryScreen extends StatelessWidget {
         return ai.compareTo(bi);
       });
 
-    return Scaffold(
+    return LumaScreenExperience(
+      screenId: 'luma_template_gallery_screen',
+      child: Scaffold(
       appBar: AppBar(
         title: const Text('قوالب LUMA · 60'),
         actions: [
@@ -127,6 +130,7 @@ class LumaTemplateGalleryScreen extends StatelessWidget {
             ],
           ],
         ),
+      ),
       ),
     );
   }
