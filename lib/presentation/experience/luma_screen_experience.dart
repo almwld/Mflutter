@@ -59,6 +59,7 @@ class LumaMotionProfile {
 LumaMotionProfile _motionProfileFor(
   LumaScreenExperience widget,
   String? resolvedTemplateId,
+  LumaQualityTier? qualityOverride,
 ) {
   final templateId = resolvedTemplateId ??
       widget.templateId ??
@@ -98,7 +99,7 @@ LumaMotionProfile _motionProfileFor(
     LumaInteractionProfile.conversation => const Offset(0, .025),
     LumaInteractionProfile.adaptiveCards => const Offset(0, .02),
   };
-  final durationFactor = switch (template.quality) {
+  final durationFactor = switch (qualityOverride ?? template.quality) {
     LumaQualityTier.high => 1.0,
     LumaQualityTier.balanced => 1.08,
     LumaQualityTier.low => .92,
@@ -145,6 +146,7 @@ class _LumaScreenExperienceState extends State<LumaScreenExperience>
   late Animation<Offset> _position;
   LumaController? _lumaController;
   String? _activeTemplateId;
+  LumaQualityTier? _activeQuality;
   bool _reduceMotion = false;
   final Object _controllerOwner = Object();
 
@@ -152,7 +154,8 @@ class _LumaScreenExperienceState extends State<LumaScreenExperience>
   void initState() {
     super.initState();
     _lumaController = Provider.maybeOf<LumaController>(context, listen: false);
-    final profile = _motionProfileFor(widget, _resolvedTemplateId);
+    _activeQuality = _lumaController?.quality;
+    final profile = _motionProfileFor(widget, _resolvedTemplateId, _activeQuality);
     _controller = AnimationController(vsync: this, duration: profile.duration);
     _configureAnimations(profile);
     _syncTemplateController();
@@ -190,11 +193,15 @@ class _LumaScreenExperienceState extends State<LumaScreenExperience>
     if (!activationMayHaveChanged) return;
 
     final previousTemplateId = _activeTemplateId;
+    final previousQuality = _activeQuality;
     _syncTemplateController();
     final templateChanged = previousTemplateId != _activeTemplateId;
+    final nextQuality = _lumaController?.quality;
+    final qualityChanged = previousQuality != nextQuality;
 
-    if (routeIdentityChanged || templateChanged) {
-      final profile = _motionProfileFor(widget, _resolvedTemplateId);
+    if (routeIdentityChanged || templateChanged || qualityChanged) {
+      _activeQuality = nextQuality;
+      final profile = _motionProfileFor(widget, _resolvedTemplateId, _activeQuality);
       _controller.duration = profile.duration;
       _configureAnimations(profile);
     }
@@ -224,9 +231,12 @@ class _LumaScreenExperienceState extends State<LumaScreenExperience>
     // a provider notification while descendants are building.
     Provider.maybeOf<LumaController>(context);
     final previousTemplateId = _activeTemplateId;
+    final previousQuality = _activeQuality;
     _syncTemplateController();
-    if (_activeTemplateId != previousTemplateId) {
-      final profile = _motionProfileFor(widget, _resolvedTemplateId);
+    final nextQuality = _lumaController?.quality;
+    if (_activeTemplateId != previousTemplateId || nextQuality != previousQuality) {
+      _activeQuality = nextQuality;
+      final profile = _motionProfileFor(widget, _resolvedTemplateId, _activeQuality);
       _controller.duration = profile.duration;
       _configureAnimations(profile);
       if (widget.enabled && !_reduceMotion) {
