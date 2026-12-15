@@ -112,7 +112,7 @@ class _MushafScreenState extends State<MushafScreen> with TickerProviderStateMix
     if (!mounted) return;
     setState(() {
       if (colorValue != null) _quranTextColor = Color(colorValue);
-      _textIntensity = intensity.clamp(0.25, 1.0);
+      _textIntensity = intensity.clamp(0.25, 1.0).toDouble();
     });
   }
 
