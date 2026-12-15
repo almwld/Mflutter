@@ -102,6 +102,13 @@ class _SkyAtlasScreenState extends State<SkyAtlasScreen>
     _orientationSubscription = _sensors.stream.listen((value) {
       if (mounted) setState(() => _orientation = value);
     });
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      if (!mounted) return;
+      _cameraRequested = true;
+      await _initializeCamera();
+      if (!mounted) return;
+      await _requestLocation();
+    });
   }
 
   @override
