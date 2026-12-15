@@ -58,8 +58,8 @@ class TextTransformer {
       case 'dotless':
         return toDotless(text);
       case 'kufi':
-        // Kufic is a calligraphic style, not a character substitution.
-        // Preserve canonical Arabic text until a dedicated Kufic font exists.
+        // The dedicated MudabbirOld font supplies the Kufic letterforms.
+        // Keep canonical Arabic code points so its cmap and shaping work.
         return text;
       case 'hieroglyphic':
         return toHieroglyphic(text);
