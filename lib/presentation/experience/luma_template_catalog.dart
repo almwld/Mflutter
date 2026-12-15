@@ -189,31 +189,67 @@ abstract final class LumaTemplateCatalog {
   static bool get hasUniqueIds => byId.length == all.length;
 }
 
-/// Central selection and quality state shared by all registered LUMA screens.
-/// It does not own domain data, Quran text, or a physics solver.
+/// One visible template can be active per navigation surface. Each screen
+/// owns a registration so nested routes and IndexedStack tabs restore the
+/// previous screen when the foreground route is removed.
+@immutable
+class _LumaActivation {
+  const _LumaActivation({
+    required this.templateId,
+    required this.visible,
+    required this.order,
+  });
+
+  final String templateId;
+  final bool visible;
+  final int order;
+}
+
 class LumaController extends ChangeNotifier {
   LumaQualityTier _quality = LumaQualityTier.balanced;
-  String? _activeTemplateId;
-  bool _sceneVisible = false;
+  final Map<Object, _LumaActivation> _activations = <Object, _LumaActivation>{};
+  int _activationOrder = 0;
 
   LumaQualityTier get quality => _quality;
-  String? get activeTemplateId => _activeTemplateId;
-  bool get sceneVisible => _sceneVisible;
-  LumaTemplateDefinition? get activeTemplate =>
-      _activeTemplateId == null ? null : LumaTemplateCatalog.byId[_activeTemplateId];
 
-  void activate(String templateId) {
+  _LumaActivation? get _foregroundActivation {
+    _LumaActivation? foreground;
+    for (final activation in _activations.values) {
+      if (!activation.visible) continue;
+      if (foreground == null || activation.order > foreground.order) {
+        foreground = activation;
+      }
+    }
+    return foreground;
+  }
+
+  String? get activeTemplateId => _foregroundActivation?.templateId;
+  bool get sceneVisible => _foregroundActivation != null;
+  LumaTemplateDefinition? get activeTemplate {
+    final id = activeTemplateId;
+    return id == null ? null : LumaTemplateCatalog.byId[id];
+  }
+
+  void activate(String templateId, {required Object owner}) {
     if (!LumaTemplateCatalog.byId.containsKey(templateId)) {
       throw ArgumentError.value(templateId, 'templateId', 'Unknown LUMA template');
     }
-    _activeTemplateId = templateId;
-    _sceneVisible = true;
+    _activations[owner] = _LumaActivation(
+      templateId: templateId,
+      visible: true,
+      order: ++_activationOrder,
+    );
     notifyListeners();
   }
 
-  void setVisible(bool visible) {
-    if (_sceneVisible == visible) return;
-    _sceneVisible = visible;
+  void setVisible(bool visible, {required Object owner}) {
+    final current = _activations[owner];
+    if (current == null || current.visible == visible) return;
+    _activations[owner] = _LumaActivation(
+      templateId: current.templateId,
+      visible: visible,
+      order: visible ? ++_activationOrder : current.order,
+    );
     notifyListeners();
   }
 
@@ -223,10 +259,8 @@ class LumaController extends ChangeNotifier {
     notifyListeners();
   }
 
-  void deactivate() {
-    if (_activeTemplateId == null && !_sceneVisible) return;
-    _activeTemplateId = null;
-    _sceneVisible = false;
+  void deactivate({required Object owner}) {
+    if (_activations.remove(owner) == null) return;
     notifyListeners();
   }
 }
