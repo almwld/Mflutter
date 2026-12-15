@@ -62,3 +62,108 @@ This is a snapshot of the first 100 branch and pull-request API results and a fo
 - The failed workflow run 49640447798 reports the build job failed during Analyze; no APK artifact was produced in that run.
 - Current main already has page swipe navigation, `InteractiveViewer` zoom/pan infrastructure, page-theme selection, and a reader-controls visibility toggle. The missing color picker/intensity implementation is present only in the broken PR #91 branch / related unfinished branch work and must be reimplemented cleanly rather than copying the malformed file.
 - The source branch `fix/mushaf-render-controls` declares `qcf_quran_lite: ^0.0.6` and adds `shared_preferences` for text color/intensity persistence. Verify lockfile and font package assets before adopting those dependency changes.
+## Complete original branch-name inventory
+- Original feature/work branches enumerated before recovery: 96.
+- The two new safety branches created for this recovery are excluded from this inventory.
+
+- `agent/cleanup-api-contracts`
+- `audit/canonical-quran-source-validation`
+- `chore/quran-musnad-data`
+- `ci/cache-android-ndk-r28c`
+- `ci/cancel-superseded-builds`
+- `feat/agent-chat-import-any-gguf`
+- `feat/agent-direct-verse-reference`
+- `feat/automatic-quran-text-effects`
+- `feat/automatic-quran-text-effects-main`
+- `feat/ayah-style-reader-controls`
+- `feat/biomechanics-soft-body-engine`
+- `feat/cancellable-gguf-download`
+- `feat/cancellable-gguf-download-current-main`
+- `feat/device-capability-audit`
+- `feat/dot-matrix-quran-cosmos`
+- `feat/gazefusion-final`
+- `feat/gazefusion-integrated-main`
+- `feat/gazefusion-local-eye-tracking`
+- `feat/gazefusion-rebased`
+- `feat/gazefusion-refresh-main`
+- `feat/intelligent-motion-director`
+- `feat/islamic-companion-luma-kufi-restoration`
+- `feat/local-gguf-runtime-staging`
+- `feat/local-knowledge-hub-rebased`
+- `feat/local-model-import-only`
+- `feat/local-occult-knowledge-hub`
+- `feat/local-search-honest-tfidf`
+- `feat/local-storage-only-model-import`
+- `feat/local-storage-only-model-import-rebased`
+- `feat/mudabbir-adaptive-canvas-v2`
+- `feat/mudabbir-central-local-core`
+- `feat/mudabbir-fullscreen-animated-sky-tracker`
+- `feat/mudabbir-screen-architecture-audit`
+- `feat/mudabbir-unified-engine-core`
+- `feat/mushaf-font-color-picker`
+- `feat/navigation-searchable-directory`
+- `feat/navigation-searchable-directory-current-main`
+- `feat/quran-dot-matrix-engine`
+- `feat/quran-wave-effects-rebased`
+- `feat/real-labeled-training-dataset`
+- `feat/resumable-gguf-model-download`
+- `feat/sky-atlas-aimed-object-ar-recitation-library`
+- `feat/sky-atlas-live-ephemeris`
+- `feat/sky-atlas-live-ephemeris-ci`
+- `feat/sky-atlas-optical-calibration`
+- `feat/sky-tracker-fullscreen-clean-integration`
+- `feat/smart-offline-lens`
+- `feat/smart-offline-lens-rebased`
+- `feat/super-agent-workspace-ui`
+- `feat/termux-weight-evolution-lab`
+- `feat/verified-local-gguf-final`
+- `feat/verified-local-gguf-runtime`
+- `feat/verified-local-model-runtime`
+- `feat/zion-style-super-agents-assets`
+- `fix/agent-controls-only-during-active-task`
+- `fix/agent-knowledge-initialization`
+- `fix/agent-task-cancellation`
+- `fix/agent-task-cancellation-current-main`
+- `fix/agent-training-requires-labeled-dataset`
+- `fix/arabic-verse-reference-digits`
+- `fix/avoid-quran-text-mutation-in-search`
+- `fix/daily-streak-real-reading-activity`
+- `fix/daily-streak-real-reading-activity-current-main`
+- `fix/gaze-calibration-degenerate-samples`
+- `fix/gaze-eye-quality-gating`
+- `fix/gaze-eye-quality-gating-current-main`
+- `fix/gguf-import-status-copy`
+- `fix/gguf-memory-aware-loading`
+- `fix/kufi-preserve-quran-text`
+- `fix/kufi-preserve-quran-text-rebased`
+- `fix/local-tflite-model-storage`
+- `fix/localize-community-and-challenge-data`
+- `fix/mudabbir-whisper-llama-ggml-isolation`
+- `fix/mushaf-crash-and-jank`
+- `fix/mushaf-render-controls`
+- `fix/mushaf-render-performance`
+- `fix/mushaf-script-visual-parity`
+- `fix/navigation-orphaned-screens`
+- `fix/on-device-training-runtime`
+- `fix/quran-font-squares-dotless-kufi`
+- `fix/quran-loader-sequential-order`
+- `fix/quran-reference-specific-source-corrections`
+- `fix/quran-search-text-priority`
+- `fix/reading-progress-page-integrity`
+- `fix/remove-hardcoded-blue-screens`
+- `fix/serialize-local-gguf-generation`
+- `fix/tflite-input-shape`
+- `fix/tflite-output-semantics`
+- `fix/tflite-rank-aware-inference`
+- `fix/unified-theme-settings`
+- `perf/chat-cache-quran-index`
+- `perf/externalize-optional-assets`
+- `perf/quran-loader-share-inflight-loads`
+- `perf/quran-search-cache-and-diacritics`
+- `perf/smart-lens-cached-quran-index`
+- `test/full-quran-word-index-audit`
+
+## Branch review coverage
+- The full original branch-name inventory above was enumerated.
+- All 13 currently open PR heads were compared against current main; the open PR dependency/divergence summary is recorded above.
+- Not every one of the other 84 branch tips has yet received an individual commit-range/file-diff review. Preserve them and continue a branch-by-branch audit before final consolidation.
