@@ -69,11 +69,11 @@ miscounted as 60 completed full-screen animation assets.
 
 ## Asset completion boundary
 
-The catalogue currently defines 60 reusable screen-template presets. The
-`assetImported` flag remains false for entries without a dedicated,
-redistributable `.riv`, Lottie `.json`, or luma.gl scene asset. The gallery
-and motion runtime are functional without claiming that 60 unique animation
-files exist.
+The catalogue defines 60 reusable presets and bundles 60 original Lottie
+motion layers. These are individually named files, but they are not yet 60
+bespoke full-screen compositions or domain-specific screen implementations.
+The gallery and motion runtime must not be described as completion of all 60
+independent screen designs.
 
 Do not copy assets from an asset marketplace without checking the individual
 asset license and attribution requirements. Prefer official sample assets or
@@ -112,7 +112,8 @@ which is the local Flutter asset directory loaded by `LumaGpuSceneView`.
 ## Physics integration boundary
 
 A physics profile in the catalogue is a routing and presentation contract.
-The gallery renders a static visual motif and active screens render a restrained
-visual overlay for that profile. Neither is a physics simulation; no solver is
-claimed to be installed or connected. The existing
-Mudabbir solver must be inspected and integrated separately.
+Particle and knowledge-network overlays use the Dart XPBD distance-constraint
+solver in `luma_xpbd_simulation.dart`. Native Jolt Physics is not present in this
+repository snapshot: there is no Android/iOS host project or CMake/native build
+scaffold to compile and load its library. Jolt rigid bodies, collision callbacks,
+and two-way coupling remain unimplemented; do not mark them as connected.
