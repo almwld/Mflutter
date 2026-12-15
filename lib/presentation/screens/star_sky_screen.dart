@@ -1,6 +1,7 @@
 import '../experience/luma_screen_experience.dart';
 import '../experience/luma_rive_icon.dart';
 import '../experience/luma_gpu_scene_view.dart';
+import '../experience/luma_template_catalog.dart';
 import 'package:rive_animated_icon/rive_animated_icon.dart';
 import 'dart:math' as math;
 
