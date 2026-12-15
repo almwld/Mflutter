@@ -1,3 +1,5 @@
+import '../experience/luma_screen_experience.dart';
+import '../experience/luma_lottie_view.dart';
 import 'package:flutter/material.dart';
 
 import '../../services/bookmark_service.dart';
@@ -73,7 +75,7 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
 
-    return Scaffold(
+    return LumaScreenExperience(screenId: 'favorites_screen', preset: LumaMotionPreset.tool, child: Scaffold(
       backgroundColor: theme.scaffoldBackgroundColor,
       appBar: AppBar(
         title: const Text('المفضلة'),
@@ -118,7 +120,11 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
                         child: Column(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Icon(Icons.bookmark_border_rounded, size: 48, color: colors.primary),
+                            const LumaLottieView(
+                              assetPath: 'assets/luma/lottie/favorite.json',
+                              width: 64,
+                              height: 64,
+                            ),
                             const SizedBox(height: 12),
                             Text(
                               'لا توجد آيات محفوظة بعد',
@@ -175,6 +181,6 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
                         );
                       },
                     ),
-    );
+    ));
   }
 }

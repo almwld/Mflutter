@@ -21,6 +21,8 @@ class LocalGgufRuntimeService extends ChangeNotifier {
   bool _generating = false;
   bool _loaded = false;
   String? _loadedPath;
+  Future<void> _generationTail = Future<void>.value();
+  int _queuedGenerations = 0;
   String get status => _status;
   bool get isBusy => _busy;
   bool get isGenerating => _generating;
@@ -74,7 +76,7 @@ class LocalGgufRuntimeService extends ChangeNotifier {
 
   Future<File> importModel(String sourcePath) async {
     _ensureAndroid();
-    if (_busy || _generating || _loaded) {
+    if (_busy || _generating || _queuedGenerations > 0 || _loaded) {
       throw StateError('أوقف التوليد وأفرغ النموذج قبل استبدال ملف GGUF.');
     }
     _busy = true;
@@ -127,7 +129,7 @@ class LocalGgufRuntimeService extends ChangeNotifier {
 
   Future<void> loadModel({int threads = 4, int contextSize = 2048}) async {
     _ensureAndroid();
-    if (_busy || _generating) throw StateError('أوقف العملية الحالية قبل تحميل النموذج.');
+    if (_busy || _generating || _queuedGenerations > 0) throw StateError('انتظر انتهاء طابور الاستدلال قبل تحميل نموذج آخر.');
     _busy = true;
     _status = 'جارٍ تحميل النموذج داخل llama.cpp...';
     notifyListeners();
@@ -192,10 +194,47 @@ class LocalGgufRuntimeService extends ChangeNotifier {
     }
   }
 
+  /// Serializes every caller through one process-wide inference queue, matching
+  /// the single-owner model runtime used by Giant Agent. Token callbacks expose
+  /// real native output without buffering a second fake response.
   Future<String> generateGroundedAnswer({
     required String question,
     required String evidence,
     int maxTokens = 512,
+    void Function(String token)? onToken,
+  }) {
+    final previous = _generationTail;
+    final release = Completer<void>();
+    _generationTail = release.future;
+    _queuedGenerations++;
+    notifyListeners();
+
+    final result = Completer<String>();
+    unawaited(() async {
+      try {
+        await previous;
+        result.complete(await _generateGroundedAnswerNow(
+          question: question,
+          evidence: evidence,
+          maxTokens: maxTokens,
+          onToken: onToken,
+        ));
+      } catch (error, stackTrace) {
+        result.completeError(error, stackTrace);
+      } finally {
+        _queuedGenerations--;
+        release.complete();
+        notifyListeners();
+      }
+    }());
+    return result.future;
+  }
+
+  Future<String> _generateGroundedAnswerNow({
+    required String question,
+    required String evidence,
+    required int maxTokens,
+    void Function(String token)? onToken,
   }) async {
     if (!canStartGeneration(
       isLoaded: _loaded,
@@ -233,6 +272,7 @@ class LocalGgufRuntimeService extends ChangeNotifier {
         topP: 0.9,
       ).timeout(const Duration(seconds: 120))) {
         buffer.write(token);
+        onToken?.call(token);
       }
       final answer = buffer.toString().trim();
       if (answer.isEmpty) throw StateError('أعاد النموذج إجابة فارغة.');
@@ -252,8 +292,8 @@ class LocalGgufRuntimeService extends ChangeNotifier {
   }
 
   Future<void> unloadModel() async {
-    if (_busy || _generating) {
-      throw StateError('أوقف العملية الحالية قبل تحرير النموذج.');
+    if (_busy || _generating || _queuedGenerations > 0) {
+      throw StateError('انتظر انتهاء طابور الاستدلال قبل تحرير النموذج.');
     }
     final controller = _controller;
     _controller = null;

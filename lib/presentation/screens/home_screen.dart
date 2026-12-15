@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import '../experience/luma_screen_experience.dart';
+import '../experience/luma_content_motion.dart';
 import 'quran/mushaf_screen.dart';
 import 'quran_index_screen.dart';
 import 'chat/chat_screen.dart';
@@ -34,6 +36,8 @@ import 'personalization_screen.dart';
 import 'player_profile_screen.dart';
 import 'recitation_screen.dart';
 import 'help_screen.dart';
+import 'islamic_companion_screen.dart';
+import 'video_studio_screen.dart';
 import 'package:provider/provider.dart';
 import '../providers/abjad_provider.dart';
 import '../providers/training_provider.dart';
@@ -42,6 +46,7 @@ import 'challenges_screen.dart';
 import 'leaderboard_screen.dart';
 import 'planets_screen.dart';
 import 'letters_screen.dart';
+import 'star_sky_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -67,7 +72,7 @@ class _HomeScreenState extends State<HomeScreen> {
       const AdvancedSearchScreen(),
       const DailyVerseScreen(),
       const ChatScreen(),
-      const MoreScreen(),
+      LumaScreenExperience(preset: LumaMotionPreset.knowledge, screenId: 'more', enabled: _currentIndex == 4, child: const MoreScreen()),
     ];
 
     return Scaffold(
@@ -172,7 +177,7 @@ class _MushafHome extends StatelessWidget {
           ])), 
           IconButton(
             tooltip: 'الإعدادات',
-            onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SettingsScreen())),
+            onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const LumaScreenExperience(preset: LumaMotionPreset.tool, screenId: 'settings', child: SettingsScreen()))),
             icon: Icon(Icons.settings_outlined, color: Theme.of(context).colorScheme.onSurface.withOpacity(.7)),
           ),
         ],
@@ -252,7 +257,25 @@ class _MushafHome extends StatelessWidget {
         separatorBuilder: (_, __) => const SizedBox(width: 10),
         itemBuilder: (context, i) {
           final item = items[i];
-          return _ActionCard(title: item.$1, icon: item.$2, onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => item.$3)));
+          final fixedQuran = _isFixedQuranPresentation(item.$1) ||
+              item.$3 is QuranIndexScreen || item.$3 is QuranScreen ||
+              item.$3 is QuranPageScreen || item.$3 is SurahIndexScreen;
+          return LumaReveal(
+            key: ValueKey('quick-action-${item.$1}'),
+            enabled: !fixedQuran,
+            delay: Duration(milliseconds: (i * 55).clamp(0, 275).toInt()),
+            child: LumaPressMotion(
+              enabled: !fixedQuran,
+              child: _ActionCard(
+                title: item.$1,
+                icon: item.$2,
+                onTap: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => _screenExperience(item.$1, item.$3)),
+                ),
+              ),
+            ),
+          );
         },
       ),
     );
@@ -350,7 +373,27 @@ class _MushafHome extends StatelessWidget {
         gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 3, crossAxisSpacing: 9, mainAxisSpacing: 9, childAspectRatio: 1.05),
         itemBuilder: (context, i) {
           final item = items[i];
-          return _ToolCard(title: item.$1, icon: item.$2, onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => item.$3)));
+          final fixedQuran = _isFixedQuranPresentation(item.$1) ||
+              item.$3 is QuranIndexScreen || item.$3 is QuranScreen ||
+              item.$3 is QuranPageScreen || item.$3 is SurahIndexScreen;
+          return LumaReveal(
+            key: ValueKey('tool-card-${item.$1}'),
+            enabled: !fixedQuran,
+            delay: Duration(milliseconds: (i * 38).clamp(0, 418).toInt()),
+            duration: const Duration(milliseconds: 420),
+            offset: const Offset(0, .03),
+            child: LumaPressMotion(
+              enabled: !fixedQuran,
+              child: _ToolCard(
+                title: item.$1,
+                icon: item.$2,
+                onTap: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => _screenExperience(item.$1, item.$3)),
+                ),
+              ),
+            ),
+          );
         },
       ),
     );
@@ -494,6 +537,8 @@ class _MoreScreenState extends State<MoreScreen> {
   @override
   Widget build(BuildContext context) {
     final items = [
+      ('رفيقي الإيماني', Icons.nightlight_round, const IslamicCompanionScreen()),
+      ('استوديو الفيديو الذكي', Icons.movie_creation_outlined, const VideoStudioScreen()),
       ('الوكلاء', Icons.psychology_alt_rounded, const AgentsScreen()),
       ('مستكشف المعرفة', Icons.auto_stories_rounded, const OccultExplorerScreen()),
       ('التدبر', Icons.lightbulb_outline_rounded, const InsightScreen()),
@@ -524,6 +569,7 @@ class _MoreScreenState extends State<MoreScreen> {
       ('التحديات', Icons.flag_outlined, const ChallengesScreen()),
       ('لوحة المتصدرين', Icons.leaderboard_rounded, const LeaderboardScreen()),
       ('علم الكواكب', Icons.public_rounded, const PlanetsScreen()),
+      ('Star Sky - سماء النجوم', Icons.nights_stay_rounded, const StarSkyScreen()),
       ('علم الحروف', Icons.abc_rounded, const LettersScreen()),
     ];
     final normalizedQuery = _normalizeSearchText(_query.trim());
@@ -607,22 +653,62 @@ class _MoreScreenState extends State<MoreScreen> {
                 ],
               ),
             ),
-          ...filteredItems.map((item) => Padding(
-            padding: const EdgeInsets.only(bottom: 8),
-            child: Material(
-              color: Theme.of(context).colorScheme.surface,
-              borderRadius: BorderRadius.circular(16),
-              child: ListTile(
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                leading: Icon(item.$2, color: Theme.of(context).colorScheme.primary),
-                title: Text(item.$1),
-                trailing: Icon(Icons.chevron_left_rounded, color: Theme.of(context).colorScheme.onSurface.withOpacity(.55)), 
-                onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => item.$3)),
+          ...filteredItems.asMap().entries.map((entry) {
+            final index = entry.key;
+            final item = entry.value;
+            final isQuranPresentation = _isFixedQuranPresentation(item.$1) ||
+                item.$3 is MushafScreen || item.$3 is QuranScreen ||
+                item.$3 is QuranPageScreen || item.$3 is QuranIndexScreen ||
+                item.$3 is SurahIndexScreen;
+            return LumaReveal(
+              key: ValueKey('more-${item.$1}'),
+              enabled: !isQuranPresentation,
+              delay: Duration(milliseconds: (index * 42).clamp(0, 420).toInt()),
+              duration: const Duration(milliseconds: 420),
+              offset: const Offset(0, .025),
+              child: LumaPressMotion(
+                enabled: !isQuranPresentation,
+                child: Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: Material(
+                    color: Theme.of(context).colorScheme.surface,
+                    borderRadius: BorderRadius.circular(16),
+                    child: ListTile(
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                      leading: Icon(item.$2, color: Theme.of(context).colorScheme.primary),
+                      title: Text(item.$1),
+                      trailing: Icon(Icons.chevron_left_rounded, color: Theme.of(context).colorScheme.onSurface.withOpacity(.55)),
+                      onTap: () {
+                        Navigator.push(context, MaterialPageRoute(
+                          builder: (_) => isQuranPresentation
+                              ? item.$3
+                              : _screenExperience(item.$1, item.$3),
+                        ));
+                      },
+                    ),
+                  ),
+                ),
               ),
-            ),
-          )),
+            );
+          }),
         ],
       ),
     );
   }
+}
+
+bool _isFixedQuranPresentation(String label) =>
+    label.contains('قرآن') || label.contains('المصحف') ||
+    label.contains('فهرس السور') || label.contains('الفهرس');
+
+Widget _screenExperience(String label, Widget page) {
+  // Individual non-Quran screens own their Luma runtime. Keep the Mushaf,
+  // QCF reader, Quran pages and indexes completely outside that runtime.
+  if (_isFixedQuranPresentation(label) || page is MushafScreen ||
+      page is QuranScreen || page is QuranPageScreen ||
+      page is SurahIndexScreen || page is QuranIndexScreen) {
+    return page;
+  }
+  return page;
+
 }

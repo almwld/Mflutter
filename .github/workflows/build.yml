@@ -8,9 +8,9 @@ concurrency:
 
 on:
   push:
-    branches: [ main ]
+    branches: [ main, recovery/unified-three-months-2026-12-16, feat/islamic-companion-luma-kufi-restoration, fix/mudabbir-whisper-llama-ggml-isolation, recovery/luma-whisper-ggml-cpu-fix ]
   pull_request:
-    branches: [ main ]
+    branches: [ main, feat/islamic-companion-luma-kufi-restoration, recovery/unified-three-months-2026-12-16 ]
   workflow_dispatch:
 
 jobs:
@@ -32,6 +32,16 @@ jobs:
           flutter-version: '3.47.7'
           channel: stable
           cache: true
+
+      - name: Setup Node for LUMA GPU scenes
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Build local luma.gl scene bundle
+        run: |
+          npm install --prefix tool/luma_scene --no-audit --no-fund
+          npm run build --prefix tool/luma_scene
 
       - name: Generate Android host project
         run: |
@@ -97,7 +107,15 @@ jobs:
           """
           if "android.permission.CAMERA" not in text:
               text = text.replace(marker, marker + permissions)
+          if "android.permission.RECORD_AUDIO" not in text:
+              text = text.replace(marker, marker + '\n          <uses-permission android:name="android.permission.RECORD_AUDIO" />')
           manifest.write_text(text)
+
+          # Install the app-owned native microphone bridge into the generated host.
+          import shutil
+          kotlin_root = Path("android/app/src/main/kotlin/com/mudabbir/mudabbir_al_asrar")
+          kotlin_root.mkdir(parents=True, exist_ok=True)
+          shutil.copyfile("tool/android/VoiceCaptureBridge.kt", kotlin_root / "VoiceCaptureBridge.kt")
 
           activity = Path("android/app/src/main/kotlin/com/mudabbir/mudabbir_al_asrar/MainActivity.kt")
           if activity.exists():
@@ -106,9 +124,34 @@ jobs:
                   text = "import io.flutter.embedding.android.FlutterFragmentActivity\n\n" + text
               activity.write_text(text)
           else:
-              for candidate in Path("android/app/src/main/kotlin").rglob("MainActivity.kt"):
+              candidates = list(Path("android/app/src/main/kotlin").rglob("MainActivity.kt"))
+              for candidate in candidates:
                   text = candidate.read_text().replace("FlutterActivity", "FlutterFragmentActivity")
                   candidate.write_text(text)
+                  activity = candidate
+          import re
+          source = activity.read_text()
+          if "import io.flutter.embedding.engine.FlutterEngine" not in source:
+              source = source.replace(
+                  "import io.flutter.embedding.android.FlutterFragmentActivity",
+                  "import io.flutter.embedding.android.FlutterFragmentActivity\nimport io.flutter.embedding.engine.FlutterEngine"
+              )
+          if "VoiceCaptureBridge.register" not in source:
+              source, count = re.subn(
+                  r"^class MainActivity.*$",
+                  """class MainActivity : FlutterFragmentActivity() {
+              override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
+                  super.configureFlutterEngine(flutterEngine)
+                  VoiceCaptureBridge.register(this, flutterEngine.dartExecutor.binaryMessenger)
+              }
+          }""",
+                  source,
+                  count=1,
+                  flags=re.MULTILINE
+              )
+              if count != 1:
+                  raise SystemExit("Could not safely install VoiceCaptureBridge in MainActivity")
+              activity.write_text(source)
 
           PY
 
@@ -117,6 +160,49 @@ jobs:
 
       - name: Install dependencies
         run: flutter pub get
+
+      - name: Prepare pinned offline Arabic voice models
+        run: python3 tool/prepare_voice_models.py
+
+      - name: Patch flutter_whisper native WAV/JNI backend
+        run: python3 tool/patch_flutter_whisper.py
+
+      - name: Diagnose Whisper GGML build configuration
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+
+          config = Path(".dart_tool/package_config.json")
+          import json
+          from urllib.parse import unquote, urlparse
+          data = json.loads(config.read_text())
+          entry = next(p for p in data["packages"] if p["name"] == "flutter_whisper")
+          uri = urlparse(entry["rootUri"])
+          root = Path(unquote(uri.path)) if uri.scheme == "file" else (config.parent / entry["rootUri"]).resolve()
+          print(f"WHISPER_PACKAGE_ROOT={root}")
+          candidates = [
+              root / "scripts/fetch_whisper_cpp.sh",
+              root / "android/build.gradle",
+              root / "android/src/main/cpp/CMakeLists.txt",
+              root / "third_party/whisper.cpp/CMakeLists.txt",
+              root / "third_party/whisper.cpp/ggml/CMakeLists.txt",
+          ]
+          patterns = re.compile(r"BUILD_SHARED_LIBS|GGML_STATIC|GGML_SHARED|WHISPER_USE_SYSTEM_GGML|add_subdirectory|add_library|target_link_libraries|fetch|git checkout|git clone", re.I)
+          for path in candidates:
+              print(f"\\n===== {path} exists={path.is_file()} =====")
+              if path.is_file():
+                  for number, line in enumerate(path.read_text(errors="replace").splitlines(), 1):
+                      if patterns.search(line):
+                          print(f"{number}: {line[:500]}")
+          source = root / "third_party/whisper.cpp"
+          if source.exists():
+              for path in sorted(source.glob("**/CMakeCache.txt")):
+                  print(f"===== CACHE {path} =====")
+                  for line in path.read_text(errors="replace").splitlines():
+                      if re.search(r"BUILD_SHARED_LIBS|GGML_STATIC|GGML_SHARED|WHISPER_USE_SYSTEM_GGML", line):
+                          print(line)
+          PY
 
       - name: Remove obsolete Tesseract Gradle buildscript
         run: |
@@ -189,27 +275,201 @@ jobs:
       - name: Test nucleus core contracts
         run: flutter test test/nucleus_service_test.dart
 
+      - name: Run complete Flutter regression suite
+        run: flutter test --concurrency=2 --reporter expanded
+
+      - name: Test Luma screen, template catalog and imported assets
+        run: flutter test test/luma_screen_experience_test.dart test/luma_content_motion_test.dart test/luma_template_catalog_test.dart test/luma_asset_manifest_test.dart
+
+      - name: Test Islamic Companion local persistence
+        run: flutter test test/services/islamic_companion_service_test.dart
+
 
       - name: Generate launcher icons
         run: dart run flutter_launcher_icons
 
+      - name: Validate isolated Whisper and Llama GGML native libraries
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+
+          gradle = Path("android/app/build.gradle.kts")
+          source = gradle.read_text()
+          marker = "// Mudabbir CI: verify isolated Whisper and Llama GGML native libraries"
+          if marker not in source:
+              source += """
+          
+          // Mudabbir CI: verify isolated Whisper and Llama GGML native libraries
+          tasks.matching { it.name == "mergeReleaseNativeLibs" }.configureEach {
+              doFirst {
+                  val root = rootProject.projectDir.parentFile
+                  val whisperRoot = root.resolve("build/flutter_whisper/intermediates/library_jni/release")
+                  val llamaRoot = root.resolve("build/llama_flutter_android/intermediates/library_jni/release")
+                  val abi = "arm64-v8a"
+                  fun locate(rootDir: java.io.File, name: String): java.io.File {
+                      val matches = mutableListOf<java.io.File>()
+                      if (rootDir.exists()) rootDir.walkTopDown().forEach { file ->
+                          if (file.isFile && file.name == name && file.parentFile.name == abi) matches.add(file)
+                      }
+                      if (matches.size != 1) {
+                          throw GradleException("Expected exactly one $name for $abi under $rootDir; found ${matches.size}: " + matches.joinToString { it.absolutePath })
+                      }
+                      return matches.single()
+                  }
+                  val whisperBase = locate(whisperRoot, "libwhisper_ggml_base.so")
+                  val whisperCpu = locate(whisperRoot, "libwhisper_ggml_cpu.so")
+                  val whisperAggregate = locate(whisperRoot, "libwhisper_ggml.so")
+                  val llamaBase = locate(llamaRoot, "libggml-base.so")
+                  val llamaCpu = locate(llamaRoot, "libggml-cpu.so")
+                  fun dynamicSection(file: java.io.File): String {
+                      val process = ProcessBuilder("readelf", "-d", file.absolutePath).redirectErrorStream(true).start()
+                      val output = process.inputStream.bufferedReader().readText()
+                      val exit = process.waitFor()
+                      if (exit != 0) throw GradleException("readelf failed for ${file.absolutePath}: $output")
+                      return output
+                  }
+                  val whisperDynamic = dynamicSection(whisperBase)
+                  val whisperCpuDynamic = dynamicSection(whisperCpu)
+                  val whisperAggregateDynamic = dynamicSection(whisperAggregate)
+                  val llamaDynamic = dynamicSection(llamaBase)
+                  val llamaCpuDynamic = dynamicSection(llamaCpu)
+                  if (!whisperDynamic.contains("SONAME") || !whisperDynamic.contains("libwhisper_ggml_base.so")) {
+                      throw GradleException("Whisper GGML base ELF SONAME is not libwhisper_ggml_base.so: $whisperDynamic")
+                  }
+                  if (!whisperCpuDynamic.contains("SONAME") || !whisperCpuDynamic.contains("libwhisper_ggml_cpu.so")) {
+                      throw GradleException("Whisper GGML CPU ELF SONAME is not libwhisper_ggml_cpu.so: $whisperCpuDynamic")
+                  }
+                  if (!whisperAggregateDynamic.contains("SONAME") ||
+                      !whisperAggregateDynamic.contains("libwhisper_ggml.so") ||
+                      !whisperAggregateDynamic.contains("libwhisper_ggml_base.so") ||
+                      !whisperAggregateDynamic.contains("libwhisper_ggml_cpu.so")) {
+                      throw GradleException("Whisper GGML aggregate SONAME/dependencies are not isolated: $whisperAggregateDynamic")
+                  }
+                  val genericWhisperLibraries = whisperRoot.walkTopDown().filter { file ->
+                      file.isFile && file.name in setOf("libggml.so", "libggml-base.so", "libggml-cpu.so")
+                  }.toList()
+                  if (genericWhisperLibraries.isNotEmpty()) {
+                      throw GradleException("Whisper still packages generic GGML SONAMEs: ${genericWhisperLibraries.joinToString { it.absolutePath }}")
+                  }
+                  if (!llamaDynamic.contains("SONAME") || !llamaDynamic.contains("libggml-base.so")) {
+                      throw GradleException("Llama GGML base ELF SONAME is not libggml-base.so: $llamaDynamic")
+                  }
+                  if (!llamaCpuDynamic.contains("SONAME") || !llamaCpuDynamic.contains("libggml-cpu.so")) {
+                      throw GradleException("Llama GGML CPU ELF SONAME is not libggml-cpu.so: $llamaCpuDynamic")
+                  }
+                  logger.lifecycle("Verified ARM64 ELF SONAMEs: Whisper private base+CPU+aggregate; Llama base+CPU retain upstream names.")
+              }
+          }
+          """
+              gradle.write_text(source)
+          PY
+
       - name: Build APK
-        run: flutter build apk --release --split-per-abi
+        id: build
+        run: flutter build apk --release --split-per-abi --target-platform android-arm64
 
       - name: Upload arm64-v8a
+        id: upload-arm64
         uses: actions/upload-artifact@v4
         with:
           name: mudabbir-arm64-v8a
           path: build/app/outputs/flutter-apk/app-arm64-v8a-release.apk
 
+      - name: Check Appetize configuration
+        id: appetize-config
+        env:
+          APPETIZE_TOKEN: ${{ secrets.APPETIZE_API_TOKEN }}
+        run: |
+          if [ -n "$APPETIZE_TOKEN" ]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Appetize upload skipped. Configure APPETIZE_API_TOKEN in repository Actions secrets."
+          fi
+
+      - name: Upload Mudabbir to Appetize
+        id: appetize
+        if: ${{ github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/recovery/unified-three-months-2026-12-16') && steps.appetize-config.outputs.enabled == 'true' }}
+        uses: appetizeio/github-action-appetize@v1.1.0
+        with:
+          apiToken: ${{ secrets.APPETIZE_API_TOKEN }}
+          publicKey: ${{ secrets.APPETIZE_PUBLIC_KEY }}
+          appFile: build/app/outputs/flutter-apk/app-arm64-v8a-release.apk
+          platform: android
+          note: "Mudabbir ARM64 release - run #${{ github.run_number }} - ${{ github.sha }}"
+          buttonText: "Open Mudabbir"
+          postSessionButtonText: "Restart Mudabbir"
+
+
       - name: Upload armeabi-v7a
+        id: upload-armv7
+        if: ${{ hashFiles('build/app/outputs/flutter-apk/app-armeabi-v7a-release.apk') != '' }}
         uses: actions/upload-artifact@v4
         with:
           name: mudabbir-armeabi-v7a
           path: build/app/outputs/flutter-apk/app-armeabi-v7a-release.apk
 
       - name: Upload x86_64
+        id: upload-x86
+        if: ${{ hashFiles('build/app/outputs/flutter-apk/app-x86_64-release.apk') != '' }}
         uses: actions/upload-artifact@v4
         with:
           name: mudabbir-x86_64
           path: build/app/outputs/flutter-apk/app-x86_64-release.apk
+
+      - name: Generate Build Summary
+        if: ${{ always() }}
+        env:
+          BUILD_OUTCOME: ${{ steps.build.outcome }}
+          ARM64_OUTCOME: ${{ steps.upload-arm64.outcome }}
+          ARMV7_OUTCOME: ${{ steps.upload-armv7.outcome }}
+          X86_OUTCOME: ${{ steps.upload-x86.outcome }}
+          APPETIZE_OUTCOME: ${{ steps.appetize.outcome }}
+          APPETIZE_BUILD_ID: ${{ steps.appetize.outputs.publicKey }}
+          APPETIZE_CONFIGURED: ${{ steps.appetize-config.outputs.enabled }}
+        run: |
+          {
+            echo "## Mudabbir — Build summary"
+            echo
+            echo "| Item | Result |"
+            echo "|---|---|"
+            echo "| Build APK | ${BUILD_OUTCOME:-not-run} |"
+            echo "| arm64-v8a artifact | ${ARM64_OUTCOME:-not-run} |"
+            echo "| armeabi-v7a artifact | ${ARMV7_OUTCOME:-not-run} |"
+            echo "| x86_64 artifact | ${X86_OUTCOME:-not-run} |"
+            echo "| Appetize cloud upload | ${APPETIZE_OUTCOME:-not-run} |"
+            echo
+            if [ "$BUILD_OUTCOME" != "success" ]; then
+              echo "## Appetize cloud test"
+              echo
+              echo "Skipped: the APK build did not succeed."
+            elif [ "$ARM64_OUTCOME" != "success" ]; then
+              echo "## Appetize cloud test"
+              echo
+              echo "Skipped: the arm64-v8a APK artifact was not uploaded."
+            elif [ "$APPETIZE_OUTCOME" = "success" ] && [ -n "$APPETIZE_BUILD_ID" ]; then
+              echo "Appetize upload completed successfully for the arm64-v8a release APK."
+              echo
+              echo "## Open Mudabbir in Appetize"
+              echo
+              echo "[Launch Mudabbir in Appetize](https://appetize.io/app/$APPETIZE_BUILD_ID)"
+              echo
+              echo "Appetize build ID: $APPETIZE_BUILD_ID"
+            elif [ "$APPETIZE_CONFIGURED" != "true" ]; then
+              echo "## Appetize cloud test"
+              echo
+              echo "Not uploaded: add the APPETIZE_API_TOKEN Actions secret. Optionally add APPETIZE_PUBLIC_KEY to update an existing Appetize app instead of creating a new one."
+            elif [ "$APPETIZE_OUTCOME" = "skipped" ]; then
+              echo "## Appetize cloud test"
+              echo
+              echo "Skipped: uploads run only on push builds to main or the unified recovery branch."
+            else
+              echo "## Appetize cloud test"
+              echo
+              echo "Upload failed. Check the Upload Mudabbir to Appetize step logs."
+            fi
+            echo
+            echo "Commit: $GITHUB_SHA"
+            echo "Workflow run: [#$GITHUB_RUN_NUMBER]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID)"
+            echo "Job summary generated at run-time."
+          } >> "$GITHUB_STEP_SUMMARY"

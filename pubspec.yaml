@@ -4,7 +4,7 @@ version: 2.0.0+200
 publish_to: none
 
 environment:
-  sdk: '>=3.2.0 <4.0.0'
+  sdk: '>=3.13.0 <4.0.0'
 
 dependencies:
   flutter:
@@ -28,6 +28,11 @@ dependencies:
   share_plus: ^10.0.2
   pdf: ^3.11.3
   audioplayers: ^6.1.0
+  archive: ^3.6.1
+  crypto: ^3.0.3
+  flutter_whisper: ^0.2.0
+  sherpa_onnx: 1.13.3
+  flutter_tts: ^3.8.5
   geolocator: ^14.0.2
   local_auth: ^2.3.0
   nearby_connections: ^4.3.0
@@ -39,6 +44,11 @@ dependencies:
   dartz: ^0.10.1
   firebase_core: 4.2.0
   firebase_auth: 6.1.0
+  rive: ^0.14.11
+  rive_animated_icon: ^2.1.1
+  # 3.3.0 is the newest compatible line with archive ^3 used by pdf and app code.
+  lottie: 3.3.0
+  webview_flutter: ^4.14.1
 
 dev_dependencies:
   flutter_lints: ^5.0.0
@@ -59,12 +69,19 @@ flutter:
     - assets/mushaf_layout.json
     - assets/fonts/
     - assets/images/
+    - assets/luma_scene/
+    - assets/luma/
+    - assets/voice_models/ggml-base.bin.gz
+    - assets/voice_models/nabra-82m-arabic-int8.tar.bz2
   fonts:
     - family: Amiri
       fonts:
         - asset: assets/fonts/Amiri-Regular.ttf
         - asset: assets/fonts/Amiri-Bold.ttf
           weight: 700
+    - family: MudabbirOld
+      fonts:
+        - asset: assets/fonts/MudabbirOld.ttf
     - family: Musnad
       fonts:
         - asset: assets/fonts/MudabbirMusnad.ttf

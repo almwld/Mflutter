@@ -1,3 +1,4 @@
+import '../experience/luma_screen_experience.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -57,7 +58,7 @@ class _OccultExplorerScreenState extends State<OccultExplorerScreen> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
-    return Scaffold(
+    return LumaScreenExperience(screenId: 'occult_explorer_screen', preset: LumaMotionPreset.cosmos, child: Scaffold(
       appBar: AppBar(
         title: const Text('مستكشف المعرفة والرموز'),
         actions: [
@@ -209,7 +210,7 @@ class _OccultExplorerScreenState extends State<OccultExplorerScreen> {
           ),
         ],
       ),
-    );
+    ));
   }
 
   Widget _heading(BuildContext context, String title, IconData icon) => Row(children: [

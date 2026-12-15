@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'core/themes/app_theme.dart';
 import 'presentation/providers/theme_provider.dart';
+import 'presentation/experience/luma_template_catalog.dart';
 import 'presentation/screens/splash_screen.dart';
 import 'services/theme_service.dart';
 import 'services/nucleus_service.dart';
@@ -113,31 +114,34 @@ class MudabbirApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ChangeNotifierProvider<NucleusService>.value(
-      value: NucleusService(),
-      child: ChangeNotifierProvider(
-      create: (_) => ThemeProvider(),
-      child: Consumer<ThemeProvider>(
-        builder: (context, state, _) => MaterialApp(
-          title: 'مُدَبِّر',
-          debugShowCheckedModeBanner: false,
-          locale: const Locale('ar', 'SA'),
-          supportedLocales: const [Locale('ar', 'SA')],
-          localizationsDelegates: const [
-            GlobalMaterialLocalizations.delegate,
-            GlobalWidgetsLocalizations.delegate,
-            GlobalCupertinoLocalizations.delegate,
-          ],
-          builder: (context, child) => Directionality(
-            textDirection: TextDirection.rtl,
-            child: child!,
+    return ChangeNotifierProvider<LumaController>(
+      create: (_) => LumaController(),
+      child: ChangeNotifierProvider<NucleusService>.value(
+        value: NucleusService(),
+        child: ChangeNotifierProvider<ThemeProvider>(
+          create: (_) => ThemeProvider(),
+          child: Consumer<ThemeProvider>(
+            builder: (context, state, _) => MaterialApp(
+              title: 'مُدَبِّر',
+              debugShowCheckedModeBanner: false,
+              locale: const Locale('ar', 'SA'),
+              supportedLocales: const [Locale('ar', 'SA')],
+              localizationsDelegates: const [
+                GlobalMaterialLocalizations.delegate,
+                GlobalWidgetsLocalizations.delegate,
+                GlobalCupertinoLocalizations.delegate,
+              ],
+              builder: (context, child) => Directionality(
+                textDirection: TextDirection.rtl,
+                child: child!,
+              ),
+              themeMode: state.themeMode,
+              theme: _applyPreferences(AppTheme.lightTheme, state, dark: false),
+              darkTheme: _applyPreferences(AppTheme.darkTheme, state, dark: true),
+              home: const SplashScreen(),
+            ),
           ),
-          themeMode: state.themeMode,
-          theme: _applyPreferences(AppTheme.lightTheme, state, dark: false),
-          darkTheme: _applyPreferences(AppTheme.darkTheme, state, dark: true),
-          home: const SplashScreen(),
         ),
-      ),
       ),
     );
   }

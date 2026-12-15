@@ -1,3 +1,4 @@
+import '../experience/luma_screen_experience.dart';
 import 'package:flutter/material.dart';
 import '../../core/constants/app_dimensions.dart';
 
@@ -23,7 +24,7 @@ class PlanetsScreen extends StatelessWidget {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
 
-    return Scaffold(
+    return LumaScreenExperience(screenId: 'planets_screen', preset: LumaMotionPreset.cosmos, child: Scaffold(
       backgroundColor: theme.scaffoldBackgroundColor,
       appBar: AppBar(
         backgroundColor: colors.surface,
@@ -42,7 +43,7 @@ class PlanetsScreen extends StatelessWidget {
           _buildDaysSection(planets, context),
         ],
       ),
-    );
+    ));
   }
 
   Widget _buildPlanetsGrid(List<Map<String, dynamic>> planets, BuildContext context) {

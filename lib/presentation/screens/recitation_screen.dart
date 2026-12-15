@@ -1,3 +1,4 @@
+import '../experience/luma_screen_experience.dart';
 import 'dart:async';
 
 import 'package:audioplayers/audioplayers.dart';
@@ -207,7 +208,7 @@ class _RecitationScreenState extends State<RecitationScreen> {
   @override
   Widget build(BuildContext context) {
     final current = _currentIndex == null ? null : _surahs[_currentIndex!];
-    return Scaffold(
+    return LumaScreenExperience(screenId: 'recitation_screen', preset: LumaMotionPreset.conversation, child: Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(title: const Text('التلاوة الصوتية'), backgroundColor: AppColors.primaryNavy),
       body: Column(
@@ -359,6 +360,6 @@ class _RecitationScreenState extends State<RecitationScreen> {
             ),
         ],
       ),
-    );
+    ));
   }
 }

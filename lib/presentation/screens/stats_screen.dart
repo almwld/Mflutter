@@ -1,3 +1,4 @@
+import '../experience/luma_screen_experience.dart';
 import 'package:flutter/material.dart';
 import '../../core/constants/app_colors.dart';
 import '../../services/reading_progress_service.dart';
@@ -7,7 +8,7 @@ class StatsScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return LumaScreenExperience(screenId: 'stats_screen', preset: LumaMotionPreset.tool, child: Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
         title: Text(
@@ -75,7 +76,7 @@ class StatsScreen extends StatelessWidget {
           );
         },
       ),
-    );
+    ));
   }
 
   Widget _heroProgress(BuildContext context, double progress, int lastPage) {
