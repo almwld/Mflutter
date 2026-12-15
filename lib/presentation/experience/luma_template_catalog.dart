@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 /// Rendering backends used by the LUMA experience layer.
 /// Rive/Lottie run in Flutter; lumaGl is hosted in a dedicated WebView surface.
@@ -223,10 +224,48 @@ class _LumaActivation {
 }
 
 class LumaController extends ChangeNotifier {
+  LumaController() {
+    _restoreTemplateSelections();
+  }
+
+  static const _selectionPreferenceKey = 'luma.template_selections.v1';
   LumaQualityTier _quality = LumaQualityTier.balanced;
   final Map<Object, _LumaActivation> _activations = <Object, _LumaActivation>{};
   int _activationOrder = 0;
   final Map<String, String> _selectedTemplatesByScreen = <String, String>{};
+
+  Future<void> _restoreTemplateSelections() async {
+    try {
+      final preferences = await SharedPreferences.getInstance();
+      final saved = preferences.getStringList(_selectionPreferenceKey) ?? const [];
+      for (final entry in saved) {
+        final separator = entry.indexOf('=');
+        if (separator <= 0 || separator == entry.length - 1) continue;
+        final screenId = entry.substring(0, separator);
+        final templateId = entry.substring(separator + 1);
+        final template = LumaTemplateCatalog.byId[templateId];
+        if (template != null &&
+            LumaTemplateCatalog.screenIdForPath(template.screenPath) == screenId) {
+          _selectedTemplatesByScreen[screenId] = templateId;
+        }
+      }
+      notifyListeners();
+    } catch (_) {
+      // The in-memory defaults remain available if local preferences fail.
+    }
+  }
+
+  Future<void> _persistTemplateSelections() async {
+    try {
+      final preferences = await SharedPreferences.getInstance();
+      final entries = _selectedTemplatesByScreen.entries
+          .map((entry) => '${entry.key}=${entry.value}')
+          .toList(growable: false);
+      await preferences.setStringList(_selectionPreferenceKey, entries);
+    } catch (_) {
+      // A preference write must never block navigation or template selection.
+    }
+  }
 
   String? templateForScreen(String? screenId) {
     if (screenId == null) return null;
@@ -254,11 +293,13 @@ class LumaController extends ChangeNotifier {
     if (_selectedTemplatesByScreen[screenId] == templateId) return;
     _selectedTemplatesByScreen[screenId] = templateId;
     notifyListeners();
+    _persistTemplateSelections();
   }
 
   void resetTemplateForScreen(String screenId) {
     if (_selectedTemplatesByScreen.remove(screenId) != null) {
       notifyListeners();
+      _persistTemplateSelections();
     }
   }
 
