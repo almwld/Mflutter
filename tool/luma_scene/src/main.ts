@@ -215,6 +215,7 @@ window.LumaScene = {
       const label = document.getElementById('scene-label');
       if (label) label.textContent = activeScene;
       send('scene_changed');
+      loop?.start();
     }
   },
   setQuality(nextQuality: string) {

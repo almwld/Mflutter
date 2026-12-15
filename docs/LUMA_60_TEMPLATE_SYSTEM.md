@@ -101,8 +101,9 @@ license, and local asset path in the asset manifest.
 - Dispose or pause the WebView scene when its route is hidden.
 - Measure frame time, memory, thermal state and dropped frames on Moto G Play
   2024 before enabling GPU scenes broadly.
-- Prefer WebGL2 for the first Android compatibility pass. Probe WebGPU
-  independently; do not assume adapter-list order selects WebGL2 first.
+- Prefer WebGL2 for the first Android compatibility pass. WebGPU remains a
+  fallback backend and has its own shader variants; device compatibility still
+  needs confirmation on target hardware.
 - On WebView creation or shader failure, fall back to the Flutter starfield
   without blocking navigation.
 
