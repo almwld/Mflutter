@@ -67,10 +67,27 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget build(BuildContext context) {
     final screens = [
       const _MushafHome(),
-      const AdvancedSearchScreen(),
-      const DailyVerseScreen(),
-      const ChatScreen(),
-      const MoreScreen(),
+      LumaScreenExperience(
+        screenId: 'advanced_search_screen',
+        enabled: _currentIndex == 1,
+        child: const AdvancedSearchScreen(),
+      ),
+      LumaScreenExperience(
+        screenId: 'daily_verse_screen',
+        enabled: _currentIndex == 2,
+        child: const DailyVerseScreen(),
+      ),
+      LumaScreenExperience(
+        screenId: 'chat_screen',
+        preset: LumaMotionPreset.conversation,
+        enabled: _currentIndex == 3,
+        child: const ChatScreen(),
+      ),
+      LumaScreenExperience(
+        templateId: 'more_tools_grid',
+        enabled: _currentIndex == 4,
+        child: const MoreScreen(),
+      ),
     ];
 
     return Scaffold(
