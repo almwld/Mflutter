@@ -53,9 +53,12 @@ source data.
 - Rive and Lottie remain Flutter-native renderers. The imported favorite
   Lottie animation is used in the empty Favorites state; the Rive icon adapter
   is used for the Star Sky close control.
-- luma.gl is hosted only inside a dedicated local-asset WebView surface. Star
-  Sky offers an opt-in GPU starfield mode; the Flutter CustomPainter remains
-  the default and fallback renderer.
+- luma.gl is hosted inside a dedicated local-asset WebView surface. Templates
+  marked `lumaGl` select one of three procedural GPU scenes: particle/nebula
+  field, knowledge-node lattice, or liquid wave surface. WebGL2 and WebGPU use
+  scene-specific fragment shaders; the active physics profile selects the
+  scene while Flutter remains responsible for route content and controls.
+  Star Sky retains its CustomPainter fallback when GPU initialization fails.
 
 ## Verified reusable animation components
 
