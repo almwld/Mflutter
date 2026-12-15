@@ -56,9 +56,10 @@ class LumaTemplateDefinition {
 }
 
 /// 60 LUMA template slots mapped to existing Mudabbir screens.
-/// This is the screen-to-template registry, not a claim that all 60 animation
-/// files have already been imported. Each assetImported flag stays false until
-/// its real source asset and license are verified.
+/// Each entry points to a bundled Lottie motion layer. These are shared visual
+/// overlays for existing screens, not 60 completed bespoke screen designs.
+/// The renderer field describes the intended renderer, not a native engine
+/// integration; Jolt remains a separate native integration task.
 abstract final class LumaTemplateCatalog {
   static const List<LumaTemplateDefinition> all = [
     // 1–10: astronomy, zodiac, elements and cosmic exploration.
