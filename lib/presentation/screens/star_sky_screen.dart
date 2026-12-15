@@ -7,6 +7,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:provider/provider.dart';
 
 /// Immersive, full-screen star field for the Star Sky experience.
 class StarSkyScreen extends StatefulWidget {
@@ -68,6 +69,8 @@ class _StarSkyScreenState extends State<StarSkyScreen>
 
   @override
   Widget build(BuildContext context) {
+    final quality = Provider.maybeOf<LumaController>(context)?.quality ??
+        LumaQualityTier.low;
     return LumaScreenExperience(screenId: 'star_sky_screen', preset: LumaMotionPreset.cosmos, child: Scaffold(
       backgroundColor: const Color(0xFF030712),
       body: SizedBox.expand(
@@ -76,7 +79,7 @@ class _StarSkyScreenState extends State<StarSkyScreen>
           children: [
             LumaGpuSceneView(
               sceneId: 'particle-space',
-              quality: LumaQualityTier.low,
+              quality: quality,
               enabled: _gpuMode,
               onEvent: (event) {
                 if (event['type'] == 'gpu_ready' && mounted) {
