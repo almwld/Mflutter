@@ -236,10 +236,13 @@ class LumaController extends ChangeNotifier {
   final Map<String, String> _selectedTemplatesByScreen = <String, String>{};
   final Set<String> _userTouchedScreens = <String>{};
   bool _userTouchedQuality = false;
+  bool _disposed = false;
+  Future<void> _preferenceWrites = Future<void>.value();
 
   Future<void> _restoreTemplateSelections() async {
     try {
       final preferences = await SharedPreferences.getInstance();
+      if (_disposed) return;
       final saved = preferences.getStringList(_selectionPreferenceKey) ?? const [];
       final savedQuality = preferences.getString(_qualityPreferenceKey);
       for (final tier in LumaQualityTier.values) {
@@ -261,31 +264,43 @@ class LumaController extends ChangeNotifier {
           }
         }
       }
-      notifyListeners();
+      if (!_disposed) notifyListeners();
     } catch (_) {
       // The in-memory defaults remain available if local preferences fail.
     }
   }
 
-  Future<void> _persistTemplateSelections() async {
-    try {
-      final preferences = await SharedPreferences.getInstance();
-      final entries = _selectedTemplatesByScreen.entries
-          .map((entry) => '${entry.key}=${entry.value}')
-          .toList(growable: false);
-      await preferences.setStringList(_selectionPreferenceKey, entries);
-    } catch (_) {
-      // A preference write must never block navigation or template selection.
-    }
+  Future<void> _queuePreferenceWrite(
+    Future<void> Function() write,
+  ) {
+    final next = _preferenceWrites.then((_) async {
+      if (_disposed) return;
+      try {
+        await write();
+      } catch (_) {
+        // Preference persistence is best-effort and never blocks the UI.
+      }
+    });
+    _preferenceWrites = next;
+    return next;
   }
 
-  Future<void> _persistQuality() async {
-    try {
+  Future<void> _persistTemplateSelections() {
+    final entries = _selectedTemplatesByScreen.entries
+        .map((entry) => '${entry.key}=${entry.value}')
+        .toList(growable: false);
+    return _queuePreferenceWrite(() async {
       final preferences = await SharedPreferences.getInstance();
-      await preferences.setString(_qualityPreferenceKey, _quality.name);
-    } catch (_) {
-      // Quality preference is optional; retain the current in-memory setting.
-    }
+      await preferences.setStringList(_selectionPreferenceKey, entries);
+    });
+  }
+
+  Future<void> _persistQuality() {
+    final qualityName = _quality.name;
+    return _queuePreferenceWrite(() async {
+      final preferences = await SharedPreferences.getInstance();
+      await preferences.setString(_qualityPreferenceKey, qualityName);
+    });
   }
 
   String? templateForScreen(String? screenId) {
@@ -320,10 +335,11 @@ class LumaController extends ChangeNotifier {
 
   void resetTemplateForScreen(String screenId) {
     _userTouchedScreens.add(screenId);
-    if (_selectedTemplatesByScreen.remove(screenId) != null) {
-      notifyListeners();
-      _persistTemplateSelections();
-    }
+    final changed = _selectedTemplatesByScreen.remove(screenId) != null;
+    if (changed) notifyListeners();
+    // Persist even when restoration has not completed yet: a reset issued
+    // during startup must not resurrect an older saved selection.
+    _persistTemplateSelections();
   }
 
   LumaQualityTier get quality => _quality;
@@ -380,5 +396,11 @@ class LumaController extends ChangeNotifier {
   void deactivate({required Object owner, bool notify = true}) {
     if (_activations.remove(owner) == null) return;
     if (notify) notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    super.dispose();
   }
 }
