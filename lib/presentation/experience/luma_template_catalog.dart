@@ -156,7 +156,8 @@ abstract final class LumaTemplateCatalog {
     'miracles_screen': 'miracle_explorer',
     'daily_verse_screen': 'daily_verse_card',
     'great_verses_screen': 'great_verses_gallery',
-    'chat_screen': 'chat_conversation',
+    'chat_chat_screen': 'chat_conversation',
+    'chat_screen': 'chat_message_flow',
     'agents_screen': 'agents_gallery',
     'agent_console_screen': 'agent_console',
     'ai_advanced_screen': 'ai_model_space',
@@ -225,12 +226,15 @@ class LumaController extends ChangeNotifier {
     if (template == null) {
       throw ArgumentError.value(templateId, 'templateId', 'Unknown LUMA template');
     }
-    final screenFile = template.screenPath.split('/').last;
-    if (screenFile != '$screenId.dart') {
+    final templateScreenId = template.screenPath
+        .replaceFirst('lib/presentation/screens/', '')
+        .replaceFirst('.dart', '')
+        .replaceAll('/', '_');
+    if (templateScreenId != screenId) {
       throw ArgumentError.value(
         screenId,
         'screenId',
-        'Template $templateId belongs to $screenFile',
+        'Template $templateId belongs to $templateScreenId',
       );
     }
     if (_selectedTemplatesByScreen[screenId] == templateId) return;
