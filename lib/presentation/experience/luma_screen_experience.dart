@@ -56,8 +56,12 @@ class LumaMotionProfile {
       };
 }
 
-LumaMotionProfile _motionProfileFor(LumaScreenExperience widget) {
-  final templateId = widget.templateId ??
+LumaMotionProfile _motionProfileFor(
+  LumaScreenExperience widget,
+  String? resolvedTemplateId,
+) {
+  final templateId = resolvedTemplateId ??
+      widget.templateId ??
       LumaTemplateCatalog.defaultTemplateIdForScreen(widget.screenId);
   final template = templateId == null
       ? null
@@ -167,7 +171,7 @@ class _LumaScreenExperienceState extends State<LumaScreenExperience>
     if (oldWidget.preset != widget.preset ||
         oldWidget.screenId != widget.screenId ||
         oldWidget.templateId != widget.templateId) {
-      final profile = _motionProfileFor(widget);
+      final profile = _motionProfileFor(widget, _resolvedTemplateId);
       _controller.duration = profile.duration;
       _configureAnimations(profile);
     }
