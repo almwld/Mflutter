@@ -91,13 +91,6 @@ class LocalGgufRuntimeService extends ChangeNotifier {
     }
   }
 
-      final file = await modelFile();
-      return await _isValidDefaultModel(file);
-    } catch (_) {
-      return false;
-    }
-  }
-
   Future<File> downloadDefaultModel({
     void Function(GgufDownloadProgress progress)? onProgress,
     int maxAttempts = 5,
