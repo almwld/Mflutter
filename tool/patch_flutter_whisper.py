@@ -240,7 +240,7 @@ if(NOT TARGET ggml-base)
     message(FATAL_ERROR "Whisper GGML base target is missing; cannot isolate its SONAME.")
 endif()
 set_target_properties(ggml-base PROPERTIES OUTPUT_NAME "whisper_ggml_base")
-// GIANT_AGENT_ISOLATE_GGML_CPU_SONAME
+# GIANT_AGENT_ISOLATE_GGML_CPU_SONAME
 if(NOT TARGET ggml-cpu)
     message(FATAL_ERROR "Whisper GGML CPU target is missing; cannot isolate its SONAME.")
 endif()
