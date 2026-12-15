@@ -219,8 +219,10 @@ def patch_whisper_context_libraries(root: Path) -> bool:
         raise RuntimeError(f"Whisper CMake file not found: {cmake}")
 
     cmake_source = cmake.read_text(encoding="utf-8")
-    if "libggml-cpu.so" not in cmake_source or "libggml.so" not in cmake_source:
-        raise RuntimeError("Unexpected Whisper CMake config: expected libggml-cpu.so -> libggml.so packaging rule.")
+    if ("libggml.so" not in cmake_source or
+            ("libggml-cpu.so" not in cmake_source and
+             "# GIANT_AGENT_PACKAGE_PRIVATE_GGML_LIBS" not in cmake_source)):
+        raise RuntimeError("Unexpected Whisper CMake config: GGML packaging rule not found.")
     old_output = "set_target_properties(whisper_jni PROPERTIES OUTPUT_NAME whisper)"
     new_output = "set_target_properties(whisper_jni PROPERTIES OUTPUT_NAME whisper_jni)"
     changed = False
