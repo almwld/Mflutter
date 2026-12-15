@@ -530,6 +530,12 @@ class _LocalGgufModelCardState extends State<_LocalGgufModelCard> {
                 icon: const Icon(Icons.download),
                 label: const Text('تنزيل 3arabLM'),
               ),
+              if (_runtime.isDownloading)
+                OutlinedButton.icon(
+                  onPressed: _runtime.cancelDownload,
+                  icon: const Icon(Icons.cancel_outlined),
+                  label: const Text('إلغاء التنزيل'),
+                ),
               FilledButton.icon(
                 onPressed: _working || _runtime.isBusy || _runtime.isGenerating
                     ? null
