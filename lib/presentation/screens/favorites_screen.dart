@@ -1,4 +1,5 @@
 import '../experience/luma_screen_experience.dart';
+import '../experience/luma_lottie_view.dart';
 import 'package:flutter/material.dart';
 
 import '../../services/bookmark_service.dart';
@@ -119,7 +120,11 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
                         child: Column(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Icon(Icons.bookmark_border_rounded, size: 48, color: colors.primary),
+                            const LumaLottieView(
+                              assetPath: 'assets/luma/lottie/favorite.json',
+                              width: 64,
+                              height: 64,
+                            ),
                             const SizedBox(height: 12),
                             Text(
                               'لا توجد آيات محفوظة بعد',
