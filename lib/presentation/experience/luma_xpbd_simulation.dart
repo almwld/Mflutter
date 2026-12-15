@@ -127,7 +127,7 @@ class LumaXpbdSimulation extends ChangeNotifier {
         acceleration += Offset(math.sin(_time * 1.8 + current.dy * .018) * 5, 0);
       }
       p.position = current + velocity + acceleration * (dt * dt);
-      if (physics != 'orbital') {
+      if (physics == 'particles' || physics == 'knowledgeGraph') {
         p.position += (center - p.position) * (dt * dt * .34);
       }
     }

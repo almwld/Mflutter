@@ -47,9 +47,11 @@ source data.
 - Each gallery card previews its own bundled Lottie vector composition. The
   preview is selected per template rather than reusing one shared glyph as the
   only visual. The actual route retains its existing content and domain logic.
-- Particle and knowledge-network overlays run the Dart XPBD distance-constraint
-  solver. Orbital and fluid profiles remain presentation effects; none of these
-  modes claims native Jolt rigid-body simulation.
+- Particle and knowledge-network overlays use XPBD distance constraints.
+  Orbital mode constrains bodies around a fixed center; fluid mode uses a
+  constrained 5×4 particle lattice with structural and diagonal links. All four
+  profiles run through the Dart XPBD solver; none claims native Jolt rigid-body
+  simulation.
 - Rive and Lottie remain Flutter-native renderers. The imported favorite
   Lottie animation is used in the empty Favorites state; the Rive icon adapter
   is used for the Star Sky close control.
@@ -127,9 +129,11 @@ which is the local Flutter asset directory loaded by `LumaGpuSceneView`.
 ## Physics integration boundary
 
 A physics profile in the catalogue is a routing and presentation contract.
-Particle and knowledge-network overlays use the Dart XPBD distance-constraint
-solver in `luma_xpbd_simulation.dart`, driven by a route-owned ticker that is
-muted for reduced motion, power-save mode, or the neutral profile. Native Jolt
+Particle, knowledge-network, orbital, and fluid overlays use the Dart XPBD
+constraint solver in `luma_xpbd_simulation.dart`: a radial constraint system
+for orbit bodies and a structural/diagonal lattice for fluid motion, driven by
+a route-owned ticker muted for reduced motion, power-save mode, or the neutral
+profile. Native Jolt
 Physics is not present in this repository snapshot: there is no Android/iOS host
 project or CMake/native build scaffold to compile and load its library. Jolt
 rigid bodies, collision callbacks, and two-way coupling remain unimplemented.

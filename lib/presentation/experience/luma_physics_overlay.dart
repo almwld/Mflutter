@@ -6,8 +6,8 @@ import 'package:flutter/scheduler.dart';
 import 'luma_template_catalog.dart';
 import 'luma_xpbd_simulation.dart';
 
-/// XPBD-backed particle and knowledge-network layer. Orbital and fluid modes
-/// remain visual effects; this class does not pretend to provide Jolt rigid bodies.
+/// XPBD-backed particle, network, orbital and fluid overlays. This is a
+/// Dart constraint solver, not a claim of native Jolt rigid-body integration.
 class LumaPhysicsOverlay extends StatefulWidget {
   const LumaPhysicsOverlay({
     required this.physics,
@@ -166,7 +166,6 @@ class _XpbdPainter extends CustomPainter {
       const columns = 5;
       for (var i = 0; i < points.length; i++) {
         final column = i % columns;
-        final row = i ~/ columns;
         if (column + 1 < columns && i + 1 < points.length) {
           canvas.drawLine(points[i], points[i + 1], links);
         }
