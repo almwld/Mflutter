@@ -200,19 +200,22 @@ class _LumaScreenExperienceState extends State<LumaScreenExperience>
     final nextTemplateId = _resolvedTemplateId;
     final previousController = _lumaController;
     final previousTemplateId = _activeTemplateId;
+    var keepHiddenRegistration = false;
 
     if (previousController != null && previousTemplateId != null) {
       if (previousController == nextController &&
           !widget.enabled &&
           previousTemplateId == nextTemplateId) {
         previousController.setVisible(false, owner: _controllerOwner);
+        keepHiddenRegistration = true;
       } else {
         previousController.deactivate(owner: _controllerOwner);
       }
     }
 
     _lumaController = nextController;
-    _activeTemplateId = null;
+    _activeTemplateId =
+        keepHiddenRegistration ? previousTemplateId : null;
 
     if (widget.enabled &&
         nextController != null &&
