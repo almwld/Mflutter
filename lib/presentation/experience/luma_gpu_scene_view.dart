@@ -87,6 +87,7 @@ class _LumaGpuSceneViewState extends State<LumaGpuSceneView> {
       await controller.addJavaScriptChannel(
         'MudabbirLuma',
         onMessageReceived: (message) {
+          if (!_isCurrentGeneration(generation)) return;
           try {
             final decoded = jsonDecode(message.message);
             if (decoded is Map<String, dynamic>) {
@@ -109,10 +110,12 @@ class _LumaGpuSceneViewState extends State<LumaGpuSceneView> {
       await controller.setNavigationDelegate(
         NavigationDelegate(
           onPageFinished: (_) {
+            if (!_isCurrentGeneration(generation)) return;
             _runSceneCommand('setScene', widget.sceneId);
             _runSceneCommand('setQuality', _qualityName(widget.quality));
           },
           onWebResourceError: (error) {
+            if (!_isCurrentGeneration(generation)) return;
             widget.onEvent?.call({
               'type': 'gpu_error',
               'message': error.description,
