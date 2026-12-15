@@ -93,7 +93,7 @@ class _LumaSpatialPainter extends CustomPainter {
 
     if (physics == LumaPhysicsProfile.orbital) {
       final center = Offset(size.width * .82, size.height * .78);
-      final radius = math.min(size.width, size.height) * .18;
+      final radius = math.min(size.width, size.height).toDouble() * .18;
       for (var i = 0; i < 3; i++) {
         final rect = Rect.fromCenter(
           center: center,
@@ -117,7 +117,7 @@ class _LumaSpatialPainter extends CustomPainter {
 
     if (physics == LumaPhysicsProfile.knowledgeGraph) {
       final center = Offset(size.width * .18, size.height * .8);
-      final radius = math.min(size.width, size.height) * .17;
+      final radius = math.min(size.width, size.height).toDouble() * .17;
       final nodes = List.generate(7, (index) {
         final angle = index / 7 * math.pi * 2 + (seed % 19) * .07;
         return Offset(
