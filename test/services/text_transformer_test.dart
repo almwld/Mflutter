@@ -20,6 +20,14 @@ void main() {
       TextTransformer.toDotlessPreservingMarks(source);
       TextTransformer.toDotless(source);
       expect(source, 'بِسْمِ اللَّهِ');
+    expect(TextTransformer.removeArabicMarks('ا\u0653'), 'ا\u0653');
     });
   });
+  test('removeArabicMarks strips display marks without changing source text', () {
+    const source = 'بِسْمِ اللَّهِ';
+    expect(TextTransformer.removeArabicMarks(source), 'بسم الله');
+    expect(source, 'بِسْمِ اللَّهِ');
+  });
+
+
 }
