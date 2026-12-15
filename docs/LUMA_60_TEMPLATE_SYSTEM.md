@@ -37,8 +37,10 @@ source data.
 - Existing Flutter routes remain the source of truth for navigation and domain
   behavior.
 - The template gallery's procedural glyphs preview the declared physics family
-  (particles, orbital, fluid, knowledge graph, or neutral). They are visual
-  previews, not a connected physics solver.
+  (particles, orbital, fluid, knowledge graph, or neutral). Active screens also
+  receive a low-opacity overlay for that family: existing Flutter particle and
+  fluid effects are reused, while orbital and graph motifs are painted locally.
+  These are visual effects, not a connected physics solver.
 - Rive and Lottie remain Flutter-native renderers. The imported favorite
   Lottie animation is used in the empty Favorites state; the Rive icon adapter
   is used for the Star Sky close control.
@@ -109,6 +111,7 @@ which is the local Flutter asset directory loaded by `LumaGpuSceneView`.
 ## Physics integration boundary
 
 A physics profile in the catalogue is a routing and presentation contract.
-The current gallery renders a static visual motif for that profile. It does
-not claim that a physics solver is installed or connected. The existing
+The gallery renders a static visual motif and active screens render a restrained
+visual overlay for that profile. Neither is a physics simulation; no solver is
+claimed to be installed or connected. The existing
 Mudabbir solver must be inspected and integrated separately.
