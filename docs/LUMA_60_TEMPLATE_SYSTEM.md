@@ -29,7 +29,8 @@ source data.
   template for each screen.
 - The 60-template gallery is available from More → “قوالب LUMA - 60 تجربة”.
   Selecting a card assigns that template to its mapped screen; the choice is
-  stored in SharedPreferences and restored on later launches.
+  stored in SharedPreferences and restored on later launches. The global motion
+  quality (high, balanced, low, or power-save) is persisted as well.
 - The catalogue maps 60 template definitions to 41 existing screen files.
   Multiple presets may target the same screen; one is selected at a time.
 - `LumaScreenExperience` resolves the selected template before its entrance
