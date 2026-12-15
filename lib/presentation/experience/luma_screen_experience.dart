@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
+import 'luma_template_catalog.dart';
 
 /// Shared motion runtime for non-Mushaf screens in Mudabbir.
 ///
@@ -61,6 +64,7 @@ class LumaScreenExperience extends StatefulWidget {
     required this.child,
     this.preset = LumaMotionPreset.knowledge,
     this.screenId,
+    this.templateId,
     this.enabled = true,
     super.key,
   });
@@ -68,6 +72,7 @@ class LumaScreenExperience extends StatefulWidget {
   final Widget child;
   final LumaMotionPreset preset;
   final String? screenId;
+  final String? templateId;
   final bool enabled;
 
   @override
@@ -80,6 +85,8 @@ class _LumaScreenExperienceState extends State<LumaScreenExperience>
   late Animation<double> _opacity;
   late Animation<double> _scale;
   late Animation<Offset> _position;
+  LumaController? _lumaController;
+  String? _activeTemplateId;
 
   @override
   void initState() {
@@ -88,6 +95,7 @@ class _LumaScreenExperienceState extends State<LumaScreenExperience>
     _controller = AnimationController(vsync: this, duration: profile.duration);
     _configureAnimations(profile);
     if (widget.enabled) _controller.forward();
+    _syncTemplateController();
   }
 
   void _configureAnimations(LumaMotionProfile profile) {
@@ -120,10 +128,55 @@ class _LumaScreenExperienceState extends State<LumaScreenExperience>
       // semantics; it will replay when the tab is activated again.
       _controller.value = 1;
     }
+    if (oldWidget.enabled != widget.enabled ||
+        oldWidget.screenId != widget.screenId ||
+        oldWidget.templateId != widget.templateId) {
+      _syncTemplateController();
+    }
+  }
+
+  String? get _resolvedTemplateId =>
+      widget.templateId ??
+      LumaTemplateCatalog.defaultTemplateIdForScreen(widget.screenId);
+
+  void _syncTemplateController() {
+    final nextController =
+        Provider.maybeOf<LumaController>(context, listen: false);
+    final nextTemplateId = _resolvedTemplateId;
+
+    if (_lumaController != null &&
+        (_lumaController != nextController ||
+            _activeTemplateId != nextTemplateId ||
+            !widget.enabled)) {
+      if (_lumaController!.activeTemplateId == _activeTemplateId &&
+          _activeTemplateId != null) {
+        if (!widget.enabled && _activeTemplateId == nextTemplateId) {
+          _lumaController!.setVisible(false);
+        } else {
+          _lumaController!.deactivate();
+        }
+      }
+      _activeTemplateId = null;
+    }
+
+    _lumaController = nextController;
+    if (widget.enabled &&
+        nextController != null &&
+        nextTemplateId != null) {
+      if (nextController.activeTemplateId != nextTemplateId ||
+          !nextController.sceneVisible) {
+        nextController.activate(nextTemplateId);
+      }
+      _activeTemplateId = nextTemplateId;
+    }
   }
 
   @override
   void dispose() {
+    if (_lumaController?.activeTemplateId == _activeTemplateId &&
+        _activeTemplateId != null) {
+      _lumaController!.deactivate();
+    }
     _controller.dispose();
     super.dispose();
   }
