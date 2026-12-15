@@ -3,7 +3,6 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 
-import '../widgets/effects/fluid_background.dart';
 import 'luma_template_catalog.dart';
 import 'luma_xpbd_simulation.dart';
 
@@ -93,7 +92,9 @@ class _LumaPhysicsOverlayState extends State<LumaPhysicsOverlay>
 
     final Widget scene = switch (widget.physics) {
       LumaPhysicsProfile.particles ||
-      LumaPhysicsProfile.knowledgeGraph =>
+      LumaPhysicsProfile.knowledgeGraph ||
+      LumaPhysicsProfile.orbital ||
+      LumaPhysicsProfile.fluid =>
         LayoutBuilder(
           builder: (context, constraints) {
             _simulation.initialize(
@@ -103,24 +104,11 @@ class _LumaPhysicsOverlayState extends State<LumaPhysicsOverlay>
               painter: _XpbdPainter(
                 simulation: _simulation,
                 accent: widget.accent,
-                graph: widget.physics == LumaPhysicsProfile.knowledgeGraph,
+                physics: widget.physics,
               ),
               size: Size.infinite,
             );
           },
-        ),
-      LumaPhysicsProfile.orbital => CustomPaint(
-          painter: _OrbitalPainter(
-            accent: widget.accent,
-            seed: widget.seed,
-          ),
-          size: Size.infinite,
-        ),
-      LumaPhysicsProfile.fluid => FluidBackground(
-          overlayOnly: true,
-          primaryColor: widget.accent,
-          secondaryColor: Theme.of(context).colorScheme.secondary,
-          child: const SizedBox.expand(),
         ),
       LumaPhysicsProfile.none => const SizedBox.shrink(),
     };
@@ -138,24 +126,62 @@ class _XpbdPainter extends CustomPainter {
   _XpbdPainter({
     required this.simulation,
     required this.accent,
-    required this.graph,
+    required this.physics,
   }) : super(repaint: simulation);
 
   final LumaXpbdSimulation simulation;
   final Color accent;
-  final bool graph;
+  final LumaPhysicsProfile physics;
 
   @override
   void paint(Canvas canvas, Size size) {
     final points = simulation.positions;
     if (points.length < 2) return;
-
     final links = Paint()
-      ..color = accent.withOpacity(graph ? .34 : .2)
-      ..strokeWidth = graph ? 1.15 : .8
+      ..color = accent.withOpacity(
+        physics == LumaPhysicsProfile.knowledgeGraph ? .34 : .2,
+      )
+      ..strokeWidth = physics == LumaPhysicsProfile.knowledgeGraph ? 1.15 : .8
       ..style = PaintingStyle.stroke;
     final nodes = Paint()..color = accent.withOpacity(.78);
 
+    if (physics == LumaPhysicsProfile.orbital && points.length >= 13) {
+      final center = points.first;
+      canvas.drawCircle(center, 5.5, nodes);
+      for (var orbit = 0; orbit < 3; orbit++) {
+        final first = 1 + orbit * 4;
+        var radius = 0.0;
+        for (var body = 0; body < 4; body++) {
+          final point = points[first + body];
+          radius += (point - center).distance / 4;
+          canvas.drawLine(center, point, links..color = accent.withOpacity(.12));
+          canvas.drawCircle(point, 3.0 + orbit * .55, nodes);
+        }
+        canvas.drawCircle(center, radius, links..color = accent.withOpacity(.32));
+      }
+      return;
+    }
+
+    if (physics == LumaPhysicsProfile.fluid) {
+      const columns = 5;
+      for (var i = 0; i < points.length; i++) {
+        final column = i % columns;
+        final row = i ~/ columns;
+        if (column + 1 < columns && i + 1 < points.length) {
+          canvas.drawLine(points[i], points[i + 1], links);
+        }
+        if (i + columns < points.length) {
+          canvas.drawLine(points[i], points[i + columns], links);
+        }
+        if (column + 1 < columns && i + columns + 1 < points.length) {
+          canvas.drawLine(points[i], points[i + columns + 1], links..color = accent.withOpacity(.10));
+        }
+        canvas.drawCircle(points[i], 2.3, nodes);
+      }
+      return;
+    }
+
+    final graph = physics == LumaPhysicsProfile.knowledgeGraph;
     for (var i = 0; i < points.length; i++) {
       canvas.drawLine(points[i], points[(i + 1) % points.length], links);
       if (graph && i + 3 < points.length && i.isEven) {
@@ -164,51 +190,10 @@ class _XpbdPainter extends CustomPainter {
       canvas.drawCircle(points[i], graph ? 3.2 : 2.5, nodes);
     }
   }
-
   @override
   bool shouldRepaint(covariant _XpbdPainter oldDelegate) =>
       oldDelegate.simulation != simulation ||
       oldDelegate.accent != accent ||
-      oldDelegate.graph != graph;
+      oldDelegate.physics != physics;
 }
 
-class _OrbitalPainter extends CustomPainter {
-  const _OrbitalPainter({required this.accent, required this.seed});
-
-  final Color accent;
-  final int seed;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final center = Offset(size.width * .82, size.height * .78);
-    final radius = math.min(size.width, size.height) * .18;
-    final orbit = Paint()
-      ..color = accent.withOpacity(.42)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1;
-    final body = Paint()..color = accent.withOpacity(.72);
-
-    for (var i = 0; i < 3; i++) {
-      final rect = Rect.fromCenter(
-        center: center,
-        width: radius * (1.5 + i * .65),
-        height: radius * (.72 + i * .42),
-      );
-      canvas.drawOval(rect, orbit);
-      final angle = (seed % 29) * .11 + i * 2.05;
-      canvas.drawCircle(
-        Offset(
-          center.dx + math.cos(angle) * rect.width / 2,
-          center.dy + math.sin(angle) * rect.height / 2,
-        ),
-        2.8 + i * .65,
-        body,
-      );
-    }
-    canvas.drawCircle(center, 5.5, body);
-  }
-
-  @override
-  bool shouldRepaint(covariant _OrbitalPainter oldDelegate) =>
-      oldDelegate.accent != accent || oldDelegate.seed != seed;
-}
