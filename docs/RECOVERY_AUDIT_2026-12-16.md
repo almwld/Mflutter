@@ -57,3 +57,8 @@ Base SHA: 321ed2f400ffd71f139cf2b685014cfc625501b5
 
 ## Important scope limitation
 This is a snapshot of the first 100 branch and pull-request API results and a focused review of the currently open feature PRs. It is not proof that every commit from the full three-month history has been recovered. Continue paginating branches, PRs, and commit history before declaring recovery complete.
+## Additional code-level finding
+- PR #91 source `lib/presentation/screens/quran/mushaf_screen.dart` is structurally corrupted: the `_showTextColorPicker` method is cut off in the middle of a regular-expression literal and the page-theme picker body is inserted at that point. The file also contains duplicated method/build sections. This is a confirmed source defect, not merely an uncertain CI environment failure.
+- The failed workflow run 49640447798 reports the build job failed during Analyze; no APK artifact was produced in that run.
+- Current main already has page swipe navigation, `InteractiveViewer` zoom/pan infrastructure, page-theme selection, and a reader-controls visibility toggle. The missing color picker/intensity implementation is present only in the broken PR #91 branch / related unfinished branch work and must be reimplemented cleanly rather than copying the malformed file.
+- The source branch `fix/mushaf-render-controls` declares `qcf_quran_lite: ^0.0.6` and adds `shared_preferences` for text color/intensity persistence. Verify lockfile and font package assets before adopting those dependency changes.
