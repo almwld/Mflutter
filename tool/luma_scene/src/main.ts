@@ -202,7 +202,12 @@ window.LumaScene = {
   setQuality(nextQuality: string) {
     if (['high', 'balanced', 'low', 'powerSave'].includes(nextQuality)) {
       quality = nextQuality;
-      if (quality === 'powerSave') loop?.stop();
+      const canvas = document.querySelector('canvas');
+      if (canvas instanceof HTMLCanvasElement) {
+        canvas.style.animationPlayState =
+          quality === 'powerSave' ? 'paused' : 'running';
+      }
+      if (quality === 'powerSave' || quality === 'low') loop?.stop();
       else loop?.start();
       send('quality_changed');
     }
