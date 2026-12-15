@@ -80,7 +80,7 @@ class _HomeScreenState extends State<HomeScreen> {
         child: const DailyVerseScreen(),
       ),
       LumaScreenExperience(
-        screenId: 'chat_screen',
+        screenId: 'chat_chat_screen',
         preset: LumaMotionPreset.conversation,
         enabled: _currentIndex == 3,
         child: const ChatScreen(),
