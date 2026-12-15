@@ -17,9 +17,9 @@ declare global {
 
 const VS_GLSL = `#version 300 es
 const vec2 positions[3] = vec2[3](
-  vec2(0.0, 0.56),
-  vec2(-0.48, -0.38),
-  vec2(0.48, -0.38)
+  vec2(-1.0, -1.0),
+  vec2(3.0, -1.0),
+  vec2(-1.0, 3.0)
 );
 void main() {
   gl_Position = vec4(positions[gl_VertexID], 0.0, 1.0);
@@ -28,23 +28,65 @@ void main() {
 const FS_GLSL = `#version 300 es
 precision highp float;
 layout(location = 0) out vec4 outColor;
+
+float hash(vec2 point) {
+  return fract(sin(dot(point, vec2(127.1, 311.7))) * 43758.5453);
+}
+
 void main() {
-  outColor = vec4(0.35, 0.78, 1.0, 0.88);
+  vec2 point = gl_FragCoord.xy;
+  vec2 cell = floor(point / 12.0);
+  float starSeed = hash(cell);
+  float star = step(0.988, starSeed);
+  float twinkle = 0.55 + 0.45 * hash(cell + vec2(19.0, 7.0));
+  float height = clamp(point.y / 900.0, 0.0, 1.0);
+  vec3 color = mix(
+    vec3(0.005, 0.012, 0.035),
+    vec3(0.025, 0.065, 0.15),
+    height
+  );
+  float nebula = exp(-length(
+    (point - vec2(640.0, 380.0)) / vec2(260.0, 170.0)
+  ) * 2.0);
+  color += vec3(0.035, 0.055, 0.16) * nebula;
+  color += vec3(0.65, 0.82, 1.0) * star * twinkle;
+  outColor = vec4(color, 1.0);
 }`;
 
 const WGSL_SHADER = `
+fn hash(point: vec2<f32>) -> f32 {
+  return fract(sin(dot(point, vec2<f32>(127.1, 311.7))) * 43758.5453);
+}
+
 @vertex
 fn vertexMain(@builtin(vertex_index) vertexIndex: u32) -> @builtin(position) vec4<f32> {
   var positions = array<vec2<f32>, 3>(
-    vec2<f32>(0.0, 0.56),
-    vec2<f32>(-0.48, -0.38),
-    vec2<f32>(0.48, -0.38)
+    vec2<f32>(-1.0, -1.0),
+    vec2<f32>(3.0, -1.0),
+    vec2<f32>(-1.0, 3.0)
   );
   return vec4<f32>(positions[vertexIndex], 0.0, 1.0);
 }
+
 @fragment
-fn fragmentMain() -> @location(0) vec4<f32> {
-  return vec4<f32>(0.35, 0.78, 1.0, 0.88);
+fn fragmentMain(@builtin(position) position: vec4<f32>) -> @location(0) vec4<f32> {
+  let point = position.xy;
+  let cell = floor(point / 12.0);
+  let starSeed = hash(cell);
+  let star = select(0.0, 1.0, starSeed > 0.988);
+  let twinkle = 0.55 + 0.45 * hash(cell + vec2<f32>(19.0, 7.0));
+  let height = clamp(point.y / 900.0, 0.0, 1.0);
+  var color = mix(
+    vec3<f32>(0.005, 0.012, 0.035),
+    vec3<f32>(0.025, 0.065, 0.15),
+    height
+  );
+  let nebula = exp(-length(
+    (point - vec2<f32>(640.0, 380.0)) / vec2<f32>(260.0, 170.0)
+  ) * 2.0);
+  color += vec3<f32>(0.035, 0.055, 0.16) * nebula;
+  color += vec3<f32>(0.65, 0.82, 1.0) * star * twinkle;
+  return vec4<f32>(color, 1.0);
 }`;
 
 let activeScene: SceneId = 'particle-space';
