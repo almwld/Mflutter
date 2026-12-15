@@ -23,43 +23,54 @@ source data.
 | Community and personalization | 10 | Community, challenges, leaderboard, favorites, profile, stats, appearance and settings |
 | Tools and exploration | 10 | Search, technology explorer, AR lens, gaze calibration, video studio, home and support |
 
-## Runtime ownership
+## Runtime and selection
 
-- `LumaController` owns the selected template, visibility and quality tier.
+- `LumaController` owns the active visible route, quality tier, and selected
+  template for each screen.
+- The 60-template gallery is available from More → “قوالب LUMA - 60 تجربة”.
+  Selecting a card assigns that template to its mapped screen; the choice is
+  stored in SharedPreferences and restored on later launches.
+- The catalogue maps 60 template definitions to 41 existing screen files.
+  Multiple presets may target the same screen; one is selected at a time.
+- `LumaScreenExperience` resolves the selected template before its entrance
+  animation and derives motion timing and interaction offsets from metadata.
 - Existing Flutter routes remain the source of truth for navigation and domain
   behavior.
-- Rive and Lottie are Flutter-native renderers for interactive vector and
-  timeline animation assets.
-- luma.gl is a browser GPU renderer and must run only inside a dedicated,
-  local-asset WebView surface. It must not replace the Flutter application shell.
-- A physics profile in the catalogue is a routing contract only. It does not
-  claim that a physics solver is installed or connected. The existing Mudabbir
-  solver must be inspected and integrated separately.
+- The template gallery's procedural glyphs preview the declared physics family
+  (particles, orbital, fluid, knowledge graph, or neutral). They are visual
+  previews, not a connected physics solver.
+- Rive and Lottie remain Flutter-native renderers. The imported favorite
+  Lottie animation is used in the empty Favorites state; the Rive icon adapter
+  is used for the Star Sky close control.
+- luma.gl is hosted only inside a dedicated local-asset WebView surface. Star
+  Sky offers an opt-in GPU starfield mode; the Flutter CustomPainter remains
+  the default and fallback renderer.
 
 ## Verified reusable animation components
 
-The first asset import is now present locally:
+The first asset import is present locally:
 
 - Lottie favorite icon: `assets/luma/lottie/favorite.json`
 - Lottie page indicator: `assets/luma/lottie/page_indicator.json`
 - Lottie tab transition: `assets/luma/lottie/tab_transition.json`
 - Rive icon collection: `rive_animated_icon 2.1.1` (50+ bundled interactive icons)
 
-The three Lottie files are from the MIT-licensed `spemer/lottie-animations-json`
-repository. The Rive icon package is MIT-licensed and retains the upstream
-animator credits. Their provenance is recorded in
-`assets/luma/asset_manifest.json` and `assets/luma/LICENSES.md`.
+The three Lottie files are from the MIT-licensed
+`spemer/lottie-animations-json` repository. The Rive icon package is
+MIT-licensed and retains the upstream animator credits. Their provenance is
+recorded in `assets/luma/asset_manifest.json` and
+`assets/luma/LICENSES.md`.
 
 These are reusable UI motion components and icon interactions. They are not
-miscounted as 60 completed full-screen templates.
+miscounted as 60 completed full-screen animation assets.
 
-## Asset import and completion status
+## Asset completion boundary
 
-The catalogue currently defines 60 screen-template slots. The `assetImported`
-flag is intentionally false for every entry until a real `.riv`, Lottie
-`.json`, or luma.gl scene asset is imported, its origin and license are
-recorded, and the asset is verified in the app. A registry entry is not counted
-as a completed animation asset.
+The catalogue currently defines 60 reusable screen-template presets. The
+`assetImported` flag remains false for entries without a dedicated,
+redistributable `.riv`, Lottie `.json`, or luma.gl scene asset. The gallery
+and motion runtime are functional without claiming that 60 unique animation
+files exist.
 
 Do not copy assets from an asset marketplace without checking the individual
 asset license and attribution requirements. Prefer official sample assets or
@@ -72,18 +83,18 @@ license, and local asset path in the asset manifest.
 - Balanced: bounded animation and moderate redraw rate.
 - Low: reduce particles, simplify shaders, and suspend idle loops.
 - Power save: stop continuous GPU animation; respond only to user interaction.
+- The GPU starfield is opt-in and uses the low quality tier on Android.
 - Dispose or pause the WebView scene when its route is hidden.
 - Measure frame time, memory, thermal state and dropped frames on Moto G Play
   2024 before enabling GPU scenes broadly.
 - Prefer WebGL2 for the first Android compatibility pass. Probe WebGPU
   independently; do not assume adapter-list order selects WebGL2 first.
-- On WebView creation or shader failure, fall back to the existing Flutter
-  screen without blocking navigation.
+- On WebView creation or shader failure, fall back to the Flutter starfield
+  without blocking navigation.
 
-## Current implementation boundary
+## Physics integration boundary
 
-This change adds the 60-entry catalogue, central controller, dependency
-foundation and regression tests. It does **not** claim that 60 animation files
-have been imported, that the luma.gl WebView bundle is built, or that the
-physics solver is connected. Those steps require verified source assets and
-device/CI validation.
+A physics profile in the catalogue is a routing and presentation contract.
+The current gallery renders a static visual motif for that profile. It does
+not claim that a physics solver is installed or connected. The existing
+Mudabbir solver must be inspected and integrated separately.
