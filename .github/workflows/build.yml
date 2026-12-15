@@ -324,7 +324,7 @@ jobs:
               }
           }
           """
-              gradle.writeText(source)
+              gradle.write_text(source)
           PY
 
       - name: Build APK
