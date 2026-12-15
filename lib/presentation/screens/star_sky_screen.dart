@@ -40,7 +40,9 @@ class _StarSkyScreenState extends State<StarSkyScreen>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _reduceMotion = MediaQuery.of(context).disableAnimations;
+    final reduceMotion = MediaQuery.of(context).disableAnimations;
+    if (_reduceMotion != reduceMotion) _gpuReady = false;
+    _reduceMotion = reduceMotion;
     _syncAnimation();
   }
 
