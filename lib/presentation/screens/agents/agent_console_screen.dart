@@ -1,3 +1,4 @@
+import '../../experience/luma_screen_experience.dart';
 import 'package:flutter/material.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:provider/provider.dart';
@@ -13,10 +14,10 @@ class AgentConsoleScreen extends StatelessWidget {
   const AgentConsoleScreen({super.key});
 
   @override
-  Widget build(BuildContext context) => ChangeNotifierProvider(
+  Widget build(BuildContext context) => LumaScreenExperience(screenId: 'agent_console_screen', preset: LumaMotionPreset.conversation, child: ChangeNotifierProvider(
         create: (_) => AgentChatProvider()..initialize(),
         child: const _AgentConsoleView(),
-      );
+      ));
 }
 
 class _AgentConsoleView extends StatefulWidget {
@@ -162,6 +163,7 @@ class _AgentConsoleViewState extends State<_AgentConsoleView> {
                 child: _Transcript(
                   task: task,
                   messages: provider.messages,
+                  streamingAnswer: provider.streamingAnswer,
                   loadingKnowledge: provider.loadedKnowledgeSources.isEmpty,
                 ),
               ),
@@ -481,8 +483,9 @@ class _TaskProgress extends StatelessWidget {
 class _Transcript extends StatelessWidget {
   final AgentTask? task;
   final List<String> messages;
+  final String streamingAnswer;
   final bool loadingKnowledge;
-  const _Transcript({required this.task, required this.messages, required this.loadingKnowledge});
+  const _Transcript({required this.task, required this.messages, required this.streamingAnswer, required this.loadingKnowledge});
 
   @override
   Widget build(BuildContext context) {
@@ -520,6 +523,7 @@ class _Transcript extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(14, 6, 14, 12),
       children: [
         if (task?.finalAnswer != null) _AnswerCard(text: task!.finalAnswer!),
+        if (streamingAnswer.isNotEmpty) _AnswerCard(text: streamingAnswer, isStreaming: true),
         if (task != null) ...task!.steps.map((step) => _StepCard(step: step)),
         ...messages.reversed.map((message) => _MessageBubble(text: message)),
       ],
@@ -529,7 +533,8 @@ class _Transcript extends StatelessWidget {
 
 class _AnswerCard extends StatelessWidget {
   final String text;
-  const _AnswerCard({required this.text});
+  final bool isStreaming;
+  const _AnswerCard({required this.text, this.isStreaming = false});
   @override
   Widget build(BuildContext context) => Container(
         margin: const EdgeInsets.only(bottom: 11),
@@ -540,10 +545,10 @@ class _AnswerCard extends StatelessWidget {
           border: Border.all(color: AppColors.primaryGold.withOpacity(.4)),
         ),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const Row(children: [
+          Row(children: [
             Icon(Icons.task_alt_rounded, color: AppColors.primaryGold, size: 19),
             SizedBox(width: 7),
-            Text('النتيجة النهائية', style: TextStyle(color: AppColors.primaryGold, fontWeight: FontWeight.bold)),
+            Text(isStreaming ? 'إجابة محلية قيد التوليد' : 'النتيجة النهائية', style: TextStyle(color: AppColors.primaryGold, fontWeight: FontWeight.bold)),
           ]),
           const SizedBox(height: 9),
           SelectableText(text, textDirection: TextDirection.rtl,

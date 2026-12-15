@@ -1,3 +1,4 @@
+import '../../experience/luma_screen_experience.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../../presentation/providers/theme_provider.dart';
@@ -13,7 +14,7 @@ class SettingsScreen extends StatelessWidget {
     final state = context.watch<ThemeProvider>();
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
-    return Scaffold(
+    return LumaScreenExperience(screenId: 'settings_screen', preset: LumaMotionPreset.tool, child: Scaffold(
       appBar: AppBar(title: const Text('الإعدادات'), centerTitle: true),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
@@ -105,7 +106,7 @@ class SettingsScreen extends StatelessWidget {
           Text('تُحفظ تفضيلات المظهر والخط على هذا الجهاز.', textAlign: TextAlign.center, style: theme.textTheme.bodySmall?.copyWith(color: colors.onSurface.withOpacity(.58))),
         ],
       ),
-    );
+    ));
   }
 
   Widget _header(BuildContext context) {

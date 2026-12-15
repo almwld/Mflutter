@@ -1,3 +1,4 @@
+import '../experience/luma_screen_experience.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -70,7 +71,7 @@ class _TrainingScreenState extends State<TrainingScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return LumaScreenExperience(screenId: 'training_screen', preset: LumaMotionPreset.knowledge, child: Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
         title: const Text('تدريب المصنف المحلي', style: TextStyle(color: AppColors.primaryGold)),
@@ -256,7 +257,7 @@ class _TrainingScreenState extends State<TrainingScreen> {
           );
         },
       ),
-    );
+    ));
   }
 }
 

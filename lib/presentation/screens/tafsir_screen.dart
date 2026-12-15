@@ -1,3 +1,4 @@
+import '../experience/luma_screen_experience.dart';
 import 'package:flutter/material.dart';
 
 class TafsirScreen extends StatelessWidget {
@@ -26,7 +27,7 @@ class TafsirScreen extends StatelessWidget {
     final tafsir = _tafsirDB[key] ??
         'تفسير هذه الآية غير متوفر في قاعدة البيانات الحالية.';
 
-    return Scaffold(
+    return LumaScreenExperience(screenId: 'tafsir_screen', preset: LumaMotionPreset.knowledge, child: Scaffold(
       appBar: AppBar(title: const Text('التفسير')),
       body: ListView(
         padding: const EdgeInsets.all(20),
@@ -68,6 +69,6 @@ class TafsirScreen extends StatelessWidget {
           ),
         ],
       ),
-    );
+    ));
   }
 }

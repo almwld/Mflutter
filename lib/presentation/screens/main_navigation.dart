@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import '../experience/luma_screen_experience.dart';
+import '../experience/luma_content_motion.dart';
 import 'chat_screen.dart';
 import 'quran_screen.dart';
 import 'abjad_screen.dart';
@@ -52,7 +54,7 @@ class _MainNavigationState extends State<MainNavigation> {
       case 0: return const ChatScreen();
       case 1: return const QuranScreen();
       case 2: return const AbjadCalculatorScreen();
-      case 3: return const MoreScreen();
+      case 3: return const LumaScreenExperience(screenId: 'more', child: MoreScreen());
       default: return const ChatScreen();
     }
   }
@@ -87,15 +89,17 @@ class MoreScreen extends StatelessWidget {
   }
 
   Widget _buildTile(BuildContext context, String label, IconData icon, Widget screen) {
-    return Card(
-      color: Theme.of(context).colorScheme.surface,
-      child: InkWell(
-        onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => screen)),
-        child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-          Icon(icon, color: Theme.of(context).colorScheme.primary, size: 32),
-          const SizedBox(height: 8),
-          Text(label, style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Theme.of(context).colorScheme.onSurface, fontSize: 12)),
-        ]),
+    return LumaPressMotion(
+      child: Card(
+        color: Theme.of(context).colorScheme.surface,
+        child: InkWell(
+          onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => screen)),
+          child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+            Icon(icon, color: Theme.of(context).colorScheme.primary, size: 32),
+            const SizedBox(height: 8),
+            Text(label, style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Theme.of(context).colorScheme.onSurface, fontSize: 12)),
+          ]),
+        ),
       ),
     );
   }

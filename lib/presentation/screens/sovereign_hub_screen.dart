@@ -1,3 +1,4 @@
+import '../experience/luma_screen_experience.dart';
 import 'package:flutter/material.dart';
 import '../../core/constants/app_colors.dart';
 import '../../services/p2p_mesh_service.dart';
@@ -16,7 +17,7 @@ class _SovereignHubScreenState extends State<SovereignHubScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return LumaScreenExperience(screenId: 'sovereign_hub_screen', preset: LumaMotionPreset.cosmos, child: Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(title: Text('مركز السيادة', style: TextStyle(color: AppColors.primaryGold)), backgroundColor: AppColors.primaryNavy),
       body: ListView(padding: EdgeInsets.all(16), children: [
@@ -43,7 +44,7 @@ class _SovereignHubScreenState extends State<SovereignHubScreen> {
         }),
         if (_status.isNotEmpty) Container(margin: EdgeInsets.only(top: 16), padding: EdgeInsets.all(16), decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(12)), child: Text(_status, style: TextStyle(color: Colors.white70))),
       ]),
-    );
+    ));
   }
 
   Widget _buildCard(String title, String subtitle, IconData icon, VoidCallback onTap) {

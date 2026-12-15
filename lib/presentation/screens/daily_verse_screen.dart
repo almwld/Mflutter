@@ -1,3 +1,4 @@
+import '../experience/luma_screen_experience.dart';
 import 'package:flutter/material.dart';
 
 import '../../domain/entities/verse.dart';
@@ -129,7 +130,7 @@ class _DailyVerseScreenState extends State<DailyVerseScreen> {
     final colors = theme.colorScheme;
     final verse = _current;
 
-    return Scaffold(
+    return LumaScreenExperience(screenId: 'daily_verse_screen', preset: LumaMotionPreset.knowledge, child: Scaffold(
       backgroundColor: theme.scaffoldBackgroundColor,
       appBar: AppBar(title: const Text('آية اليوم')),
       body: _loading
@@ -219,6 +220,6 @@ class _DailyVerseScreenState extends State<DailyVerseScreen> {
                         ),
                       ],
                     ),
-    );
+    ));
   }
 }

@@ -1,3 +1,4 @@
+import '../experience/luma_screen_experience.dart';
 import 'package:flutter/material.dart';
 
 import '../../core/constants/app_colors.dart';
@@ -8,7 +9,7 @@ class LeaderboardScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return LumaScreenExperience(screenId: 'leaderboard_screen', preset: LumaMotionPreset.tool, child: Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
         title: const Text('التصدر والإنجاز', style: TextStyle(color: AppColors.primaryGold)),
@@ -78,7 +79,7 @@ class LeaderboardScreen extends StatelessWidget {
           );
         },
       ),
-    );
+    ));
   }
 
   Widget _stat(String label, String value) {

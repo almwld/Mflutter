@@ -1,3 +1,4 @@
+import '../experience/luma_screen_experience.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../providers/abjad_provider.dart';
@@ -27,7 +28,7 @@ class _AbjadCalculatorScreenState extends State<AbjadCalculatorScreen> {
     final colors = theme.colorScheme;
     final secondaryText = colors.onSurface.withOpacity(.68);
 
-    return Scaffold(
+    return LumaScreenExperience(screenId: 'abjad_screen', preset: LumaMotionPreset.tool, child: Scaffold(
       appBar: AppBar(title: const Text('حاسبة الجمل')),
       body: ListView(
         padding: const EdgeInsets.all(16),
@@ -73,7 +74,7 @@ class _AbjadCalculatorScreenState extends State<AbjadCalculatorScreen> {
           ),
         ],
       ),
-    );
+    ));
   }
 }
 
