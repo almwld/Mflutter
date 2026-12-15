@@ -22,4 +22,11 @@ void main() {
       expect(source, 'بِسْمِ اللَّهِ');
     });
   });
+  test('removeArabicMarks strips display marks without changing source text', () {
+    const source = 'بِسْمِ اللَّهِ';
+    expect(TextTransformer.removeArabicMarks(source), 'بسم الله');
+    expect(source, 'بِسْمِ اللَّهِ');
+  });
+
+
 }
