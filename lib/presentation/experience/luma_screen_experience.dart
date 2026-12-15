@@ -169,29 +169,34 @@ class _LumaScreenExperienceState extends State<LumaScreenExperience>
   @override
   void didUpdateWidget(covariant LumaScreenExperience oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.preset != widget.preset ||
+    final routeIdentityChanged =
+        oldWidget.preset != widget.preset ||
         oldWidget.screenId != widget.screenId ||
-        oldWidget.templateId != widget.templateId) {
-      final profile = _motionProfileFor(widget, _resolvedTemplateId);
-      _controller.duration = profile.duration;
-      _configureAnimations(profile);
-    }
-    if (widget.enabled &&
-        (!oldWidget.enabled ||
-            oldWidget.preset != widget.preset ||
-            oldWidget.screenId != widget.screenId ||
-            oldWidget.templateId != widget.templateId)) {
-      _controller.forward(from: 0);
-    }
+        oldWidget.templateId != widget.templateId;
+    final activationMayHaveChanged =
+        oldWidget.enabled != widget.enabled || routeIdentityChanged;
+
     if (!widget.enabled && oldWidget.enabled) {
       // Keep an inactive IndexedStack child fully laid out and visible to
       // semantics; it will replay when the tab is activated again.
       _controller.value = 1;
     }
-    if (oldWidget.enabled != widget.enabled ||
-        oldWidget.screenId != widget.screenId ||
-        oldWidget.templateId != widget.templateId) {
-      _syncTemplateController();
+
+    if (!activationMayHaveChanged) return;
+
+    final previousTemplateId = _activeTemplateId;
+    _syncTemplateController();
+    final templateChanged = previousTemplateId != _activeTemplateId;
+
+    if (routeIdentityChanged || templateChanged) {
+      final profile = _motionProfileFor(widget, _resolvedTemplateId);
+      _controller.duration = profile.duration;
+      _configureAnimations(profile);
+    }
+
+    if (widget.enabled &&
+        (!oldWidget.enabled || routeIdentityChanged || templateChanged)) {
+      _controller.forward(from: 0);
     }
   }
 
