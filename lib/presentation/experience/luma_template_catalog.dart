@@ -282,7 +282,7 @@ class LumaController extends ChangeNotifier {
     return id == null ? null : LumaTemplateCatalog.byId[id];
   }
 
-  void activate(String templateId, {required Object owner}) {
+  void activate(String templateId, {required Object owner, bool notify = true}) {
     if (!LumaTemplateCatalog.byId.containsKey(templateId)) {
       throw ArgumentError.value(templateId, 'templateId', 'Unknown LUMA template');
     }
@@ -291,10 +291,10 @@ class LumaController extends ChangeNotifier {
       visible: true,
       order: ++_activationOrder,
     );
-    notifyListeners();
+    if (notify) notifyListeners();
   }
 
-  void setVisible(bool visible, {required Object owner}) {
+  void setVisible(bool visible, {required Object owner, bool notify = true}) {
     final current = _activations[owner];
     if (current == null || current.visible == visible) return;
     _activations[owner] = _LumaActivation(
@@ -302,7 +302,7 @@ class LumaController extends ChangeNotifier {
       visible: visible,
       order: visible ? ++_activationOrder : current.order,
     );
-    notifyListeners();
+    if (notify) notifyListeners();
   }
 
   void setQuality(LumaQualityTier quality) {
@@ -311,8 +311,8 @@ class LumaController extends ChangeNotifier {
     notifyListeners();
   }
 
-  void deactivate({required Object owner}) {
+  void deactivate({required Object owner, bool notify = true}) {
     if (_activations.remove(owner) == null) return;
-    notifyListeners();
+    if (notify) notifyListeners();
   }
 }
