@@ -28,6 +28,10 @@ dependencies:
   share_plus: ^10.0.2
   pdf: ^3.11.3
   audioplayers: ^6.1.0
+  rive: ^0.14.11
+  rive_animated_icon: ^2.1.1
+  lottie: 3.3.0
+  webview_flutter: ^4.14.1
   geolocator: ^14.0.2
   local_auth: ^2.3.0
   nearby_connections: ^4.3.0
@@ -59,6 +63,8 @@ flutter:
     - assets/mushaf_layout.json
     - assets/fonts/
     - assets/images/
+    - assets/luma/
+    - assets/luma_scene/
   fonts:
     - family: Amiri
       fonts:
