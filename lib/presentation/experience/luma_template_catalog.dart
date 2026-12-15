@@ -140,6 +140,53 @@ abstract final class LumaTemplateCatalog {
   static List<LumaTemplateDefinition> forScreen(String screenPath) =>
       all.where((template) => template.screenPath == screenPath).toList(growable: false);
 
+  static const Map<String, String> defaultTemplateIdsByScreenId = {
+    'star_sky_screen': 'cosmos_starfield',
+    'planets_screen': 'planet_orbits',
+    'zodiac_screen': 'zodiac_wheel',
+    'cosmic_services_screen': 'cosmic_dashboard',
+    'elements_screen': 'four_elements',
+    'abjad_screen': 'abjad_calculator',
+    'letters_screen': 'letter_atlas',
+    'numbers_screen': 'number_patterns',
+    'occult_explorer_screen': 'knowledge_explorer',
+    'compare_screen': 'comparison_links',
+    'divine_names_screen': 'divine_names_gallery',
+    'insight_screen': 'insight_cards',
+    'miracles_screen': 'miracle_explorer',
+    'islamic_companion_screen': 'companion_dashboard',
+    'daily_verse_screen': 'daily_verse_card',
+    'great_verses_screen': 'great_verses_gallery',
+    'chat_screen': 'chat_conversation',
+    'agents_screen': 'agents_gallery',
+    'agent_console_screen': 'agent_console',
+    'ai_advanced_screen': 'ai_model_space',
+    'nucleus_screen': 'nucleus_core',
+    'sovereign_hub_screen': 'sovereign_hub',
+    'training_screen': 'training_lab',
+    'community_screen': 'community_stream',
+    'challenges_screen': 'challenge_progress',
+    'leaderboard_screen': 'leaderboard_ranks',
+    'favorites_screen': 'favorites_shelf',
+    'player_profile_screen': 'profile_identity',
+    'stats_screen': 'statistics_dashboard',
+    'customize_screen': 'customize_palette',
+    'personalization_screen': 'personalization_controls',
+    'settings_screen': 'settings_controls',
+    'advanced_search_screen': 'advanced_search',
+    'advanced_tech_screen': 'technology_explorer',
+    'ar_lens_screen': 'ar_lens_space',
+    'gaze_tracking_screen': 'gaze_calibration',
+    'video_studio_screen': 'video_studio_timeline',
+    'home_screen': 'home_experience',
+    'splash_screen': 'splash_transition',
+    'help_screen': 'help_guide',
+    'about_screen': 'about_identity',
+  };
+
+  static String? defaultTemplateIdForScreen(String? screenId) =>
+      screenId == null ? null : defaultTemplateIdsByScreenId[screenId];
+
   static bool get hasUniqueIds => byId.length == all.length;
 }
 
