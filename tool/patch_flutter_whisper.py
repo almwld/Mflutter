@@ -290,13 +290,15 @@ set_target_properties(ggml PROPERTIES OUTPUT_NAME "whisper_ggml")
         changed = True
     elif ("$<TARGET_FILE:ggml-base>" not in cmake_source or
           "$<TARGET_FILE:ggml-cpu>" not in cmake_source or
+          "$<TARGET_FILE:ggml>" not in cmake_source or
           "libwhisper_ggml_base.so" not in cmake_source or
-          "libwhisper_ggml_cpu.so" not in cmake_source):
-        raise RuntimeError("Whisper private GGML packaging marker exists without both copy commands.")
+          "libwhisper_ggml_cpu.so" not in cmake_source or
+          "libwhisper_ggml.so" not in cmake_source):
+        raise RuntimeError("Whisper private GGML packaging marker exists without all three copy commands.")
 
     if changed:
         cmake.write_text(cmake_source, encoding="utf-8")
-        print(f"Patched {cmake}: keep upstream libwhisper.so separate from libwhisper_jni.so.")
+        print(f"Patched {cmake}: package all Whisper GGML libraries with private SONAMEs.")
 
     source = context.read_text(encoding="utf-8")
     private_ggml_load = 'System.loadLibrary("whisper_ggml")'
@@ -356,8 +358,10 @@ def verify_whisper_ggml_isolation(root: Path) -> None:
         "# GIANT_AGENT_PACKAGE_PRIVATE_GGML_LIBS",
         "$<TARGET_FILE:ggml-base>",
         "$<TARGET_FILE:ggml-cpu>",
+        "$<TARGET_FILE:ggml>",
         "libwhisper_ggml_base.so",
         "libwhisper_ggml_cpu.so",
+        "libwhisper_ggml.so",
     )
     missing = [item for item in required_cmake if item not in cmake_source]
     if missing:
@@ -373,7 +377,7 @@ def verify_whisper_ggml_isolation(root: Path) -> None:
     positions = [kotlin_source.find(item) for item in required_loads]
     if any(position < 0 for position in positions) or positions != sorted(positions):
         raise RuntimeError(
-            "Whisper native load order must be private GGML base, ggml, whisper engine, then JNI bridge."
+            "Whisper native load order must be private GGML base, CPU, aggregate, engine, then JNI bridge."
         )
     if ('System.loadLibrary("ggml-base")' in kotlin_source or
             'System.loadLibrary("ggml-cpu")' in kotlin_source or
