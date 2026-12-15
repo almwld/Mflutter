@@ -10,7 +10,7 @@ on:
   push:
     branches: [ main, recovery/unified-three-months-2026-12-16 ]
   pull_request:
-    branches: [ main ]
+    branches: [ main, recovery/unified-three-months-2026-12-16 ]
   workflow_dispatch:
 
 jobs:
@@ -217,7 +217,7 @@ jobs:
 
       - name: Appetize cloud test
         id: appetize
-        if: ${{ github.event_name == 'push' && steps.build_apk.outcome == 'success' && steps.appetize_config.outputs.enabled == 'true' }}
+        if: ${{ github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/recovery/unified-three-months-2026-12-16') && steps.build_apk.outcome == 'success' && steps.appetize_config.outputs.enabled == 'true' }}
         uses: appetizeio/github-action-appetize@v1.1.0
         with:
           apiToken: ${{ secrets.APPETIZE_API_TOKEN }}
