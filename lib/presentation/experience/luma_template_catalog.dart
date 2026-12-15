@@ -184,6 +184,22 @@ abstract final class LumaTemplateCatalog {
     'about_screen': 'about_identity',
   };
 
+  static String screenIdForPath(String screenPath) {
+    final relativePath = screenPath.replaceFirst(
+      'lib/presentation/screens/',
+      '',
+    );
+    return switch (relativePath) {
+      'chat/chat_screen.dart' => 'chat_chat_screen',
+      'agents/agents_screen.dart' => 'agents_screen',
+      'agents/agent_console_screen.dart' => 'agent_console_screen',
+      'settings/settings_screen.dart' => 'settings_screen',
+      'device/ar_lens_screen.dart' => 'ar_lens_screen',
+      'device/gaze_tracking_screen.dart' => 'gaze_tracking_screen',
+      _ => relativePath.replaceFirst('.dart', '').replaceAll('/', '_'),
+    };
+  }
+
   static String? defaultTemplateIdForScreen(String? screenId) =>
       screenId == null ? null : defaultTemplateIdsByScreenId[screenId];
 
@@ -226,10 +242,8 @@ class LumaController extends ChangeNotifier {
     if (template == null) {
       throw ArgumentError.value(templateId, 'templateId', 'Unknown LUMA template');
     }
-    final templateScreenId = template.screenPath
-        .replaceFirst('lib/presentation/screens/', '')
-        .replaceFirst('.dart', '')
-        .replaceAll('/', '_');
+    final templateScreenId =
+        LumaTemplateCatalog.screenIdForPath(template.screenPath);
     if (templateScreenId != screenId) {
       throw ArgumentError.value(
         screenId,
