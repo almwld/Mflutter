@@ -104,7 +104,11 @@ class _LumaGpuSceneViewState extends State<LumaGpuSceneView> {
             _runSceneCommand('setScene', widget.sceneId);
             _runSceneCommand('setQuality', _qualityName(widget.quality));
           },
-          onWebResourceError: (_) {
+          onWebResourceError: (error) {
+            widget.onEvent?.call({
+              'type': 'gpu_error',
+              'message': error.description,
+            });
             if (mounted) setState(() => _failed = true);
           },
         ),
