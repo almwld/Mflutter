@@ -87,6 +87,7 @@ class _LumaScreenExperienceState extends State<LumaScreenExperience>
   late Animation<Offset> _position;
   LumaController? _lumaController;
   String? _activeTemplateId;
+  final Object _controllerOwner = Object();
 
   @override
   void initState() {
@@ -143,40 +144,33 @@ class _LumaScreenExperienceState extends State<LumaScreenExperience>
     final nextController =
         Provider.maybeOf<LumaController>(context, listen: false);
     final nextTemplateId = _resolvedTemplateId;
+    final previousController = _lumaController;
+    final previousTemplateId = _activeTemplateId;
 
-    if (_lumaController != null &&
-        (_lumaController != nextController ||
-            _activeTemplateId != nextTemplateId ||
-            !widget.enabled)) {
-      if (_lumaController!.activeTemplateId == _activeTemplateId &&
-          _activeTemplateId != null) {
-        if (!widget.enabled && _activeTemplateId == nextTemplateId) {
-          _lumaController!.setVisible(false);
-        } else {
-          _lumaController!.deactivate();
-        }
+    if (previousController != null && previousTemplateId != null) {
+      if (previousController == nextController &&
+          !widget.enabled &&
+          previousTemplateId == nextTemplateId) {
+        previousController.setVisible(false, owner: _controllerOwner);
+      } else {
+        previousController.deactivate(owner: _controllerOwner);
       }
-      _activeTemplateId = null;
     }
 
     _lumaController = nextController;
+    _activeTemplateId = null;
+
     if (widget.enabled &&
         nextController != null &&
         nextTemplateId != null) {
-      if (nextController.activeTemplateId != nextTemplateId ||
-          !nextController.sceneVisible) {
-        nextController.activate(nextTemplateId);
-      }
+      nextController.activate(nextTemplateId, owner: _controllerOwner);
       _activeTemplateId = nextTemplateId;
     }
   }
 
   @override
   void dispose() {
-    if (_lumaController?.activeTemplateId == _activeTemplateId &&
-        _activeTemplateId != null) {
-      _lumaController!.deactivate();
-    }
+    _lumaController?.deactivate(owner: _controllerOwner);
     _controller.dispose();
     super.dispose();
   }
