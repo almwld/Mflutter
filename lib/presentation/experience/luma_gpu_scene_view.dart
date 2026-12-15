@@ -103,12 +103,12 @@ class _LumaGpuSceneViewState extends State<LumaGpuSceneView> {
           },
         ),
       );
-      await controller.loadFlutterAsset('assets/luma_scene/index.html');
       if (!mounted || !widget.enabled) return;
       setState(() {
         _webViewController = controller;
         _failed = false;
       });
+      await controller.loadFlutterAsset('assets/luma_scene/index.html');
     } catch (error) {
       widget.onEvent?.call({'type': 'webview_error', 'message': '$error'});
       if (mounted) setState(() => _failed = true);
