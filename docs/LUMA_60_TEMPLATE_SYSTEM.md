@@ -36,6 +36,23 @@ source data.
   claim that a physics solver is installed or connected. The existing Mudabbir
   solver must be inspected and integrated separately.
 
+## Verified reusable animation components
+
+The first asset import is now present locally:
+
+- Lottie favorite icon: `assets/luma/lottie/favorite.json`
+- Lottie page indicator: `assets/luma/lottie/page_indicator.json`
+- Lottie tab transition: `assets/luma/lottie/tab_transition.json`
+- Rive icon collection: `rive_animated_icon 2.1.1` (50+ bundled interactive icons)
+
+The three Lottie files are from the MIT-licensed `spemer/lottie-animations-json`
+repository. The Rive icon package is MIT-licensed and retains the upstream
+animator credits. Their provenance is recorded in
+`assets/luma/asset_manifest.json` and `assets/luma/LICENSES.md`.
+
+These are reusable UI motion components and icon interactions. They are not
+miscounted as 60 completed full-screen templates.
+
 ## Asset import and completion status
 
 The catalogue currently defines 60 screen-template slots. The `assetImported`
