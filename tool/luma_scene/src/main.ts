@@ -139,6 +139,9 @@ class MudabbirAnimationLoop extends AnimationLoopTemplate {
     });
     this.model.draw(renderPass);
     renderPass.end();
+    // Low/power-save scenes render one GPU frame; CSS compositor drift keeps
+    // the scene alive without a continuous WebGL render loop.
+    if (quality === 'low' || quality === 'powerSave') loop?.stop();
   }
 
   override onFinalize(): void {
