@@ -204,7 +204,7 @@ class _MushafHome extends StatelessWidget {
           ])), 
           IconButton(
             tooltip: 'الإعدادات',
-            onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SettingsScreen())),
+            onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => _withLumaExperience(const SettingsScreen()))),
             icon: Icon(Icons.settings_outlined, color: Theme.of(context).colorScheme.onSurface.withOpacity(.7)),
           ),
         ],
@@ -284,7 +284,7 @@ class _MushafHome extends StatelessWidget {
         separatorBuilder: (_, __) => const SizedBox(width: 10),
         itemBuilder: (context, i) {
           final item = items[i];
-          return _ActionCard(title: item.$1, icon: item.$2, onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => item.$3)));
+          return _ActionCard(title: item.$1, icon: item.$2, onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => _withLumaExperience(item.$3))));
         },
       ),
     );
@@ -295,9 +295,9 @@ class _MushafHome extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 16),
       child: Row(
         children: [
-          Expanded(child: _FeatureCard(title: 'آية اليوم', subtitle: 'تأمل في الآية المختارة', icon: Icons.auto_awesome, onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const DailyVerseScreen())))),
+          Expanded(child: _FeatureCard(title: 'آية اليوم', subtitle: 'تأمل في الآية المختارة', icon: Icons.auto_awesome, onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => _withLumaExperience(const DailyVerseScreen()))))),
           const SizedBox(width: 10),
-          Expanded(child: _FeatureCard(title: 'التدبر', subtitle: 'اكتشف أدوات الفهم', icon: Icons.lightbulb_outline_rounded, onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const InsightScreen())))),
+          Expanded(child: _FeatureCard(title: 'التدبر', subtitle: 'اكتشف أدوات الفهم', icon: Icons.lightbulb_outline_rounded, onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => _withLumaExperience(const InsightScreen()))))),
         ],
       ),
     );
@@ -314,7 +314,7 @@ class _MushafHome extends StatelessWidget {
           borderRadius: BorderRadius.circular(22),
           onTap: () => Navigator.push(
             context,
-            MaterialPageRoute(builder: (_) => const AgentsScreen()),
+            MaterialPageRoute(builder: (_) => _withLumaExperience(const AgentsScreen())),
           ),
           child: Container(
             padding: const EdgeInsets.all(17),
@@ -382,7 +382,7 @@ class _MushafHome extends StatelessWidget {
         gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 3, crossAxisSpacing: 9, mainAxisSpacing: 9, childAspectRatio: 1.05),
         itemBuilder: (context, i) {
           final item = items[i];
-          return _ToolCard(title: item.$1, icon: item.$2, onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => item.$3)));
+          return _ToolCard(title: item.$1, icon: item.$2, onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => _withLumaExperience(item.$3))));
         },
       ),
     );
@@ -659,12 +659,7 @@ class _MoreScreenState extends State<MoreScreen> {
                   onTap: () => Navigator.push(
                     context,
                     MaterialPageRoute(
-                      builder: (_) => isProtectedRoute || _hasOwnLumaExperience(item.$3)
-                          ? item.$3
-                          : LumaScreenExperience(
-                              screenId: _lumaScreenIdFor(item.$3),
-                              child: item.$3,
-                            ),
+                      builder: (_) => _withLumaExperience(item.$3),
                     ),
                   ),
                 ),
@@ -698,6 +693,14 @@ String _lumaScreenIdFor(Widget page) {
       )
       .toLowerCase();
   return snakeCase.endsWith('_screen') ? snakeCase : '${snakeCase}_screen';
+}
+
+Widget _withLumaExperience(Widget page) {
+  if (_isQuranReader(page) || _hasOwnLumaExperience(page)) return page;
+  return LumaScreenExperience(
+    screenId: _lumaScreenIdFor(page),
+    child: page,
+  );
 }
 
 bool _hasOwnLumaExperience(Widget page) =>
