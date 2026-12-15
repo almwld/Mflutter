@@ -171,7 +171,7 @@ class _GalleryIntro extends StatelessWidget {
           ),
           const SizedBox(height: 10),
           Text(
-            '$selectedCount قالباً افتراضياً نشطاً على الشاشات الحالية',
+            '$selectedCount تعييناً نشطاً عبر الشاشات الحالية',
             style: TextStyle(
               color: colors.primary,
               fontWeight: FontWeight.w600,
@@ -258,7 +258,7 @@ class _TemplateCard extends StatelessWidget {
                         const SizedBox(width: 5),
                         Expanded(
                           child: Text(
-                            selected ? 'القالب الحالي' : 'اختيار لهذا القسم',
+                            selected ? 'القالب الحالي' : 'اختيار للشاشة',
                             style: Theme.of(context).textTheme.labelSmall?.copyWith(
                                   color: selected ? colors.primary : colors.onSurfaceVariant,
                                 ),
