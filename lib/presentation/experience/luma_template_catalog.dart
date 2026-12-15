@@ -233,6 +233,7 @@ class LumaController extends ChangeNotifier {
   final Map<Object, _LumaActivation> _activations = <Object, _LumaActivation>{};
   int _activationOrder = 0;
   final Map<String, String> _selectedTemplatesByScreen = <String, String>{};
+  final Set<String> _userTouchedScreens = <String>{};
 
   Future<void> _restoreTemplateSelections() async {
     try {
@@ -246,7 +247,9 @@ class LumaController extends ChangeNotifier {
         final template = LumaTemplateCatalog.byId[templateId];
         if (template != null &&
             LumaTemplateCatalog.screenIdForPath(template.screenPath) == screenId) {
-          _selectedTemplatesByScreen[screenId] = templateId;
+          if (!_userTouchedScreens.contains(screenId)) {
+            _selectedTemplatesByScreen.putIfAbsent(screenId, () => templateId);
+          }
         }
       }
       notifyListeners();
@@ -291,12 +294,14 @@ class LumaController extends ChangeNotifier {
       );
     }
     if (_selectedTemplatesByScreen[screenId] == templateId) return;
+    _userTouchedScreens.add(screenId);
     _selectedTemplatesByScreen[screenId] = templateId;
     notifyListeners();
     _persistTemplateSelections();
   }
 
   void resetTemplateForScreen(String screenId) {
+    _userTouchedScreens.add(screenId);
     if (_selectedTemplatesByScreen.remove(screenId) != null) {
       notifyListeners();
       _persistTemplateSelections();
