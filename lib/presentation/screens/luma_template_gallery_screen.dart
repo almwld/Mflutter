@@ -173,7 +173,7 @@ class _GalleryIntro extends StatelessWidget {
           ),
           const SizedBox(height: 10),
           Text(
-            '$selectedCount من 60 تعييناً افتراضياً نشط',
+            '$selectedCount قالباً افتراضياً نشطاً على الشاشات الحالية',
             style: TextStyle(
               color: colors.primary,
               fontWeight: FontWeight.w600,
