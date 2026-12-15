@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../experience/luma_screen_experience.dart';
 import 'quran/mushaf_screen.dart';
 import 'quran_index_screen.dart';
 import 'chat/chat_screen.dart';
@@ -42,6 +43,8 @@ import 'challenges_screen.dart';
 import 'leaderboard_screen.dart';
 import 'planets_screen.dart';
 import 'letters_screen.dart';
+import 'star_sky_screen.dart';
+import 'video_studio_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -524,6 +527,8 @@ class _MoreScreenState extends State<MoreScreen> {
       ('التحديات', Icons.flag_outlined, const ChallengesScreen()),
       ('لوحة المتصدرين', Icons.leaderboard_rounded, const LeaderboardScreen()),
       ('علم الكواكب', Icons.public_rounded, const PlanetsScreen()),
+      ('Star Sky - سماء النجوم', Icons.nights_stay_rounded, const StarSkyScreen()),
+      ('استوديو الفيديو الذكي', Icons.movie_creation_outlined, const VideoStudioScreen()),
       ('علم الحروف', Icons.abc_rounded, const LettersScreen()),
     ];
     final normalizedQuery = _normalizeSearchText(_query.trim());
@@ -617,7 +622,7 @@ class _MoreScreenState extends State<MoreScreen> {
                 leading: Icon(item.$2, color: Theme.of(context).colorScheme.primary),
                 title: Text(item.$1),
                 trailing: Icon(Icons.chevron_left_rounded, color: Theme.of(context).colorScheme.onSurface.withOpacity(.55)), 
-                onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => item.$3)),
+                onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => _isQuranReader(item.$3) ? item.$3 : LumaScreenExperience(screenId: item.$1, child: item.$3))),
               ),
             ),
           )),
@@ -626,3 +631,6 @@ class _MoreScreenState extends State<MoreScreen> {
     );
   }
 }
+
+
+bool _isQuranReader(Widget page) => page is MushafScreen || page is QuranScreen || page is QuranPageScreen || page is QuranIndexScreen || page is SurahIndexScreen;
