@@ -305,6 +305,7 @@ jobs:
                   }
                   val whisperBase = locate(whisperRoot, "libwhisper_ggml_base.so")
                   val whisperCpu = locate(whisperRoot, "libwhisper_ggml_cpu.so")
+                  val whisperAggregate = locate(whisperRoot, "libwhisper_ggml.so")
                   val llamaBase = locate(llamaRoot, "libggml-base.so")
                   val llamaCpu = locate(llamaRoot, "libggml-cpu.so")
                   fun dynamicSection(file: java.io.File): String {
@@ -316,6 +317,7 @@ jobs:
                   }
                   val whisperDynamic = dynamicSection(whisperBase)
                   val whisperCpuDynamic = dynamicSection(whisperCpu)
+                  val whisperAggregateDynamic = dynamicSection(whisperAggregate)
                   val llamaDynamic = dynamicSection(llamaBase)
                   val llamaCpuDynamic = dynamicSection(llamaCpu)
                   if (!whisperDynamic.contains("SONAME") || !whisperDynamic.contains("libwhisper_ggml_base.so")) {
@@ -324,13 +326,25 @@ jobs:
                   if (!whisperCpuDynamic.contains("SONAME") || !whisperCpuDynamic.contains("libwhisper_ggml_cpu.so")) {
                       throw GradleException("Whisper GGML CPU ELF SONAME is not libwhisper_ggml_cpu.so: $whisperCpuDynamic")
                   }
+                  if (!whisperAggregateDynamic.contains("SONAME") ||
+                      !whisperAggregateDynamic.contains("libwhisper_ggml.so") ||
+                      !whisperAggregateDynamic.contains("libwhisper_ggml_base.so") ||
+                      !whisperAggregateDynamic.contains("libwhisper_ggml_cpu.so")) {
+                      throw GradleException("Whisper GGML aggregate SONAME/dependencies are not isolated: $whisperAggregateDynamic")
+                  }
+                  val genericWhisperLibraries = whisperRoot.walkTopDown().filter { file ->
+                      file.isFile && file.name in setOf("libggml.so", "libggml-base.so", "libggml-cpu.so")
+                  }.toList()
+                  if (genericWhisperLibraries.isNotEmpty()) {
+                      throw GradleException("Whisper still packages generic GGML SONAMEs: ${genericWhisperLibraries.joinToString { it.absolutePath }}")
+                  }
                   if (!llamaDynamic.contains("SONAME") || !llamaDynamic.contains("libggml-base.so")) {
                       throw GradleException("Llama GGML base ELF SONAME is not libggml-base.so: $llamaDynamic")
                   }
                   if (!llamaCpuDynamic.contains("SONAME") || !llamaCpuDynamic.contains("libggml-cpu.so")) {
                       throw GradleException("Llama GGML CPU ELF SONAME is not libggml-cpu.so: $llamaCpuDynamic")
                   }
-                  logger.lifecycle("Verified ARM64 ELF SONAMEs: Whisper private base+CPU; Llama base+CPU retain upstream names.")
+                  logger.lifecycle("Verified ARM64 ELF SONAMEs: Whisper private base+CPU+aggregate; Llama base+CPU retain upstream names.")
               }
           }
           """
