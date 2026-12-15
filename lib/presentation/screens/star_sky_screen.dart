@@ -1,4 +1,6 @@
 import '../experience/luma_screen_experience.dart';
+import '../experience/luma_rive_icon.dart';
+import 'package:rive_animated_icon/rive_animated_icon.dart';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -51,12 +53,17 @@ class _StarSkyScreenState extends State<StarSkyScreen>
               top: 18,
               right: 18,
               child: SafeArea(
-                child: IconButton(
-                  tooltip: 'إغلاق',
-                  onPressed: () => Navigator.of(context).maybePop(),
-                  icon: const Icon(Icons.close_rounded, color: Colors.white70),
-                  style: IconButton.styleFrom(
-                    backgroundColor: Colors.white.withOpacity(.08),
+                child: Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withOpacity(.08),
+                    shape: BoxShape.circle,
+                  ),
+                  child: LumaRiveIconButton(
+                    riveIcon: RiveIcon.cross,
+                    tooltip: 'إغلاق',
+                    color: Colors.white70,
+                    onPressed: () => Navigator.of(context).maybePop(),
                   ),
                 ),
               ),
