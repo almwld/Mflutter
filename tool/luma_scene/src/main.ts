@@ -25,33 +25,36 @@ void main() {
   gl_Position = vec4(positions[gl_VertexID], 0.0, 1.0);
 }`;
 
-const FS_GLSL = `#version 300 es
-precision highp float;
-layout(location = 0) out vec4 outColor;
-
-float hash(vec2 point) {
-  return fract(sin(dot(point, vec2(127.1, 311.7))) * 43758.5453);
-}
-
-void main() {
-  vec2 point = gl_FragCoord.xy;
-  vec2 cell = floor(point / 12.0);
-  float starSeed = hash(cell);
-  float star = step(0.988, starSeed);
-  float twinkle = 0.55 + 0.45 * hash(cell + vec2(19.0, 7.0));
-  float height = clamp(point.y / 900.0, 0.0, 1.0);
-  vec3 color = mix(
-    vec3(0.005, 0.012, 0.035),
-    vec3(0.025, 0.065, 0.15),
-    height
-  );
-  float nebula = exp(-length(
-    (point - vec2(640.0, 380.0)) / vec2(260.0, 170.0)
-  ) * 2.0);
-  color += vec3(0.035, 0.055, 0.16) * nebula;
-  color += vec3(0.65, 0.82, 1.0) * star * twinkle;
-  outColor = vec4(color, 1.0);
-}`;
+const FRAGMENT_SHADERS: Record<SceneId, string> = {
+  'particle-space': [
+    '#version 300 es','precision highp float;layout(location=0) out vec4 outColor;',
+    'float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}',
+    'void main(){vec2 p=gl_FragCoord.xy;vec2 c=floor(p/11.0);float star=step(0.987,h(c));',
+    'float neb=exp(-length((p-vec2(640.0,380.0))/vec2(270.0,190.0))*2.0);',
+    'float dust=exp(-length((p-vec2(330.0,570.0))/vec2(190.0,100.0))*2.4);',
+    'vec3 col=mix(vec3(0.003,0.008,0.025),vec3(0.018,0.045,0.12),clamp(p.y/900.0,0.0,1.0));',
+    'col+=vec3(0.08,0.12,0.32)*neb+vec3(0.04,0.12,0.2)*dust;',
+    'col+=vec3(0.66,0.82,1.0)*star*(0.45+0.55*h(c+vec2(19.0,7.0)));outColor=vec4(col,1.0);}'
+  ].join('\\n'),
+  'knowledge-network': [
+    '#version 300 es','precision highp float;layout(location=0) out vec4 outColor;',
+    'float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}',
+    'float seg(vec2 p,vec2 a,vec2 b){vec2 pa=p-a,ba=b-a;float t=clamp(dot(pa,ba)/max(dot(ba,ba),0.0001),0.0,1.0);return length(pa-ba*t);}',
+    'void main(){vec2 p=gl_FragCoord.xy/48.0;vec2 c=floor(p),q=fract(p)-0.5;',
+    'float node=1.0-smoothstep(0.055,0.095,length(q));float grid=1.0-smoothstep(0.008,0.025,min(abs(q.x),abs(q.y)));',
+    'float links=max(1.0-smoothstep(0.012,0.035,seg(q,vec2(-0.5,-0.5),vec2(0.5,0.5))),1.0-smoothstep(0.012,0.035,seg(q,vec2(-0.5,0.5),vec2(0.5,-0.5))));',
+    'float active=step(0.78,h(c));vec3 col=vec3(0.006,0.025,0.045)+vec3(0.015,0.13,0.17)*grid*0.45;',
+    'col+=vec3(0.02,0.22,0.28)*links*active*0.7+vec3(0.12,0.75,0.82)*node*(0.35+active*0.65);outColor=vec4(col,1.0);}'
+  ].join('\\n'),
+  'liquid-surface': [
+    '#version 300 es','precision highp float;layout(location=0) out vec4 outColor;',
+    'void main(){vec2 p=gl_FragCoord.xy*0.012;float a=sin(p.x*1.1+sin(p.y*0.55)*1.8);',
+    'float b=sin(p.x*0.63-p.y*0.82+cos(p.x*0.3));float f=a*0.58+b*0.42;',
+    'float ridge=1.0-smoothstep(0.025,0.12,abs(f-0.18));float glow=exp(-abs(f)*1.8);',
+    'vec3 col=mix(vec3(0.004,0.025,0.055),vec3(0.015,0.28,0.34),0.22+glow*0.48);',
+    'col+=vec3(0.08,0.52,0.62)*ridge*0.7+vec3(0.02,0.12,0.2)*(0.5+0.5*sin(p.y*0.15));outColor=vec4(col,1.0);}'
+  ].join('\\n'),
+};
 
 const WGSL_SHADER = `
 fn hash(point: vec2<f32>) -> f32 {
@@ -111,41 +114,35 @@ function send(type: string, payload: Record<string, unknown> = {}) {
 }
 
 class MudabbirAnimationLoop extends AnimationLoopTemplate {
-  private readonly model: Model;
+  private readonly models = new Map<SceneId, Model>();
 
   constructor({ device }: AnimationProps) {
     super();
-    this.model = new Model(device, {
-      source: WGSL_SHADER,
-      vs: VS_GLSL,
-      fs: FS_GLSL,
-      topology: 'triangle-list',
-      vertexCount: 3,
-      shaderLayout: { attributes: [], bindings: [] },
-      parameters: { depthFormat: 'depth24plus' },
-    });
+    for (const scene of SCENES) {
+      this.models.set(scene, new Model(device, {
+        source: WGSL_SHADER,
+        vs: VS_GLSL,
+        fs: FRAGMENT_SHADERS[scene],
+        topology: 'triangle-list',
+        vertexCount: 3,
+        shaderLayout: { attributes: [], bindings: [] },
+        parameters: { depthFormat: 'depth24plus' },
+      }));
+    }
   }
 
   override onRender({ device }: AnimationProps): void {
-    const base = palettes[activeScene];
-    const pulse = quality === 'high' ? Math.sin(performance.now() / 850) * 0.012 : 0;
     const renderPass = device.beginRenderPass({
-      clearColor: [
-        Math.max(0, base[0] + pulse),
-        Math.max(0, base[1] + pulse),
-        Math.max(0, base[2] + pulse),
-        base[3],
-      ],
+      clearColor: [0.003, 0.008, 0.025, 1],
     });
-    this.model.draw(renderPass);
+    this.models.get(activeScene)?.draw(renderPass);
     renderPass.end();
-    // Low/power-save scenes render one GPU frame; CSS compositor drift keeps
-    // the scene alive without a continuous WebGL render loop.
     if (quality === 'low' || quality === 'powerSave') loop?.stop();
   }
 
   override onFinalize(): void {
-    this.model.destroy();
+    for (final model of this.models.values()) model.destroy();
+    this.models.clear();
   }
 }
 
