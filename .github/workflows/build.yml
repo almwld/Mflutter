@@ -8,7 +8,7 @@ concurrency:
 
 on:
   push:
-    branches: [ main ]
+    branches: [ main, recovery/unified-three-months-2026-12-16 ]
   pull_request:
     branches: [ main ]
   workflow_dispatch:
