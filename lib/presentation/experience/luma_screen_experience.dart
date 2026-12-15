@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import 'luma_template_catalog.dart';
+import 'luma_physics_overlay.dart';
 
 /// Shared motion runtime for non-Mushaf screens in Mudabbir.
 ///
@@ -294,23 +295,44 @@ class _LumaScreenExperienceState extends State<LumaScreenExperience>
   @override
   Widget build(BuildContext context) {
     // Respect the OS accessibility preference without changing the screen's
-    // layout, semantics, hit testing, or content.
-    if (!widget.enabled || _reduceMotion || MediaQuery.of(context).disableAnimations) {
-      return widget.child;
-    }
+    // layout, semantics, hit testing, or source content.
+    final motionDisabled =
+        _reduceMotion || MediaQuery.of(context).disableAnimations;
+    final template = _activeTemplateId == null
+        ? null
+        : LumaTemplateCatalog.byId[_activeTemplateId];
+    final content = !widget.enabled || motionDisabled
+        ? widget.child
+        : RepaintBoundary(
+            child: FadeTransition(
+              opacity: _opacity,
+              child: SlideTransition(
+                position: _position,
+                child: ScaleTransition(
+                  scale: _scale,
+                  alignment: Alignment.center,
+                  child: widget.child,
+                ),
+              ),
+            ),
+          );
 
-    return RepaintBoundary(
-      child: FadeTransition(
-        opacity: _opacity,
-        child: SlideTransition(
-          position: _position,
-          child: ScaleTransition(
-            scale: _scale,
-            alignment: Alignment.center,
-            child: widget.child,
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        content,
+        if (widget.enabled &&
+            template != null &&
+            template.physics != LumaPhysicsProfile.none)
+          Positioned.fill(
+            child: LumaPhysicsOverlay(
+              physics: template.physics,
+              quality: _activeQuality ?? template.quality,
+              accent: Theme.of(context).colorScheme.primary,
+              seed: template.id.hashCode,
+            ),
           ),
-        ),
-      ),
+      ],
     );
   }
 }
