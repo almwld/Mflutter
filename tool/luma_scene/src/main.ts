@@ -92,6 +92,27 @@ fn fragmentMain(@builtin(position) position: vec4<f32>) -> @location(0) vec4<f32
   return vec4<f32>(color, 1.0);
 }`;
 
+const WGSL_SHADERS: Record<SceneId, string> = {
+  'particle-space': WGSL_SHADER,
+  'knowledge-network': [
+    'fn h(p:vec2<f32>)->f32{return fract(sin(dot(p,vec2<f32>(127.1,311.7)))*43758.5453);}',
+    'fn seg(p:vec2<f32>,a:vec2<f32>,b:vec2<f32>)->f32{let pa=p-a;let ba=b-a;let t=clamp(dot(pa,ba)/max(dot(ba,ba),0.0001),0.0,1.0);return length(pa-ba*t);}',
+    '@vertex fn vertexMain(@builtin(vertex_index)i:u32)->@builtin(position)vec4<f32>{var p=array<vec2<f32>,3>(vec2<f32>(-1.0,-1.0),vec2<f32>(3.0,-1.0),vec2<f32>(-1.0,3.0));return vec4<f32>(p[i],0.0,1.0);}',
+    '@fragment fn fragmentMain(@builtin(position)z:vec4<f32>)->@location(0)vec4<f32>{let p=z.xy/48.0;let c=floor(p);let q=fract(p)-vec2<f32>(0.5,0.5);',
+    'let node=1.0-smoothstep(0.055,0.095,length(q));let grid=1.0-smoothstep(0.008,0.025,min(abs(q.x),abs(q.y)));',
+    'let a=1.0-smoothstep(0.012,0.035,seg(q,vec2<f32>(-0.5,-0.5),vec2<f32>(0.5,0.5)));let b=1.0-smoothstep(0.012,0.035,seg(q,vec2<f32>(-0.5,0.5),vec2<f32>(0.5,-0.5)));',
+    'let active=select(0.0,1.0,h(c)>0.78);var col=vec3<f32>(0.006,0.025,0.045)+vec3<f32>(0.015,0.13,0.17)*grid*0.45;',
+    'col+=vec3<f32>(0.02,0.22,0.28)*max(a,b)*active*0.7+vec3<f32>(0.12,0.75,0.82)*node*(0.35+active*0.65);return vec4<f32>(col,1.0);}'
+  ].join('\n'),
+  'liquid-surface': [
+    '@vertex fn vertexMain(@builtin(vertex_index)i:u32)->@builtin(position)vec4<f32>{var p=array<vec2<f32>,3>(vec2<f32>(-1.0,-1.0),vec2<f32>(3.0,-1.0),vec2<f32>(-1.0,3.0));return vec4<f32>(p[i],0.0,1.0);}',
+    '@fragment fn fragmentMain(@builtin(position)z:vec4<f32>)->@location(0)vec4<f32>{let p=z.xy*0.012;let a=sin(p.x*1.1+sin(p.y*0.55)*1.8);let b=sin(p.x*0.63-p.y*0.82+cos(p.x*0.3));',
+    'let f=a*0.58+b*0.42;let ridge=1.0-smoothstep(0.025,0.12,abs(f-0.18));let glow=exp(-abs(f)*1.8);',
+    'var col=mix(vec3<f32>(0.004,0.025,0.055),vec3<f32>(0.015,0.28,0.34),0.22+glow*0.48);',
+    'col+=vec3<f32>(0.08,0.52,0.62)*ridge*0.7+vec3<f32>(0.02,0.12,0.2)*(0.5+0.5*sin(p.y*0.15));return vec4<f32>(col,1.0);}'
+  ].join('\n'),
+};
+
 let activeScene: SceneId = 'particle-space';
 let quality = 'balanced';
 let loop: ReturnType<typeof makeAnimationLoop> | undefined;
@@ -120,7 +141,7 @@ class MudabbirAnimationLoop extends AnimationLoopTemplate {
     super();
     for (const scene of SCENES) {
       this.models.set(scene, new Model(device, {
-        source: WGSL_SHADER,
+        source: WGSL_SHADERS[scene],
         vs: VS_GLSL,
         fs: FRAGMENT_SHADERS[scene],
         topology: 'triangle-list',
