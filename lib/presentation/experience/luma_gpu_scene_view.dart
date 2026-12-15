@@ -1,0 +1,141 @@
+import 'dart:convert';
+
+import 'package:flutter/material.dart';
+import 'package:webview_flutter/webview_flutter.dart';
+
+import 'luma_template_catalog.dart';
+
+/// Hosts the locally bundled luma.gl renderer in an isolated WebView surface.
+///
+/// Flutter remains responsible for navigation, text, accessibility and domain
+/// state. The WebView is only the GPU scene canvas and is removed when hidden.
+class LumaGpuSceneView extends StatefulWidget {
+  const LumaGpuSceneView({
+    required this.sceneId,
+    required this.fallback,
+    this.quality = LumaQualityTier.balanced,
+    this.enabled = true,
+    this.onEvent,
+    super.key,
+  });
+
+  final String sceneId;
+  final Widget fallback;
+  final LumaQualityTier quality;
+  final bool enabled;
+  final ValueChanged<Map<String, dynamic>>? onEvent;
+
+  @override
+  State<LumaGpuSceneView> createState() => _LumaGpuSceneViewState();
+}
+
+class _LumaGpuSceneViewState extends State<LumaGpuSceneView> {
+  WebViewController? _webViewController;
+  bool _failed = false;
+  bool _loading = false;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.enabled) _createWebView();
+  }
+
+  @override
+  void didUpdateWidget(covariant LumaGpuSceneView oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.enabled != widget.enabled) {
+      if (widget.enabled) {
+        _failed = false;
+        _createWebView();
+      } else {
+        _webViewController = null;
+        _loading = false;
+      }
+      return;
+    }
+    if (widget.enabled && _webViewController != null) {
+      if (oldWidget.sceneId != widget.sceneId) {
+        _runSceneCommand('setScene', widget.sceneId);
+      }
+      if (oldWidget.quality != widget.quality) {
+        _runSceneCommand('setQuality', _qualityName(widget.quality));
+      }
+    }
+  }
+
+  String _qualityName(LumaQualityTier quality) => switch (quality) {
+        LumaQualityTier.high => 'high',
+        LumaQualityTier.balanced => 'balanced',
+        LumaQualityTier.low => 'low',
+        LumaQualityTier.powerSave => 'powerSave',
+      };
+
+  Future<void> _createWebView() async {
+    if (_loading || !mounted) return;
+    _loading = true;
+    final controller = WebViewController();
+    try {
+      await controller.setJavaScriptMode(JavaScriptMode.unrestricted);
+      await controller.addJavaScriptChannel(
+        'MudabbirLuma',
+        onMessageReceived: (message) {
+          try {
+            final decoded = jsonDecode(message.message);
+            if (decoded is Map<String, dynamic>) {
+              widget.onEvent?.call(decoded);
+              if (decoded['type'] == 'gpu_error' && mounted) {
+                setState(() => _failed = true);
+              }
+            }
+          } catch (_) {
+            widget.onEvent?.call({'type': 'bridge_parse_error'});
+          }
+        },
+      );
+      await controller.setNavigationDelegate(
+        NavigationDelegate(
+          onPageFinished: (_) {
+            _runSceneCommand('setScene', widget.sceneId);
+            _runSceneCommand('setQuality', _qualityName(widget.quality));
+          },
+          onWebResourceError: (_) {
+            if (mounted) setState(() => _failed = true);
+          },
+        ),
+      );
+      await controller.loadFlutterAsset('assets/luma_scene/index.html');
+      if (!mounted || !widget.enabled) return;
+      setState(() {
+        _webViewController = controller;
+        _failed = false;
+      });
+    } catch (error) {
+      widget.onEvent?.call({'type': 'webview_error', 'message': '$error'});
+      if (mounted) setState(() => _failed = true);
+    } finally {
+      _loading = false;
+    }
+  }
+
+  Future<void> _runSceneCommand(String method, String value) async {
+    final controller = _webViewController;
+    if (controller == null) return;
+    final encoded = jsonEncode(value);
+    try {
+      await controller.runJavaScript('window.LumaScene?.$method($encoded);');
+    } catch (error) {
+      widget.onEvent?.call({'type': 'bridge_command_error', 'message': '$error'});
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final controller = _webViewController;
+    if (!widget.enabled || _failed || controller == null) {
+      return widget.fallback;
+    }
+    return RepaintBoundary(
+      child: WebViewWidget(controller: controller),
+    );
+  }
+}
