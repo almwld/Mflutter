@@ -20,7 +20,7 @@ class LumaXpbdSimulation extends ChangeNotifier {
     _size = size;
     _particles.clear();
     _constraints.clear();
-    final count = particleCount.clamp(8, 28);
+    final count = particleCount.clamp(8, 28).toInt();
     final random = math.Random(seed);
     final center = Offset(size.width * .5, size.height * .48);
     final radius = math.min(size.width, size.height) * .19;
