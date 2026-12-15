@@ -285,14 +285,28 @@ class _TemplateCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      '${_rendererLabel(template.renderer)} · ${_interactionLabel(template.interaction)}',
+                      'المحرك المستهدف: ${_rendererLabel(template.renderer)} · ${_interactionLabel(template.interaction)}',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: Theme.of(context).textTheme.labelSmall?.copyWith(
                             color: colors.onSurfaceVariant,
                           ),
                     ),
-                    const SizedBox(height: 6),
+                    const SizedBox(height: 3),
+                    Text(
+                      template.assetImported
+                          ? 'أصل الحركة مستورد'
+                          : 'أصل الحركة غير مستورد · يعمل تأثير Flutter المتاح',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                            color: template.assetImported
+                                ? colors.primary
+                                : colors.onSurfaceVariant,
+                            fontSize: 9,
+                          ),
+                    ),
+                    const SizedBox(height: 5),
                     Row(
                       children: [
                         Icon(
