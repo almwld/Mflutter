@@ -219,9 +219,8 @@ def patch_whisper_context_libraries(root: Path) -> bool:
         raise RuntimeError(f"Whisper CMake file not found: {cmake}")
 
     cmake_source = cmake.read_text(encoding="utf-8")
-    if ("libggml.so" not in cmake_source or
-            ("libggml-cpu.so" not in cmake_source and
-             "# GIANT_AGENT_PACKAGE_PRIVATE_GGML_LIBS" not in cmake_source)):
+    if ("# GIANT_AGENT_PACKAGE_PRIVATE_GGML_LIBS" not in cmake_source and
+            ("libggml-cpu.so" not in cmake_source or "libggml.so" not in cmake_source)):
         raise RuntimeError("Unexpected Whisper CMake config: GGML packaging rule not found.")
     old_output = "set_target_properties(whisper_jni PROPERTIES OUTPUT_NAME whisper)"
     new_output = "set_target_properties(whisper_jni PROPERTIES OUTPUT_NAME whisper_jni)"
@@ -243,6 +242,9 @@ add_custom_command(
     COMMAND ${CMAKE_COMMAND} -E copy_if_different
         $<TARGET_FILE:ggml-cpu>
         $<TARGET_FILE_DIR:whisper_jni>/libwhisper_ggml_cpu.so
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different
+        $<TARGET_FILE:ggml>
+        $<TARGET_FILE_DIR:whisper_jni>/libwhisper_ggml.so
     COMMENT "Package Whisper's isolated GGML libraries for Android"
 )"""
 
@@ -266,6 +268,10 @@ if(NOT TARGET ggml-cpu)
     message(FATAL_ERROR "Whisper GGML CPU target is missing; cannot isolate its SONAME.")
 endif()
 set_target_properties(ggml-cpu PROPERTIES OUTPUT_NAME "whisper_ggml_cpu")
+if(NOT TARGET ggml)
+    message(FATAL_ERROR "Whisper GGML aggregate target is missing; cannot isolate its SONAME.")
+endif()
+set_target_properties(ggml PROPERTIES OUTPUT_NAME "whisper_ggml")
 """
         cmake_source = cmake_source.replace(ggml_anchor, isolation, 1)
         changed = True
@@ -293,24 +299,29 @@ set_target_properties(ggml-cpu PROPERTIES OUTPUT_NAME "whisper_ggml_cpu")
         print(f"Patched {cmake}: keep upstream libwhisper.so separate from libwhisper_jni.so.")
 
     source = context.read_text(encoding="utf-8")
+    private_ggml_load = 'System.loadLibrary("whisper_ggml")'
     if 'System.loadLibrary("ggml-cpu")' in source:
-        source = source.replace('System.loadLibrary("ggml-cpu")', 'System.loadLibrary("ggml")', 1)
+        source = source.replace('System.loadLibrary("ggml-cpu")', private_ggml_load, 1)
         changed = True
-    elif 'System.loadLibrary("ggml")' not in source:
+    elif 'System.loadLibrary("ggml")' in source:
+        source = source.replace('System.loadLibrary("ggml")', private_ggml_load, 1)
+        changed = True
+    elif private_ggml_load not in source:
         raise RuntimeError("Unexpected WhisperContext Kotlin source: GGML load declaration not found.")
-    private_ggml_load = 'System.loadLibrary("whisper_ggml_base")'
-    if private_ggml_load not in source:
+
+    private_base_load = 'System.loadLibrary("whisper_ggml_base")'
+    if private_base_load not in source:
         source = source.replace(
-            'System.loadLibrary("ggml")',
-            private_ggml_load + chr(10) + '        System.loadLibrary("ggml")',
+            private_ggml_load,
+            private_base_load + chr(10) + '        ' + private_ggml_load,
             1,
         )
         changed = True
     private_cpu_load = 'System.loadLibrary("whisper_ggml_cpu")'
     if private_cpu_load not in source:
         source = source.replace(
-            private_ggml_load,
-            private_ggml_load + chr(10) + '        ' + private_cpu_load,
+            private_base_load,
+            private_base_load + chr(10) + '        ' + private_cpu_load,
             1,
         )
         changed = True
@@ -340,6 +351,8 @@ def verify_whisper_ggml_isolation(root: Path) -> None:
         'set_target_properties(ggml-base PROPERTIES OUTPUT_NAME "whisper_ggml_base")',
         "if(NOT TARGET ggml-cpu)",
         'set_target_properties(ggml-cpu PROPERTIES OUTPUT_NAME "whisper_ggml_cpu")',
+        "if(NOT TARGET ggml)",
+        'set_target_properties(ggml PROPERTIES OUTPUT_NAME "whisper_ggml")',
         "# GIANT_AGENT_PACKAGE_PRIVATE_GGML_LIBS",
         "$<TARGET_FILE:ggml-base>",
         "$<TARGET_FILE:ggml-cpu>",
@@ -353,7 +366,7 @@ def verify_whisper_ggml_isolation(root: Path) -> None:
     required_loads = (
         'System.loadLibrary("whisper_ggml_base")',
         'System.loadLibrary("whisper_ggml_cpu")',
-        'System.loadLibrary("ggml")',
+        'System.loadLibrary("whisper_ggml")',
         'System.loadLibrary("whisper")',
         'System.loadLibrary("whisper_jni")',
     )
@@ -362,8 +375,10 @@ def verify_whisper_ggml_isolation(root: Path) -> None:
         raise RuntimeError(
             "Whisper native load order must be private GGML base, ggml, whisper engine, then JNI bridge."
         )
-    if 'System.loadLibrary("ggml-base")' in kotlin_source:
-        raise RuntimeError("Whisper must not load Llama's libggml-base.so by its generic name.")
+    if ('System.loadLibrary("ggml-base")' in kotlin_source or
+            'System.loadLibrary("ggml-cpu")' in kotlin_source or
+            'System.loadLibrary("ggml")' in kotlin_source):
+        raise RuntimeError("Whisper must not load Llama's GGML libraries by generic SONAMEs.")
     print("Verified Whisper SONAME isolation and deterministic native load order.")
 
 
