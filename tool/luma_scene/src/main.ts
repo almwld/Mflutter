@@ -204,6 +204,7 @@ async function start() {
     }
   }
 
+  document.getElementById('app')?.classList.add('scene-particles');
   loop?.start();
   send('gpu_ready');
 }
@@ -212,6 +213,15 @@ window.LumaScene = {
   setScene(scene: string) {
     if (scene === 'particle-space' || scene === 'knowledge-network' || scene === 'liquid-surface') {
       activeScene = scene;
+      const container = document.getElementById('app');
+      container?.classList.remove('scene-particles', 'scene-knowledge', 'scene-liquid');
+      container?.classList.add(
+        scene === 'particle-space'
+          ? 'scene-particles'
+          : scene === 'knowledge-network'
+              ? 'scene-knowledge'
+              : 'scene-liquid',
+      );
       const label = document.getElementById('scene-label');
       if (label) label.textContent = activeScene;
       send('scene_changed');
