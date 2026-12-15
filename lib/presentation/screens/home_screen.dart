@@ -42,6 +42,7 @@ import 'challenges_screen.dart';
 import 'leaderboard_screen.dart';
 import 'planets_screen.dart';
 import 'letters_screen.dart';
+import 'sky_atlas_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -523,6 +524,7 @@ class _MoreScreenState extends State<MoreScreen> {
       ('المجتمع', Icons.groups_rounded, const CommunityScreen()),
       ('التحديات', Icons.flag_outlined, const ChallengesScreen()),
       ('لوحة المتصدرين', Icons.leaderboard_rounded, const LeaderboardScreen()),
+      ('مرصد السماء', Icons.nights_stay_rounded, const SkyAtlasScreen()),
       ('علم الكواكب', Icons.public_rounded, const PlanetsScreen()),
       ('علم الحروف', Icons.abc_rounded, const LettersScreen()),
     ];
