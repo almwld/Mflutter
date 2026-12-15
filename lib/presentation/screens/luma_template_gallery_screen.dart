@@ -78,7 +78,11 @@ class LumaTemplateGalleryScreen extends StatelessWidget {
         builder: (context, controller, _) => ListView(
           padding: const EdgeInsets.fromLTRB(14, 8, 14, 28),
           children: [
-            _GalleryIntro(selectedCount: _selectedCount(controller)),
+            _GalleryIntro(
+              selectedCount: _selectedCount(controller),
+              quality: controller.quality,
+              onQualityChanged: controller.setQuality,
+            ),
             const SizedBox(height: 18),
             for (final section in sections) ...[
               Padding(
@@ -146,9 +150,15 @@ class LumaTemplateGalleryScreen extends StatelessWidget {
 }
 
 class _GalleryIntro extends StatelessWidget {
-  const _GalleryIntro({required this.selectedCount});
+  const _GalleryIntro({
+    required this.selectedCount,
+    required this.quality,
+    required this.onQualityChanged,
+  });
 
   final int selectedCount;
+  final LumaQualityTier quality;
+  final ValueChanged<LumaQualityTier> onQualityChanged;
 
   @override
   Widget build(BuildContext context) {
@@ -180,6 +190,37 @@ class _GalleryIntro extends StatelessWidget {
               color: colors.primary,
               fontWeight: FontWeight.w600,
             ),
+          ),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              const Expanded(child: Text('جودة الحركة')),
+              DropdownButton<LumaQualityTier>(
+                value: quality,
+                underline: const SizedBox.shrink(),
+                items: const [
+                  DropdownMenuItem(
+                    value: LumaQualityTier.high,
+                    child: Text('مرتفعة'),
+                  ),
+                  DropdownMenuItem(
+                    value: LumaQualityTier.balanced,
+                    child: Text('متوازنة'),
+                  ),
+                  DropdownMenuItem(
+                    value: LumaQualityTier.low,
+                    child: Text('منخفضة'),
+                  ),
+                  DropdownMenuItem(
+                    value: LumaQualityTier.powerSave,
+                    child: Text('توفير الطاقة'),
+                  ),
+                ],
+                onChanged: (value) {
+                  if (value != null) onQualityChanged(value);
+                },
+              ),
+            ],
           ),
         ],
       ),
