@@ -93,7 +93,7 @@ class _MushafVariantScreenState extends State<MushafVariantScreen> {
       case MushafVariantMode.dotlessPlain:
         return 'بدون نقاط أو تشكيل';
       case MushafVariantMode.kufi:
-        return 'كوفي';
+        return 'الكوفي القديم العتيق';
       case MushafVariantMode.hieroglyphic:
         return 'هيروغليفي';
     }
@@ -447,6 +447,8 @@ class _FixedMushafLine extends StatelessWidget {
       builder: (context, constraints) {
         final style = TextStyle(
           fontFamily: fontFamily,
+          fontFamilyFallback:
+              fontFamily == 'MudabbirOld' ? const ['Amiri'] : null,
           fontSize: 21,
           fontWeight: FontWeight.w700,
           color: gold,
