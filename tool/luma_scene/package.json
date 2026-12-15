@@ -1,0 +1,16 @@
+{
+  "name": "mudabbir-luma-scenes",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "vite build"
+  },
+  "dependencies": {
+    "@luma.gl/core": "10.0.6",
+    "@luma.gl/engine": "10.0.6"
+  },
+  "devDependencies": {
+    "typescript": "5.9.3",
+    "vite": "7.2.2"
+  }
+}

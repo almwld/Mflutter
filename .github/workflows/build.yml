@@ -33,6 +33,16 @@ jobs:
           channel: stable
           cache: true
 
+      - name: Setup Node for LUMA GPU scenes
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Build local luma.gl scene bundle
+        run: |
+          npm install --prefix tool/luma_scene --no-audit --no-fund
+          npm run build --prefix tool/luma_scene
+
       - name: Generate Android host project
         run: |
           flutter create --platforms=android --project-name mudabbir_al_asrar --org com.mudabbir .
@@ -193,11 +203,13 @@ jobs:
         run: flutter test --concurrency=2 --reporter expanded
 
 
+
       - name: Generate launcher icons
         run: dart run flutter_launcher_icons
 
       - name: Build APK
-        run: flutter build apk --release --split-per-abi
+        id: build
+        run: flutter build apk --release --split-per-abi --target-platform android-arm64
 
       - name: Upload arm64-v8a
         uses: actions/upload-artifact@v4
@@ -206,13 +218,85 @@ jobs:
           path: build/app/outputs/flutter-apk/app-arm64-v8a-release.apk
 
       - name: Upload armeabi-v7a
+        if: ${{ hashFiles('build/app/outputs/flutter-apk/app-armeabi-v7a-release.apk') != '' }}
         uses: actions/upload-artifact@v4
         with:
           name: mudabbir-armeabi-v7a
           path: build/app/outputs/flutter-apk/app-armeabi-v7a-release.apk
 
       - name: Upload x86_64
+        if: ${{ hashFiles('build/app/outputs/flutter-apk/app-x86_64-release.apk') != '' }}
         uses: actions/upload-artifact@v4
         with:
           name: mudabbir-x86_64
           path: build/app/outputs/flutter-apk/app-x86_64-release.apk
+
+      - name: Check Appetize configuration
+        id: appetize-config
+        env:
+          APPETIZE_TOKEN: ${{ secrets.APPETIZE_API_TOKEN }}
+        run: |
+          if [ -n "$APPETIZE_TOKEN" ]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Appetize upload skipped. Configure APPETIZE_API_TOKEN in repository Actions secrets."
+          fi
+
+      - name: Upload Mudabbir to Appetize
+        id: appetize
+        if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/recovery/unified-three-months-2026-12-16' && steps.appetize-config.outputs.enabled == 'true' }}
+        uses: appetizeio/github-action-appetize@v1.1.0
+        with:
+          apiToken: ${{ secrets.APPETIZE_API_TOKEN }}
+          publicKey: ${{ secrets.APPETIZE_PUBLIC_KEY }}
+          appFile: build/app/outputs/flutter-apk/app-arm64-v8a-release.apk
+          platform: android
+          note: "Mudabbir ARM64 release - run #${{ github.run_number }} - ${{ github.sha }}"
+          buttonText: "Open Mudabbir"
+          postSessionButtonText: "Restart Mudabbir"
+
+      - name: Generate Build Summary
+        if: ${{ always() }}
+        env:
+          BUILD_OUTCOME: ${{ steps.build.outcome }}
+          APPETIZE_OUTCOME: ${{ steps.appetize.outcome }}
+          APPETIZE_BUILD_ID: ${{ steps.appetize.outputs.publicKey }}
+          APPETIZE_CONFIGURED: ${{ steps.appetize-config.outputs.enabled }}
+        run: |
+          {
+            echo "## Mudabbir — Build summary"
+            echo
+            echo "| Item | Result |"
+            echo "|---|---|"
+            echo "| Build APK | ${BUILD_OUTCOME:-not-run} |"
+            echo "| Appetize cloud upload | ${APPETIZE_OUTCOME:-not-run} |"
+            echo
+            if [ "$BUILD_OUTCOME" != "success" ]; then
+              echo "## Appetize cloud test"
+              echo
+              echo "Skipped: the APK build did not succeed."
+            elif [ "$APPETIZE_OUTCOME" = "success" ] && [ -n "$APPETIZE_BUILD_ID" ]; then
+              echo "Appetize upload completed successfully for the arm64-v8a release APK."
+              echo
+              echo "## Open Mudabbir in Appetize"
+              echo
+              echo "[Launch Mudabbir in Appetize](https://appetize.io/app/$APPETIZE_BUILD_ID)"
+            elif [ "$APPETIZE_CONFIGURED" != "true" ]; then
+              echo "## Appetize cloud test"
+              echo
+              echo "Not uploaded: configure APPETIZE_API_TOKEN in repository Actions secrets."
+            elif [ "$APPETIZE_OUTCOME" = "skipped" ]; then
+              echo "## Appetize cloud test"
+              echo
+              echo "Skipped: Appetize uploads run only on push builds to the unified recovery branch."
+            else
+              echo "## Appetize cloud test"
+              echo
+              echo "Upload failed. Check the Appetize step logs."
+            fi
+            echo
+            echo "Commit: $GITHUB_SHA"
+            echo "Workflow run: [#$GITHUB_RUN_NUMBER]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID)"
+            echo "Job summary generated at run-time."
+          } >> "$GITHUB_STEP_SUMMARY"

@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'core/themes/app_theme.dart';
 import 'presentation/providers/theme_provider.dart';
+import 'presentation/experience/luma_template_catalog.dart';
 import 'presentation/screens/splash_screen.dart';
 import 'services/theme_service.dart';
 import 'services/nucleus_service.dart';
@@ -115,7 +116,9 @@ class MudabbirApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return ChangeNotifierProvider<NucleusService>.value(
       value: NucleusService(),
-      child: ChangeNotifierProvider(
+      child: ChangeNotifierProvider<LumaController>(
+        create: (_) => LumaController(),
+        child: ChangeNotifierProvider(
       create: (_) => ThemeProvider(),
       child: Consumer<ThemeProvider>(
         builder: (context, state, _) => MaterialApp(
@@ -138,6 +141,7 @@ class MudabbirApp extends StatelessWidget {
           home: const SplashScreen(),
         ),
       ),
+        ),
       ),
     );
   }

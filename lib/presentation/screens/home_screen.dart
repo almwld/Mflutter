@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../experience/luma_screen_experience.dart';
 import 'quran/mushaf_screen.dart';
 import 'quran_index_screen.dart';
 import 'chat/chat_screen.dart';
@@ -42,6 +43,8 @@ import 'challenges_screen.dart';
 import 'leaderboard_screen.dart';
 import 'planets_screen.dart';
 import 'letters_screen.dart';
+import 'star_sky_screen.dart';
+import 'video_studio_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -64,10 +67,27 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget build(BuildContext context) {
     final screens = [
       const _MushafHome(),
-      const AdvancedSearchScreen(),
-      const DailyVerseScreen(),
-      const ChatScreen(),
-      const MoreScreen(),
+      LumaScreenExperience(
+        screenId: 'advanced_search_screen',
+        enabled: _currentIndex == 1,
+        child: const AdvancedSearchScreen(),
+      ),
+      LumaScreenExperience(
+        screenId: 'daily_verse_screen',
+        enabled: _currentIndex == 2,
+        child: const DailyVerseScreen(),
+      ),
+      LumaScreenExperience(
+        screenId: 'chat_screen',
+        preset: LumaMotionPreset.conversation,
+        enabled: _currentIndex == 3,
+        child: const ChatScreen(),
+      ),
+      LumaScreenExperience(
+        templateId: 'more_tools_grid',
+        enabled: _currentIndex == 4,
+        child: const MoreScreen(),
+      ),
     ];
 
     return Scaffold(
@@ -524,6 +544,8 @@ class _MoreScreenState extends State<MoreScreen> {
       ('التحديات', Icons.flag_outlined, const ChallengesScreen()),
       ('لوحة المتصدرين', Icons.leaderboard_rounded, const LeaderboardScreen()),
       ('علم الكواكب', Icons.public_rounded, const PlanetsScreen()),
+      ('Star Sky - سماء النجوم', Icons.nights_stay_rounded, const StarSkyScreen()),
+      ('استوديو الفيديو الذكي', Icons.movie_creation_outlined, const VideoStudioScreen()),
       ('علم الحروف', Icons.abc_rounded, const LettersScreen()),
     ];
     final normalizedQuery = _normalizeSearchText(_query.trim());
@@ -617,7 +639,7 @@ class _MoreScreenState extends State<MoreScreen> {
                 leading: Icon(item.$2, color: Theme.of(context).colorScheme.primary),
                 title: Text(item.$1),
                 trailing: Icon(Icons.chevron_left_rounded, color: Theme.of(context).colorScheme.onSurface.withOpacity(.55)), 
-                onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => item.$3)),
+                onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => _isQuranReader(item.$3) ? item.$3 : LumaScreenExperience(screenId: _lumaScreenIdFor(item.$3), child: item.$3))),
               ),
             ),
           )),
@@ -626,3 +648,27 @@ class _MoreScreenState extends State<MoreScreen> {
     );
   }
 }
+
+
+String _lumaScreenIdFor(Widget page) {
+  if (page is ChangeNotifierProvider<AbjadProvider>) return 'abjad_screen';
+  if (page is ChangeNotifierProvider<TrainingProvider>) return 'training_screen';
+  if (page is ARLensScreen) return 'ar_lens_screen';
+  if (page is AIAdvancedScreen) return 'ai_advanced_screen';
+
+  final typeName = page.runtimeType.toString().replaceFirst(RegExp(r'<.*>), '');
+  final snakeCase = typeName
+      .replaceAllMapped(
+        RegExp(r'([a-z0-9])([A-Z])'),
+        (match) => '${match.group(1)}_${match.group(2)}',
+      )
+      .toLowerCase();
+  return snakeCase.endsWith('_screen') ? snakeCase : '${snakeCase}_screen';
+}
+
+bool _isQuranReader(Widget page) =>
+    page is MushafScreen ||
+    page is QuranScreen ||
+    page is QuranPageScreen ||
+    page is QuranIndexScreen ||
+    page is SurahIndexScreen;
