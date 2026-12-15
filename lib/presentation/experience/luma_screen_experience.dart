@@ -207,7 +207,7 @@ class _LumaScreenExperienceState extends State<LumaScreenExperience>
     }
 
     if (widget.enabled &&
-        (!oldWidget.enabled || routeIdentityChanged || templateChanged)) {
+        (!oldWidget.enabled || routeIdentityChanged || templateChanged || qualityChanged)) {
       if (_reduceMotion) {
         _controller.value = 1;
       } else {
