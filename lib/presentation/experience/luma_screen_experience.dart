@@ -141,7 +141,7 @@ class _LumaScreenExperienceState extends State<LumaScreenExperience>
   @override
   void initState() {
     super.initState();
-    final profile = _motionProfileFor(widget);
+    final profile = _motionProfileFor(widget, _resolvedTemplateId);
     _controller = AnimationController(vsync: this, duration: profile.duration);
     _configureAnimations(profile);
     if (widget.enabled) _controller.forward();
@@ -192,30 +192,50 @@ class _LumaScreenExperienceState extends State<LumaScreenExperience>
 
   String? get _resolvedTemplateId =>
       widget.templateId ??
+      _lumaController?.templateForScreen(widget.screenId) ??
       LumaTemplateCatalog.defaultTemplateIdForScreen(widget.screenId);
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Subscribe to template-selection changes so an existing route can adopt
+    // its newly selected preset when the gallery is dismissed.
+    Provider.maybeOf<LumaController>(context);
+    final previousTemplateId = _activeTemplateId;
+    _syncTemplateController();
+    if (_activeTemplateId != previousTemplateId) {
+      final profile = _motionProfileFor(widget, _resolvedTemplateId);
+      _controller.duration = profile.duration;
+      _configureAnimations(profile);
+      if (widget.enabled && !MediaQuery.of(context).disableAnimations) {
+        _controller.forward(from: 0);
+      }
+    }
+  }
 
   void _syncTemplateController() {
     final nextController =
         Provider.maybeOf<LumaController>(context, listen: false);
-    final nextTemplateId = _resolvedTemplateId;
+    final nextTemplateId = widget.templateId ??
+        nextController?.templateForScreen(widget.screenId) ??
+        LumaTemplateCatalog.defaultTemplateIdForScreen(widget.screenId);
     final previousController = _lumaController;
     final previousTemplateId = _activeTemplateId;
-    var keepHiddenRegistration = false;
+
+    if (previousController == nextController &&
+        previousTemplateId == nextTemplateId) {
+      if (nextController != null && nextTemplateId != null) {
+        nextController.setVisible(widget.enabled, owner: _controllerOwner);
+      }
+      return;
+    }
 
     if (previousController != null && previousTemplateId != null) {
-      if (previousController == nextController &&
-          !widget.enabled &&
-          previousTemplateId == nextTemplateId) {
-        previousController.setVisible(false, owner: _controllerOwner);
-        keepHiddenRegistration = true;
-      } else {
-        previousController.deactivate(owner: _controllerOwner);
-      }
+      previousController.deactivate(owner: _controllerOwner);
     }
 
     _lumaController = nextController;
-    _activeTemplateId =
-        keepHiddenRegistration ? previousTemplateId : null;
+    _activeTemplateId = null;
 
     if (widget.enabled &&
         nextController != null &&
