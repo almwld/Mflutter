@@ -137,8 +137,10 @@ class LumaTemplateGalleryScreen extends StatelessWidget {
     }).length;
   }
 
-  String _screenId(LumaTemplateDefinition template) =>
-      template.screenPath.split('/').last.replaceFirst('.dart', '');
+  String _screenId(LumaTemplateDefinition template) => template.screenPath
+      .replaceFirst('lib/presentation/screens/', '')
+      .replaceFirst('.dart', '')
+      .replaceAll('/', '_');
 }
 
 class _GalleryIntro extends StatelessWidget {
