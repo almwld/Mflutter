@@ -235,6 +235,7 @@ class LumaController extends ChangeNotifier {
   int _activationOrder = 0;
   final Map<String, String> _selectedTemplatesByScreen = <String, String>{};
   final Set<String> _userTouchedScreens = <String>{};
+  bool _userTouchedQuality = false;
 
   Future<void> _restoreTemplateSelections() async {
     try {
@@ -242,7 +243,7 @@ class LumaController extends ChangeNotifier {
       final saved = preferences.getStringList(_selectionPreferenceKey) ?? const [];
       final savedQuality = preferences.getString(_qualityPreferenceKey);
       for (final tier in LumaQualityTier.values) {
-        if (tier.name == savedQuality) {
+        if (!_userTouchedQuality && tier.name == savedQuality) {
           _quality = tier;
           break;
         }
@@ -370,6 +371,7 @@ class LumaController extends ChangeNotifier {
 
   void setQuality(LumaQualityTier quality) {
     if (_quality == quality) return;
+    _userTouchedQuality = true;
     _quality = quality;
     notifyListeners();
     _persistQuality();
