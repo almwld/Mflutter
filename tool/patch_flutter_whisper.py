@@ -303,10 +303,10 @@ set_target_properties(ggml PROPERTIES OUTPUT_NAME "whisper_ggml")
     if 'System.loadLibrary("ggml-cpu")' in source:
         source = source.replace('System.loadLibrary("ggml-cpu")', private_ggml_load, 1)
         changed = True
-    elif 'System.loadLibrary("ggml")' in source:
+    if 'System.loadLibrary("ggml")' in source:
         source = source.replace('System.loadLibrary("ggml")', private_ggml_load, 1)
         changed = True
-    elif private_ggml_load not in source:
+    if private_ggml_load not in source:
         raise RuntimeError("Unexpected WhisperContext Kotlin source: GGML load declaration not found.")
 
     private_base_load = 'System.loadLibrary("whisper_ggml_base")'
