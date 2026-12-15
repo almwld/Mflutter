@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../experience/luma_screen_experience.dart';
 import '../experience/luma_content_motion.dart';
+import '../experience/luma_lottie_view.dart';
 import 'quran/mushaf_screen.dart';
 import 'quran_index_screen.dart';
 import 'chat/chat_screen.dart';
@@ -137,6 +138,15 @@ class _HomeScreenState extends State<HomeScreen> {
                       Icon(item.$1, size: 22, color: selected ? Theme.of(context).colorScheme.primary : Theme.of(context).colorScheme.onSurface.withOpacity(.62)),
                       const SizedBox(height: 3),
                       Text(item.$2, style: TextStyle(fontFamily: 'Amiri', fontSize: 11, fontWeight: selected ? FontWeight.bold : FontWeight.normal, color: selected ? Theme.of(context).colorScheme.primary : Theme.of(context).colorScheme.onSurface.withOpacity(.62))),
+                      if (selected && i != 0)
+                        const LumaLottieView(
+                          assetPath: 'assets/luma/lottie/page_indicator.json',
+                          width: 34,
+                          height: 12,
+                          repeat: false,
+                        )
+                      else
+                        const SizedBox(height: 14),
                     ],
                   ),
                 ),
