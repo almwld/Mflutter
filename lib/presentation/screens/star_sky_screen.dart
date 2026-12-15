@@ -1,5 +1,6 @@
 import '../experience/luma_screen_experience.dart';
 import '../experience/luma_rive_icon.dart';
+import '../experience/luma_gpu_scene_view.dart';
 import 'package:rive_animated_icon/rive_animated_icon.dart';
 import 'dart:math' as math;
 
@@ -19,6 +20,7 @@ class _StarSkyScreenState extends State<StarSkyScreen>
   late final AnimationController _controller;
   bool _appResumed = true;
   bool _reduceMotion = false;
+  bool _gpuMode = false;
 
   @override
   void initState() {
@@ -46,9 +48,9 @@ class _StarSkyScreenState extends State<StarSkyScreen>
   }
 
   void _syncAnimation() {
-    if (!_controller.isAnimating && _appResumed && !_reduceMotion) {
+    if (!_controller.isAnimating && _appResumed && !_reduceMotion && !_gpuMode) {
       _controller.repeat();
-    } else if ((!_appResumed || _reduceMotion) && _controller.isAnimating) {
+    } else if ((!_appResumed || _reduceMotion || _gpuMode) && _controller.isAnimating) {
       _controller.stop();
       if (_reduceMotion) _controller.value = 0;
     }
@@ -70,10 +72,42 @@ class _StarSkyScreenState extends State<StarSkyScreen>
         child: Stack(
           fit: StackFit.expand,
           children: [
-            AnimatedBuilder(
-              animation: _controller,
-              builder: (context, _) => CustomPaint(
-                painter: _StarFieldPainter(_controller.value),
+            LumaGpuSceneView(
+              sceneId: 'particle-space',
+              quality: LumaQualityTier.low,
+              enabled: _gpuMode,
+              onEvent: (event) {
+                if (event['type'] == 'gpu_error' && mounted) {
+                  setState(() => _gpuMode = false);
+                  _syncAnimation();
+                }
+              },
+              fallback: AnimatedBuilder(
+                animation: _controller,
+                builder: (context, _) => CustomPaint(
+                  painter: _StarFieldPainter(_controller.value),
+                ),
+              ),
+            ),
+            Positioned(
+              top: 18,
+              left: 18,
+              child: SafeArea(
+                child: Material(
+                  color: Colors.white.withOpacity(.08),
+                  shape: const CircleBorder(),
+                  child: IconButton(
+                    tooltip: _gpuMode ? 'العودة إلى عرض Flutter' : 'تفعيل مشهد GPU',
+                    onPressed: () {
+                      setState(() => _gpuMode = !_gpuMode);
+                      _syncAnimation();
+                    },
+                    icon: Icon(
+                      _gpuMode ? Icons.memory_rounded : Icons.auto_awesome_motion_rounded,
+                      color: Colors.white70,
+                    ),
+                  ),
+                ),
               ),
             ),
             Positioned(
