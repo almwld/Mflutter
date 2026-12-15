@@ -118,29 +118,28 @@ class MudabbirApp extends StatelessWidget {
       create: (_) => LumaController(),
       child: ChangeNotifierProvider<NucleusService>.value(
         value: NucleusService(),
-        child: ChangeNotifierProvider(
+        child: ChangeNotifierProvider<ThemeProvider>(
           create: (_) => ThemeProvider(),
           child: Consumer<ThemeProvider>(
-        builder: (context, state, _) => MaterialApp(
-          title: 'مُدَبِّر',
-          debugShowCheckedModeBanner: false,
-          locale: const Locale('ar', 'SA'),
-          supportedLocales: const [Locale('ar', 'SA')],
-          localizationsDelegates: const [
-            GlobalMaterialLocalizations.delegate,
-            GlobalWidgetsLocalizations.delegate,
-            GlobalCupertinoLocalizations.delegate,
-          ],
-          builder: (context, child) => Directionality(
-            textDirection: TextDirection.rtl,
-            child: child!,
-          ),
-          themeMode: state.themeMode,
-          theme: _applyPreferences(AppTheme.lightTheme, state, dark: false),
-          darkTheme: _applyPreferences(AppTheme.darkTheme, state, dark: true),
-          home: const SplashScreen(),
-        ),
-      ),
+            builder: (context, state, _) => MaterialApp(
+              title: 'مُدَبِّر',
+              debugShowCheckedModeBanner: false,
+              locale: const Locale('ar', 'SA'),
+              supportedLocales: const [Locale('ar', 'SA')],
+              localizationsDelegates: const [
+                GlobalMaterialLocalizations.delegate,
+                GlobalWidgetsLocalizations.delegate,
+                GlobalCupertinoLocalizations.delegate,
+              ],
+              builder: (context, child) => Directionality(
+                textDirection: TextDirection.rtl,
+                child: child!,
+              ),
+              themeMode: state.themeMode,
+              theme: _applyPreferences(AppTheme.lightTheme, state, dark: false),
+              darkTheme: _applyPreferences(AppTheme.darkTheme, state, dark: true),
+              home: const SplashScreen(),
+            ),
           ),
         ),
       ),
