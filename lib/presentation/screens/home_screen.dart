@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../experience/luma_screen_experience.dart';
+import '../experience/luma_content_motion.dart';
 import 'quran/mushaf_screen.dart';
 import 'quran_index_screen.dart';
 import 'chat/chat_screen.dart';
@@ -629,20 +630,41 @@ class _MoreScreenState extends State<MoreScreen> {
                 ],
               ),
             ),
-          ...filteredItems.map((item) => Padding(
-            padding: const EdgeInsets.only(bottom: 8),
-            child: Material(
-              color: Theme.of(context).colorScheme.surface,
-              borderRadius: BorderRadius.circular(16),
-              child: ListTile(
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                leading: Icon(item.$2, color: Theme.of(context).colorScheme.primary),
-                title: Text(item.$1),
-                trailing: Icon(Icons.chevron_left_rounded, color: Theme.of(context).colorScheme.onSurface.withOpacity(.55)), 
-                onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => _isQuranReader(item.$3) || _hasOwnLumaExperience(item.$3) ? item.$3 : LumaScreenExperience(screenId: _lumaScreenIdFor(item.$3), child: item.$3))),
+          ...filteredItems.indexed.map((entry) {
+            final index = entry.$1;
+            final item = entry.$2;
+            final isProtectedRoute = _isQuranReader(item.$3);
+            final tile = Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Material(
+                color: Theme.of(context).colorScheme.surface,
+                borderRadius: BorderRadius.circular(16),
+                child: ListTile(
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                  leading: Icon(item.$2, color: Theme.of(context).colorScheme.primary),
+                  title: Text(item.$1),
+                  trailing: Icon(Icons.chevron_left_rounded, color: Theme.of(context).colorScheme.onSurface.withOpacity(.55)),
+                  onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => isProtectedRoute || _hasOwnLumaExperience(item.$3)
+                          ? item.$3
+                          : LumaScreenExperience(
+                              screenId: _lumaScreenIdFor(item.$3),
+                              child: item.$3,
+                            ),
+                    ),
+                  ),
+                ),
               ),
-            ),
-          )),
+            );
+
+            if (isProtectedRoute) return tile;
+            return LumaReveal(
+              delay: Duration(milliseconds: (index.clamp(0, 8)) * 28),
+              child: LumaPressMotion(child: tile),
+            );
+          }),
         ],
       ),
     );
@@ -656,7 +678,7 @@ String _lumaScreenIdFor(Widget page) {
   if (page is ARLensScreen) return 'ar_lens_screen';
   if (page is AIAdvancedScreen) return 'ai_advanced_screen';
 
-  final typeName = page.runtimeType.toString().replaceFirst(RegExp(r'<.*>), '');
+  final typeName = page.runtimeType.toString().replaceFirst(RegExp(r'<.*>'), '');
   final snakeCase = typeName
       .replaceAllMapped(
         RegExp(r'([a-z0-9])([A-Z])'),
@@ -674,4 +696,6 @@ bool _isQuranReader(Widget page) =>
     page is QuranScreen ||
     page is QuranPageScreen ||
     page is QuranIndexScreen ||
+    page is QuranWordExplorerScreen ||
+    page is RecitationScreen ||
     page is SurahIndexScreen;
