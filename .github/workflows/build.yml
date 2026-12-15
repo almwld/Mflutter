@@ -278,8 +278,8 @@ jobs:
       - name: Run complete Flutter regression suite
         run: flutter test --concurrency=2 --reporter expanded
 
-      - name: Test Luma screen and content motion
-        run: flutter test test/luma_screen_experience_test.dart test/luma_content_motion_test.dart
+      - name: Test Luma screen, template catalog and imported assets
+        run: flutter test test/luma_screen_experience_test.dart test/luma_content_motion_test.dart test/luma_template_catalog_test.dart test/luma_asset_manifest_test.dart
 
       - name: Test Islamic Companion local persistence
         run: flutter test test/services/islamic_companion_service_test.dart
