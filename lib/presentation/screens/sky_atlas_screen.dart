@@ -3,6 +3,7 @@ import 'dart:math' as math;
 
 import 'package:camera/camera.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -64,11 +65,13 @@ class SkyAtlasScreen extends StatefulWidget {
 }
 
 class _SkyAtlasScreenState extends State<SkyAtlasScreen>
-    with WidgetsBindingObserver {
+    with WidgetsBindingObserver, SingleTickerProviderStateMixin {
   static const _gold = Color(0xFFF2DC98);
   static const _filters = ['الكل', 'نجم', 'كوكب', 'القمر', 'الشمس'];
 
   final SkySensorService _sensors = SkySensorService();
+  late final AnimationController _skyAnimation;
+  bool _controlsExpanded = false;
   StreamSubscription<SkyOrientation>? _orientationSubscription;
   SkyOrientation _orientation = SkyOrientation.unavailable;
   CameraController? _cameraController;
@@ -89,6 +92,11 @@ class _SkyAtlasScreenState extends State<SkyAtlasScreen>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
+    _skyAnimation = AnimationController(
+      vsync: this,
+      duration: const Duration(seconds: 7),
+    )..repeat();
     _sensors.start();
     unawaited(_loadCameraCalibration());
     _orientationSubscription = _sensors.stream.listen((value) {
@@ -99,6 +107,8 @@ class _SkyAtlasScreenState extends State<SkyAtlasScreen>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _skyAnimation.dispose();
+    SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
     _orientationSubscription?.cancel();
     _sensors.dispose();
     _cameraController?.dispose();
@@ -436,42 +446,29 @@ class _SkyAtlasScreenState extends State<SkyAtlasScreen>
     final cameraReady = camera != null && camera.value.isInitialized;
     return Scaffold(
       backgroundColor: const Color(0xFF050B1A),
-      appBar: AppBar(
-        backgroundColor: const Color(0xFF081329),
-        foregroundColor: _gold,
-        title: const Text('مرصد السماء', style: TextStyle(
-          fontFamily: 'Amiri', fontWeight: FontWeight.bold,
-        )),
-        actions: [
-          IconButton(
-            tooltip: 'دقة الحساب والمعايرة',
-            onPressed: _showAccuracyInfo,
-            icon: const Icon(Icons.info_outline_rounded),
-          ),
-        ],
-      ),
-      body: SafeArea(
-        child: Column(
-          children: [
-            _buildStatusBar(),
-            Expanded(
-              child: LayoutBuilder(
-                builder: (context, constraints) {
-                  final size = constraints.biggest;
-                  final aimedBody = _findAimedBody(size);
-                  final aimedPoint = aimedBody == null
-                      ? null
-                      : _projectBody(aimedBody, size, _orientation, _horizontalFov);
-                  return GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onTapDown: (details) => _selectAt(details.localPosition, size),
-                    child: Stack(
-                      fit: StackFit.expand,
-                      children: [
-                        if (cameraReady) CameraPreview(camera),
-                        if (cameraReady)
-                          Container(color: Colors.black.withOpacity(.18)),
-                        CustomPaint(
+      body: Stack(
+        fit: StackFit.expand,
+        children: [
+          Positioned.fill(
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final size = constraints.biggest;
+                final aimedBody = _findAimedBody(size);
+                final aimedPoint = aimedBody == null
+                    ? null
+                    : _projectBody(aimedBody, size, _orientation, _horizontalFov);
+                return GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTapDown: (details) => _selectAt(details.localPosition, size),
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      if (cameraReady) CameraPreview(camera),
+                      if (cameraReady)
+                        Container(color: Colors.black.withOpacity(.24)),
+                      AnimatedBuilder(
+                        animation: _skyAnimation,
+                        builder: (context, _) => CustomPaint(
                           painter: _SkyPainter(
                             bodies: _visibleBodies,
                             orientation: _orientation,
@@ -479,54 +476,178 @@ class _SkyAtlasScreenState extends State<SkyAtlasScreen>
                             horizontalFov: _horizontalFov,
                             selectedConstellations: _selectedConstellations,
                             transparentBackground: cameraReady,
+                            animationPhase: _skyAnimation.value,
                           ),
                         ),
-                        if (aimedBody != null && aimedPoint != null && cameraReady)
-                          _buildAimedObjectCard(aimedBody, aimedPoint, size),
-                        if (_latitude == null)
-                          Center(
-                            child: Container(
-                              margin: const EdgeInsets.all(24),
-                              padding: const EdgeInsets.all(18),
-                              decoration: BoxDecoration(
-                                color: const Color(0xE6101D34),
-                                borderRadius: BorderRadius.circular(20),
-                                border: Border.all(color: _gold.withOpacity(.35)),
-                              ),
-                              child: const Column(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Icon(Icons.my_location_rounded, color: _gold, size: 30),
-                                  SizedBox(height: 10),
-                                  Text('حدد موقع الرصد أولاً', style: TextStyle(
-                                    color: _gold, fontFamily: 'Amiri', fontSize: 20,
-                                  )),
-                                  SizedBox(height: 5),
-                                  Text(
-                                    'تُحسب مواقع الأجرام من إحداثياتك ووقت الرصد، ولا نستخدم موقعاً افتراضياً.',
-                                    textAlign: TextAlign.center,
-                                    style: TextStyle(color: Colors.white70, fontSize: 12, height: 1.5),
-                                  ),
-                                ],
-                              ),
+                      ),
+                      if (aimedBody != null && aimedPoint != null && cameraReady)
+                        _buildAimedObjectCard(aimedBody, aimedPoint, size),
+                      if (_latitude == null)
+                        Center(
+                          child: Container(
+                            margin: const EdgeInsets.all(24),
+                            padding: const EdgeInsets.all(18),
+                            decoration: BoxDecoration(
+                              color: const Color(0xE6101D34),
+                              borderRadius: BorderRadius.circular(20),
+                              border: Border.all(color: _gold.withOpacity(.35)),
+                            ),
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Icon(Icons.my_location_rounded, color: _gold, size: 30),
+                                const SizedBox(height: 10),
+                                const Text('حدد موقع الرصد أولاً', style: TextStyle(
+                                  color: _gold, fontFamily: 'Amiri', fontSize: 20,
+                                )),
+                                const SizedBox(height: 5),
+                                const Text(
+                                  'تُحسب مواقع الأجرام من إحداثياتك ووقت الرصد، ولا نستخدم موقعاً افتراضياً.',
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(color: Colors.white70, fontSize: 12, height: 1.5),
+                                ),
+                                const SizedBox(height: 10),
+                                OutlinedButton.icon(
+                                  onPressed: _locating ? null : _requestLocation,
+                                  icon: const Icon(Icons.my_location_rounded),
+                                  label: const Text('تحديد الموقع'),
+                                ),
+                              ],
                             ),
                           ),
-                        if (_cameraError != null && !cameraReady)
-                          Positioned(
-                            top: 12, left: 12, right: 12,
-                            child: Text('الكاميرا غير متاحة: ' + _cameraError!,
-                              textAlign: TextAlign.center,
-                              style: const TextStyle(color: Colors.white70, fontSize: 10)),
-                          ),
-                      ],
+                        ),
+                      if (_cameraError != null && !cameraReady)
+                        Positioned(
+                          top: 90, left: 12, right: 12,
+                          child: Text('الكاميرا غير متاحة: ' + _cameraError!,
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(color: Colors.white70, fontSize: 10)),
+                        ),
+                    ],
+                  ),
+                );
+              },
+            ),
+          ),
+          Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            child: SafeArea(
+              bottom: false,
+              child: Container(
+                margin: const EdgeInsets.fromLTRB(10, 6, 10, 0),
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+                decoration: BoxDecoration(
+                  color: const Color(0xB9081329),
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(color: _gold.withOpacity(.18)),
+                ),
+                child: Row(
+                  children: [
+                    IconButton(
+                      tooltip: 'رجوع',
+                      onPressed: () => Navigator.maybePop(context),
+                      icon: const Icon(Icons.arrow_back_rounded, color: _gold),
                     ),
-                  );
-                },
+                    const Expanded(
+                      child: Text('مرصد السماء • تتبّع حي',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(color: _gold, fontFamily: 'Amiri',
+                          fontWeight: FontWeight.bold, fontSize: 16)),
+                    ),
+                    IconButton(
+                      tooltip: 'دقة الحساب والمعايرة',
+                      onPressed: _showAccuracyInfo,
+                      icon: const Icon(Icons.info_outline_rounded, color: _gold),
+                    ),
+                  ],
+                ),
               ),
             ),
-            _buildControls(),
-          ],
-        ),
+          ),
+          Positioned(
+            top: MediaQuery.of(context).padding.top + 66,
+            left: 12,
+            right: 12,
+            child: IgnorePointer(child: _buildStatusBar()),
+          ),
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 260),
+              curve: Curves.easeOutCubic,
+              height: _controlsExpanded ? 310 : 68,
+              decoration: BoxDecoration(
+                color: const Color(0xF20A1428),
+                border: Border(top: BorderSide(color: _gold.withOpacity(.2))),
+                borderRadius: const BorderRadius.vertical(top: Radius.circular(22)),
+              ),
+              child: _controlsExpanded
+                  ? Column(
+                      children: [
+                        Row(
+                          children: [
+                            const Expanded(
+                              child: Padding(
+                                padding: EdgeInsetsDirectional.only(start: 16),
+                                child: Text('إعدادات الرصد',
+                                  style: TextStyle(color: _gold, fontFamily: 'Amiri',
+                                    fontSize: 16, fontWeight: FontWeight.bold)),
+                              ),
+                            ),
+                            IconButton(
+                              onPressed: () => setState(() => _controlsExpanded = false),
+                              icon: const Icon(Icons.keyboard_arrow_down_rounded, color: _gold),
+                            ),
+                          ],
+                        ),
+                        Expanded(
+                          child: SingleChildScrollView(
+                            child: _buildControls(),
+                          ),
+                        ),
+                      ],
+                    )
+                  : SafeArea(
+                      top: false,
+                      child: Row(
+                        children: [
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: OutlinedButton.icon(
+                              onPressed: _locating ? null : _requestLocation,
+                              icon: _locating
+                                  ? const SizedBox(width: 14, height: 14,
+                                      child: CircularProgressIndicator(strokeWidth: 2))
+                                  : const Icon(Icons.my_location_rounded, size: 17),
+                              label: const Text('الموقع'),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: OutlinedButton.icon(
+                              onPressed: _toggleCamera,
+                              icon: Icon(_cameraRequested
+                                  ? Icons.videocam_off_rounded : Icons.videocam_rounded,
+                                  size: 17),
+                              label: Text(_cameraRequested ? 'إيقاف' : 'الكاميرا'),
+                            ),
+                          ),
+                          IconButton(
+                            tooltip: 'إعدادات المرصد',
+                            onPressed: () => setState(() => _controlsExpanded = true),
+                            icon: const Icon(Icons.tune_rounded, color: _gold),
+                          ),
+                          const SizedBox(width: 6),
+                        ],
+                      ),
+                    ),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -752,6 +873,7 @@ class _SkyPainter extends CustomPainter {
   final double horizontalFov;
   final Set<String> selectedConstellations;
   final bool transparentBackground;
+  final double animationPhase;
 
   static final List<Offset> _backgroundStars = List<Offset>.generate(180, (i) {
     final random = math.Random(12000 + i);
@@ -765,6 +887,7 @@ class _SkyPainter extends CustomPainter {
     required this.horizontalFov,
     required this.selectedConstellations,
     required this.transparentBackground,
+    required this.animationPhase,
   });
 
   @override
@@ -781,7 +904,10 @@ class _SkyPainter extends CustomPainter {
         canvas.drawCircle(
           Offset(star.dx * size.width, star.dy * size.height),
           .35 + (i % 4) * .18,
-          Paint()..color = Colors.white.withOpacity(.2 + (i % 5) * .12),
+          Paint()..color = Colors.white.withOpacity(
+            (.16 + (i % 5) * .09) *
+                (.72 + .28 * math.sin(animationPhase * math.pi * 2 + i)),
+          ),
         );
       }
     }
@@ -804,6 +930,27 @@ class _SkyPainter extends CustomPainter {
     if (positions.isEmpty) {
       _drawMessage(canvas, size, 'لا توجد أجرام ضمن مجال الرؤية الحالي');
     }
+    _drawTrackingReticle(canvas, size);
+  }
+
+  void _drawTrackingReticle(Canvas canvas, Size size) {
+    final center = Offset(size.width / 2, size.height / 2);
+    final pulse = 1.0 + .12 * math.sin(animationPhase * math.pi * 2);
+    final paint = Paint()
+      ..color = const Color(0xB98ED8E8)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.15;
+    canvas.drawCircle(center, 17 * pulse, paint);
+    canvas.drawCircle(center, 3.2, paint..style = PaintingStyle.fill);
+    final arm = 25.0;
+    final gap = 8.0;
+    final lines = <(Offset, Offset)>[
+      (Offset(center.dx - arm, center.dy), Offset(center.dx - gap, center.dy)),
+      (Offset(center.dx + gap, center.dy), Offset(center.dx + arm, center.dy)),
+      (Offset(center.dx, center.dy - arm), Offset(center.dx, center.dy - gap)),
+      (Offset(center.dx, center.dy + gap), Offset(center.dx, center.dy + arm)),
+    ];
+    for (final line in lines) { canvas.drawLine(line.$1, line.$2, paint..style = PaintingStyle.stroke); }
   }
 
   void _drawConstellations(Canvas canvas, Map<String, Offset> points) {
