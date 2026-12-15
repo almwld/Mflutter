@@ -349,7 +349,165 @@ class _LumaScreenExperienceState extends State<LumaScreenExperience>
               seed: template.id.hashCode,
             ),
           ),
+        if (widget.enabled && template != null && !motionDisabled)
+          Positioned.fill(
+            child: _LumaTouchFeedback(
+              profile: template.interaction,
+              accent: Theme.of(context).colorScheme.secondary,
+            ),
+          ),
       ],
     );
   }
+}
+
+/// Adds a non-blocking response to real pointer input while leaving the
+/// underlying screen's gestures, buttons and semantics in control.
+class _LumaTouchFeedback extends StatefulWidget {
+  const _LumaTouchFeedback({
+    required this.profile,
+    required this.accent,
+  });
+
+  final LumaInteractionProfile profile;
+  final Color accent;
+
+  @override
+  State<_LumaTouchFeedback> createState() => _LumaTouchFeedbackState();
+}
+
+class _LumaTouchFeedbackState extends State<_LumaTouchFeedback>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _pulse;
+  Offset? _origin;
+  final List<Offset> _trail = <Offset>[];
+
+  @override
+  void initState() {
+    super.initState();
+    _pulse = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 620),
+    );
+  }
+
+  void _onDown(PointerDownEvent event) {
+    _origin = event.localPosition;
+    _trail
+      ..clear()
+      ..add(event.localPosition);
+    _pulse.forward(from: 0);
+  }
+
+  void _onMove(PointerMoveEvent event) {
+    if (_origin == null) return;
+    _trail.add(event.localPosition);
+    if (_trail.length > 24) _trail.removeAt(0);
+    _pulse.forward(from: 0);
+  }
+
+  @override
+  void dispose() {
+    _pulse.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return IgnorePointer(
+      ignoring: false,
+      child: Listener(
+        behavior: HitTestBehavior.translucent,
+        onPointerDown: _onDown,
+        onPointerMove: _onMove,
+        onPointerUp: (_) => _origin = null,
+        onPointerCancel: (_) => _origin = null,
+        child: RepaintBoundary(
+          child: CustomPaint(
+            painter: _LumaTouchPainter(
+              animation: _pulse,
+              origin: () => _origin,
+              trail: () => _trail,
+              profile: widget.profile,
+              accent: widget.accent,
+            ),
+            size: Size.infinite,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _LumaTouchPainter extends CustomPainter {
+  _LumaTouchPainter({
+    required this.animation,
+    required this.origin,
+    required this.trail,
+    required this.profile,
+    required this.accent,
+  }) : super(repaint: animation);
+
+  final Animation<double> animation;
+  final Offset? Function() origin;
+  final List<Offset> Function() trail;
+  final LumaInteractionProfile profile;
+  final Color accent;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final point = origin();
+    if (point == null) return;
+    final progress = Curves.easeOutCubic.transform(animation.value);
+    final opacity = (1 - progress) * .30;
+    final paint = Paint()
+      ..color = accent.withOpacity(opacity)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.4;
+
+    if (profile == LumaInteractionProfile.dragExplore) {
+      final points = trail();
+      if (points.length > 1) {
+        final path = Path()..moveTo(points.first.dx, points.first.dy);
+        for (final item in points.skip(1)) {
+          path.lineTo(item.dx, item.dy);
+        }
+        canvas.drawPath(path, paint..strokeWidth = 2.0);
+      }
+    }
+
+    final radius = 10 + progress * 62;
+    canvas.drawCircle(point, radius, paint);
+    if (profile == LumaInteractionProfile.orbitSelect ||
+        profile == LumaInteractionProfile.knowledgeExpand) {
+      canvas.drawOval(
+        Rect.fromCenter(
+          center: point,
+          width: radius * 2.25,
+          height: radius * 1.15,
+        ),
+        paint,
+      );
+      for (var i = 0; i < 4; i++) {
+        final angle = i * math.pi / 2 + progress * math.pi;
+        final node = point +
+            Offset(math.cos(angle), math.sin(angle)) * radius * .72;
+        canvas.drawCircle(node, 2.2, paint..style = PaintingStyle.fill);
+        paint.style = PaintingStyle.stroke;
+      }
+    } else if (profile == LumaInteractionProfile.letterCalculate) {
+      canvas.drawCircle(point, radius * .55, paint);
+      canvas.drawLine(
+        point + Offset(-radius * .8, 0),
+        point + Offset(radius * .8, 0),
+        paint,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _LumaTouchPainter oldDelegate) =>
+      oldDelegate.animation != animation ||
+      oldDelegate.profile != profile ||
+      oldDelegate.accent != accent;
 }
