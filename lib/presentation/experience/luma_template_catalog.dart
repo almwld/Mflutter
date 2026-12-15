@@ -48,6 +48,10 @@ class LumaTemplateDefinition {
   final LumaQualityTier quality;
   final String? assetPath;
 
+  /// The checked-in motion layer is Lottie even when the intended scene
+  /// renderer metadata points to Rive or the dedicated GPU surface.
+  LumaRenderer get motionRenderer => assetPath == null ? renderer : LumaRenderer.lottie;
+
   /// False until a real, licensed .riv/.json asset is checked into assets/luma.
   final bool assetImported;
 

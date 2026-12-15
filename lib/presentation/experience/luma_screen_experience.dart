@@ -80,7 +80,7 @@ LumaMotionProfile _motionProfileFor(
                       template.physics == LumaPhysicsProfile.orbital ||
                       template.physics == LumaPhysicsProfile.fluid
                   ? LumaMotionPreset.cosmos
-                  : template.renderer == LumaRenderer.lottie ||
+                  : template.motionRenderer == LumaRenderer.lottie ||
                           template.interaction ==
                               LumaInteractionProfile.adaptiveCards
                       ? LumaMotionPreset.tool
