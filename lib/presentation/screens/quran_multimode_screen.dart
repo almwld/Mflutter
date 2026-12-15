@@ -123,7 +123,9 @@ class _QuranMultiModeScreenState extends State<QuranMultiModeScreen> {
       case QuranMode.musnad:
         return TextTransformer.toMusnad(text);
       case QuranMode.oldArabic:
-        return TextTransformer.toDotless(text);
+        // MudabbirOld contains the antique Kufic letterforms; keep canonical
+        // Arabic code points so Flutter can select the font's mapped glyphs.
+        return text;
       case QuranMode.hieroglyphic:
         return _toHiero(text);
       case QuranMode.uthmaniGold:
