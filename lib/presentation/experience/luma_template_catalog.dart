@@ -229,6 +229,7 @@ class LumaController extends ChangeNotifier {
   }
 
   static const _selectionPreferenceKey = 'luma.template_selections.v1';
+  static const _qualityPreferenceKey = 'luma.quality.v1';
   LumaQualityTier _quality = LumaQualityTier.balanced;
   final Map<Object, _LumaActivation> _activations = <Object, _LumaActivation>{};
   int _activationOrder = 0;
@@ -239,6 +240,13 @@ class LumaController extends ChangeNotifier {
     try {
       final preferences = await SharedPreferences.getInstance();
       final saved = preferences.getStringList(_selectionPreferenceKey) ?? const [];
+      final savedQuality = preferences.getString(_qualityPreferenceKey);
+      for (final tier in LumaQualityTier.values) {
+        if (tier.name == savedQuality) {
+          _quality = tier;
+          break;
+        }
+      }
       for (final entry in saved) {
         final separator = entry.indexOf('=');
         if (separator <= 0 || separator == entry.length - 1) continue;
@@ -267,6 +275,15 @@ class LumaController extends ChangeNotifier {
       await preferences.setStringList(_selectionPreferenceKey, entries);
     } catch (_) {
       // A preference write must never block navigation or template selection.
+    }
+  }
+
+  Future<void> _persistQuality() async {
+    try {
+      final preferences = await SharedPreferences.getInstance();
+      await preferences.setString(_qualityPreferenceKey, _quality.name);
+    } catch (_) {
+      // Quality preference is optional; retain the current in-memory setting.
     }
   }
 
@@ -355,6 +372,7 @@ class LumaController extends ChangeNotifier {
     if (_quality == quality) return;
     _quality = quality;
     notifyListeners();
+    _persistQuality();
   }
 
   void deactivate({required Object owner, bool notify = true}) {
