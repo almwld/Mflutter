@@ -64,6 +64,7 @@ flutter:
     - assets/fonts/
     - assets/images/
     - assets/luma/
+    - assets/luma/templates/
     - assets/luma_scene/
   fonts:
     - family: Amiri

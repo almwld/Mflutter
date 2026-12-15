@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:lottie/lottie.dart';
 
 import 'luma_template_catalog.dart';
 import 'luma_physics_overlay.dart';
@@ -320,6 +321,22 @@ class _LumaScreenExperienceState extends State<LumaScreenExperience>
     return Stack(
       fit: StackFit.expand,
       children: [
+        if (widget.enabled && template?.assetPath != null)
+          Positioned.fill(
+            child: IgnorePointer(
+              child: Opacity(
+                opacity: .14,
+                child: RepaintBoundary(
+                  child: Lottie.asset(
+                    template!.assetPath!,
+                    fit: BoxFit.cover,
+                    repeat: true,
+                    animate: !motionDisabled,
+                  ),
+                ),
+              ),
+            ),
+          ),
         content,
         if (widget.enabled &&
             template != null &&

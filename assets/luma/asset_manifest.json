@@ -30,11 +30,612 @@
       "author": "Hyouk Seo",
       "license": "MIT",
       "status": "imported"
+    },
+    {
+      "id": "luma_cosmos_starfield",
+      "path": "assets/luma/templates/cosmos_starfield.json",
+      "renderer": "lottie",
+      "source": "original",
+      "author": "Mudabbir LUMA",
+      "license": "Original project asset",
+      "status": "imported",
+      "template_id": "cosmos_starfield"
+    },
+    {
+      "id": "luma_cosmos_constellation",
+      "path": "assets/luma/templates/cosmos_constellation.json",
+      "renderer": "lottie",
+      "source": "original",
+      "author": "Mudabbir LUMA",
+      "license": "Original project asset",
+      "status": "imported",
+      "template_id": "cosmos_constellation"
+    },
+    {
+      "id": "luma_planet_orbits",
+      "path": "assets/luma/templates/planet_orbits.json",
+      "renderer": "lottie",
+      "source": "original",
+      "author": "Mudabbir LUMA",
+      "license": "Original project asset",
+      "status": "imported",
+      "template_id": "planet_orbits"
+    },
+    {
+      "id": "luma_planet_detail_cards",
+      "path": "assets/luma/templates/planet_detail_cards.json",
+      "renderer": "lottie",
+      "source": "original",
+      "author": "Mudabbir LUMA",
+      "license": "Original project asset",
+      "status": "imported",
+      "template_id": "planet_detail_cards"
+    },
+    {
+      "id": "luma_zodiac_wheel",
+      "path": "assets/luma/templates/zodiac_wheel.json",
+      "renderer": "lottie",
+      "source": "original",
+      "author": "Mudabbir LUMA",
+      "license": "Original project asset",
+      "status": "imported",
+      "template_id": "zodiac_wheel"
+    },
+    {
+      "id": "luma_zodiac_sign_cards",
+      "path": "assets/luma/templates/zodiac_sign_cards.json",
+      "renderer": "lottie",
+      "source": "original",
+      "author": "Mudabbir LUMA",
+      "license": "Original project asset",
+      "status": "imported",
+      "template_id": "zodiac_sign_cards"
+    },
+    {
+      "id": "luma_cosmic_dashboard",
+      "path": "assets/luma/templates/cosmic_dashboard.json",
+      "renderer": "lottie",
+      "source": "original",
+      "author": "Mudabbir LUMA",
+      "license": "Original project asset",
+      "status": "imported",
+      "template_id": "cosmic_dashboard"
+    },
+    {
+      "id": "luma_cosmic_cycles",
+      "path": "assets/luma/templates/cosmic_cycles.json",
+      "renderer": "lottie",
+      "source": "original",
+      "author": "Mudabbir LUMA",
+      "license": "Original project asset",
+      "status": "imported",
+      "template_id": "cosmic_cycles"
+    },
+    {
+      "id": "luma_four_elements",
+      "path": "assets/luma/templates/four_elements.json",
+      "renderer": "lottie",
+      "source": "original",
+      "author": "Mudabbir LUMA",
+      "license": "Original project asset",
+      "status": "imported",
+      "template_id": "four_elements"
+    },
+    {
+      "id": "luma_elemental_flow",
+      "path": "assets/luma/templates/elemental_flow.json",
+      "renderer": "lottie",
+      "source": "original",
+      "author": "Mudabbir LUMA",
+      "license": "Original project asset",
+      "status": "imported",
+      "template_id": "elemental_flow"
+    },
+    {
+      "id": "luma_abjad_calculator",
+      "path": "assets/luma/templates/abjad_calculator.json",
+      "renderer": "lottie",
+      "source": "original",
+      "author": "Mudabbir LUMA",
+      "license": "Original project asset",
+      "status": "imported",
+      "template_id": "abjad_calculator"
+    },
+    {
+      "id": "luma_abjad_value_flow",
+      "path": "assets/luma/templates/abjad_value_flow.json",
+      "renderer": "lottie",
+      "source": "original",
+      "author": "Mudabbir LUMA",
+      "license": "Original project asset",
+      "status": "imported",
+      "template_id": "abjad_value_flow"
+    },
+    {
+      "id": "luma_abjad_relationships",
+      "path": "assets/luma/templates/abjad_relationships.json",
+      "renderer": "lottie",
+      "source": "original",
+      "author": "Mudabbir LUMA",
+      "license": "Original project asset",
+      "status": "imported",
+      "template_id": "abjad_relationships"
+    },
+    {
+      "id": "luma_letter_atlas",
+      "path": "assets/luma/templates/letter_atlas.json",
+      "renderer": "lottie",
+      "source": "original",
+      "author": "Mudabbir LUMA",
+      "license": "Original project asset",
+      "status": "imported",
+      "template_id": "letter_atlas"
+    },
+    {
+      "id": "luma_letter_morph",
+      "path": "assets/luma/templates/letter_morph.json",
+      "renderer": "lottie",
+      "source": "original",
+      "author": "Mudabbir LUMA",
+      "license": "Original project asset",
+      "status": "imported",
+      "template_id": "letter_morph"
+    },
+    {
+      "id": "luma_number_patterns",
+      "path": "assets/luma/templates/number_patterns.json",
+      "renderer": "lottie",
+      "source": "original",
+      "author": "Mudabbir LUMA",
+      "license": "Original project asset",
+      "status": "imported",
+      "template_id": "number_patterns"
+    },
+    {
+      "id": "luma_number_relations",
+      "path": "assets/luma/templates/number_relations.json",
+      "renderer": "lottie",
+      "source": "original",
+      "author": "Mudabbir LUMA",
+      "license": "Original project asset",
+      "status": "imported",
+      "template_id": "number_relations"
+    },
+    {
+      "id": "luma_knowledge_explorer",
+      "path": "assets/luma/templates/knowledge_explorer.json",
+      "renderer": "lottie",
+      "source": "original",
+      "author": "Mudabbir LUMA",
+      "license": "Original project asset",
+      "status": "imported",
+      "template_id": "knowledge_explorer"
+    },
+    {
+      "id": "luma_knowledge_constellation",
+      "path": "assets/luma/templates/knowledge_constellation.json",
+      "renderer": "lottie",
+      "source": "original",
+      "author": "Mudabbir LUMA",
+      "license": "Original project asset",
+      "status": "imported",
+      "template_id": "knowledge_constellation"
+    },
+    {
+      "id": "luma_comparison_links",
+      "path": "assets/luma/templates/comparison_links.json",
+      "renderer": "lottie",
+      "source": "original",
+      "author": "Mudabbir LUMA",
+      "license": "Original project asset",
+      "status": "imported",
+      "template_id": "comparison_links"
+    },
+    {
+      "id": "luma_divine_names_gallery",
+      "path": "assets/luma/templates/divine_names_gallery.json",
+      "renderer": "lottie",
+      "source": "original",
+      "author": "Mudabbir LUMA",
+      "license": "Original project asset",
+      "status": "imported",
+      "template_id": "divine_names_gallery"
+    },
+    {
+      "id": "luma_divine_name_focus",
+      "path": "assets/luma/templates/divine_name_focus.json",
+      "renderer": "lottie",
+      "source": "original",
+      "author": "Mudabbir LUMA",
+      "license": "Original project asset",
+      "status": "imported",
+      "template_id": "divine_name_focus"
+    },
+    {
+      "id": "luma_insight_cards",
+      "path": "assets/luma/templates/insight_cards.json",
+      "renderer": "lottie",
+      "source": "original",
+      "author": "Mudabbir LUMA",
+      "license": "Original project asset",
+      "status": "imported",
+      "template_id": "insight_cards"
+    },
+    {
+      "id": "luma_insight_network",
+      "path": "assets/luma/templates/insight_network.json",
+      "renderer": "lottie",
+      "source": "original",
+      "author": "Mudabbir LUMA",
+      "license": "Original project asset",
+      "status": "imported",
+      "template_id": "insight_network"
+    },
+    {
+      "id": "luma_miracle_explorer",
+      "path": "assets/luma/templates/miracle_explorer.json",
+      "renderer": "lottie",
+      "source": "original",
+      "author": "Mudabbir LUMA",
+      "license": "Original project asset",
+      "status": "imported",
+      "template_id": "miracle_explorer"
+    },
+    {
+      "id": "luma_science_cards",
+      "path": "assets/luma/templates/science_cards.json",
+      "renderer": "lottie",
+      "source": "original",
+      "author": "Mudabbir LUMA",
+      "license": "Original project asset",
+      "status": "imported",
+      "template_id": "science_cards"
+    },
+    {
+      "id": "luma_companion_dashboard",
+      "path": "assets/luma/templates/companion_dashboard.json",
+      "renderer": "lottie",
+      "source": "original",
+      "author": "Mudabbir LUMA",
+      "license": "Original project asset",
+      "status": "imported",
+      "template_id": "companion_dashboard"
+    },
+    {
+      "id": "luma_companion_progress",
+      "path": "assets/luma/templates/companion_progress.json",
+      "renderer": "lottie",
+      "source": "original",
+      "author": "Mudabbir LUMA",
+      "license": "Original project asset",
+      "status": "imported",
+      "template_id": "companion_progress"
+    },
+    {
+      "id": "luma_daily_verse_card",
+      "path": "assets/luma/templates/daily_verse_card.json",
+      "renderer": "lottie",
+      "source": "original",
+      "author": "Mudabbir LUMA",
+      "license": "Original project asset",
+      "status": "imported",
+      "template_id": "daily_verse_card"
+    },
+    {
+      "id": "luma_great_verses_gallery",
+      "path": "assets/luma/templates/great_verses_gallery.json",
+      "renderer": "lottie",
+      "source": "original",
+      "author": "Mudabbir LUMA",
+      "license": "Original project asset",
+      "status": "imported",
+      "template_id": "great_verses_gallery"
+    },
+    {
+      "id": "luma_chat_conversation",
+      "path": "assets/luma/templates/chat_conversation.json",
+      "renderer": "lottie",
+      "source": "original",
+      "author": "Mudabbir LUMA",
+      "license": "Original project asset",
+      "status": "imported",
+      "template_id": "chat_conversation"
+    },
+    {
+      "id": "luma_chat_message_flow",
+      "path": "assets/luma/templates/chat_message_flow.json",
+      "renderer": "lottie",
+      "source": "original",
+      "author": "Mudabbir LUMA",
+      "license": "Original project asset",
+      "status": "imported",
+      "template_id": "chat_message_flow"
+    },
+    {
+      "id": "luma_agents_gallery",
+      "path": "assets/luma/templates/agents_gallery.json",
+      "renderer": "lottie",
+      "source": "original",
+      "author": "Mudabbir LUMA",
+      "license": "Original project asset",
+      "status": "imported",
+      "template_id": "agents_gallery"
+    },
+    {
+      "id": "luma_agents_network",
+      "path": "assets/luma/templates/agents_network.json",
+      "renderer": "lottie",
+      "source": "original",
+      "author": "Mudabbir LUMA",
+      "license": "Original project asset",
+      "status": "imported",
+      "template_id": "agents_network"
+    },
+    {
+      "id": "luma_agent_console",
+      "path": "assets/luma/templates/agent_console.json",
+      "renderer": "lottie",
+      "source": "original",
+      "author": "Mudabbir LUMA",
+      "license": "Original project asset",
+      "status": "imported",
+      "template_id": "agent_console"
+    },
+    {
+      "id": "luma_agent_task_flow",
+      "path": "assets/luma/templates/agent_task_flow.json",
+      "renderer": "lottie",
+      "source": "original",
+      "author": "Mudabbir LUMA",
+      "license": "Original project asset",
+      "status": "imported",
+      "template_id": "agent_task_flow"
+    },
+    {
+      "id": "luma_ai_model_space",
+      "path": "assets/luma/templates/ai_model_space.json",
+      "renderer": "lottie",
+      "source": "original",
+      "author": "Mudabbir LUMA",
+      "license": "Original project asset",
+      "status": "imported",
+      "template_id": "ai_model_space"
+    },
+    {
+      "id": "luma_nucleus_core",
+      "path": "assets/luma/templates/nucleus_core.json",
+      "renderer": "lottie",
+      "source": "original",
+      "author": "Mudabbir LUMA",
+      "license": "Original project asset",
+      "status": "imported",
+      "template_id": "nucleus_core"
+    },
+    {
+      "id": "luma_sovereign_hub",
+      "path": "assets/luma/templates/sovereign_hub.json",
+      "renderer": "lottie",
+      "source": "original",
+      "author": "Mudabbir LUMA",
+      "license": "Original project asset",
+      "status": "imported",
+      "template_id": "sovereign_hub"
+    },
+    {
+      "id": "luma_training_lab",
+      "path": "assets/luma/templates/training_lab.json",
+      "renderer": "lottie",
+      "source": "original",
+      "author": "Mudabbir LUMA",
+      "license": "Original project asset",
+      "status": "imported",
+      "template_id": "training_lab"
+    },
+    {
+      "id": "luma_community_stream",
+      "path": "assets/luma/templates/community_stream.json",
+      "renderer": "lottie",
+      "source": "original",
+      "author": "Mudabbir LUMA",
+      "license": "Original project asset",
+      "status": "imported",
+      "template_id": "community_stream"
+    },
+    {
+      "id": "luma_community_connections",
+      "path": "assets/luma/templates/community_connections.json",
+      "renderer": "lottie",
+      "source": "original",
+      "author": "Mudabbir LUMA",
+      "license": "Original project asset",
+      "status": "imported",
+      "template_id": "community_connections"
+    },
+    {
+      "id": "luma_challenge_progress",
+      "path": "assets/luma/templates/challenge_progress.json",
+      "renderer": "lottie",
+      "source": "original",
+      "author": "Mudabbir LUMA",
+      "license": "Original project asset",
+      "status": "imported",
+      "template_id": "challenge_progress"
+    },
+    {
+      "id": "luma_leaderboard_ranks",
+      "path": "assets/luma/templates/leaderboard_ranks.json",
+      "renderer": "lottie",
+      "source": "original",
+      "author": "Mudabbir LUMA",
+      "license": "Original project asset",
+      "status": "imported",
+      "template_id": "leaderboard_ranks"
+    },
+    {
+      "id": "luma_favorites_shelf",
+      "path": "assets/luma/templates/favorites_shelf.json",
+      "renderer": "lottie",
+      "source": "original",
+      "author": "Mudabbir LUMA",
+      "license": "Original project asset",
+      "status": "imported",
+      "template_id": "favorites_shelf"
+    },
+    {
+      "id": "luma_profile_identity",
+      "path": "assets/luma/templates/profile_identity.json",
+      "renderer": "lottie",
+      "source": "original",
+      "author": "Mudabbir LUMA",
+      "license": "Original project asset",
+      "status": "imported",
+      "template_id": "profile_identity"
+    },
+    {
+      "id": "luma_statistics_dashboard",
+      "path": "assets/luma/templates/statistics_dashboard.json",
+      "renderer": "lottie",
+      "source": "original",
+      "author": "Mudabbir LUMA",
+      "license": "Original project asset",
+      "status": "imported",
+      "template_id": "statistics_dashboard"
+    },
+    {
+      "id": "luma_customize_palette",
+      "path": "assets/luma/templates/customize_palette.json",
+      "renderer": "lottie",
+      "source": "original",
+      "author": "Mudabbir LUMA",
+      "license": "Original project asset",
+      "status": "imported",
+      "template_id": "customize_palette"
+    },
+    {
+      "id": "luma_personalization_controls",
+      "path": "assets/luma/templates/personalization_controls.json",
+      "renderer": "lottie",
+      "source": "original",
+      "author": "Mudabbir LUMA",
+      "license": "Original project asset",
+      "status": "imported",
+      "template_id": "personalization_controls"
+    },
+    {
+      "id": "luma_settings_controls",
+      "path": "assets/luma/templates/settings_controls.json",
+      "renderer": "lottie",
+      "source": "original",
+      "author": "Mudabbir LUMA",
+      "license": "Original project asset",
+      "status": "imported",
+      "template_id": "settings_controls"
+    },
+    {
+      "id": "luma_advanced_search",
+      "path": "assets/luma/templates/advanced_search.json",
+      "renderer": "lottie",
+      "source": "original",
+      "author": "Mudabbir LUMA",
+      "license": "Original project asset",
+      "status": "imported",
+      "template_id": "advanced_search"
+    },
+    {
+      "id": "luma_technology_explorer",
+      "path": "assets/luma/templates/technology_explorer.json",
+      "renderer": "lottie",
+      "source": "original",
+      "author": "Mudabbir LUMA",
+      "license": "Original project asset",
+      "status": "imported",
+      "template_id": "technology_explorer"
+    },
+    {
+      "id": "luma_ar_lens_space",
+      "path": "assets/luma/templates/ar_lens_space.json",
+      "renderer": "lottie",
+      "source": "original",
+      "author": "Mudabbir LUMA",
+      "license": "Original project asset",
+      "status": "imported",
+      "template_id": "ar_lens_space"
+    },
+    {
+      "id": "luma_gaze_calibration",
+      "path": "assets/luma/templates/gaze_calibration.json",
+      "renderer": "lottie",
+      "source": "original",
+      "author": "Mudabbir LUMA",
+      "license": "Original project asset",
+      "status": "imported",
+      "template_id": "gaze_calibration"
+    },
+    {
+      "id": "luma_video_studio_timeline",
+      "path": "assets/luma/templates/video_studio_timeline.json",
+      "renderer": "lottie",
+      "source": "original",
+      "author": "Mudabbir LUMA",
+      "license": "Original project asset",
+      "status": "imported",
+      "template_id": "video_studio_timeline"
+    },
+    {
+      "id": "luma_template_gallery",
+      "path": "assets/luma/templates/template_gallery.json",
+      "renderer": "lottie",
+      "source": "original",
+      "author": "Mudabbir LUMA",
+      "license": "Original project asset",
+      "status": "imported",
+      "template_id": "template_gallery"
+    },
+    {
+      "id": "luma_more_tools_grid",
+      "path": "assets/luma/templates/more_tools_grid.json",
+      "renderer": "lottie",
+      "source": "original",
+      "author": "Mudabbir LUMA",
+      "license": "Original project asset",
+      "status": "imported",
+      "template_id": "more_tools_grid"
+    },
+    {
+      "id": "luma_splash_transition",
+      "path": "assets/luma/templates/splash_transition.json",
+      "renderer": "lottie",
+      "source": "original",
+      "author": "Mudabbir LUMA",
+      "license": "Original project asset",
+      "status": "imported",
+      "template_id": "splash_transition"
+    },
+    {
+      "id": "luma_help_guide",
+      "path": "assets/luma/templates/help_guide.json",
+      "renderer": "lottie",
+      "source": "original",
+      "author": "Mudabbir LUMA",
+      "license": "Original project asset",
+      "status": "imported",
+      "template_id": "help_guide"
+    },
+    {
+      "id": "luma_about_identity",
+      "path": "assets/luma/templates/about_identity.json",
+      "renderer": "lottie",
+      "source": "original",
+      "author": "Mudabbir LUMA",
+      "license": "Original project asset",
+      "status": "imported",
+      "template_id": "about_identity"
     }
   ],
   "notes": [
     "Only the self-contained JSON animations were imported; the floating action button animation was excluded because it references separate raster images.",
-    "These three assets are reusable motion components, not three of the 60 full-screen template slots."
+    "These three assets are reusable motion components, not three of the 60 full-screen template slots.",
+    "60 individually authored Lottie motion assets are bundled under assets/luma/templates and mapped one-to-one to the 60 LUMA template IDs. They are transparent screen-specific motion layers, not replacements for each screen's domain UI."
   ],
   "packages": [
     {
