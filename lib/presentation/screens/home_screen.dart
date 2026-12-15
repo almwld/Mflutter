@@ -661,7 +661,7 @@ class _MoreScreenState extends State<MoreScreen> {
 
             if (isProtectedRoute) return tile;
             return LumaReveal(
-              delay: Duration(milliseconds: (index.clamp(0, 8)) * 28),
+              delay: Duration(milliseconds: index.clamp(0, 8).toInt() * 28),
               child: LumaPressMotion(child: tile),
             );
           }),
