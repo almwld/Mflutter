@@ -145,6 +145,7 @@ class _LumaScreenExperienceState extends State<LumaScreenExperience>
   @override
   void initState() {
     super.initState();
+    _lumaController = Provider.maybeOf<LumaController>(context, listen: false);
     final profile = _motionProfileFor(widget, _resolvedTemplateId);
     _controller = AnimationController(vsync: this, duration: profile.duration);
     _configureAnimations(profile);
@@ -199,24 +200,6 @@ class _LumaScreenExperienceState extends State<LumaScreenExperience>
       _lumaController?.templateForScreen(widget.screenId) ??
       LumaTemplateCatalog.defaultTemplateIdForScreen(widget.screenId);
 
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    // Subscribe to template-selection changes so an existing route can adopt
-    // its newly selected preset when the gallery is dismissed.
-    Provider.maybeOf<LumaController>(context);
-    final previousTemplateId = _activeTemplateId;
-    _syncTemplateController();
-    if (_activeTemplateId != previousTemplateId) {
-      final profile = _motionProfileFor(widget, _resolvedTemplateId);
-      _controller.duration = profile.duration;
-      _configureAnimations(profile);
-      if (widget.enabled && !MediaQuery.of(context).disableAnimations) {
-        _controller.forward(from: 0);
-      }
-    }
-  }
-
   void _syncTemplateController() {
     final nextController =
         Provider.maybeOf<LumaController>(context, listen: false);
@@ -229,13 +212,13 @@ class _LumaScreenExperienceState extends State<LumaScreenExperience>
     if (previousController == nextController &&
         previousTemplateId == nextTemplateId) {
       if (nextController != null && nextTemplateId != null) {
-        nextController.setVisible(widget.enabled, owner: _controllerOwner);
+        nextController.setVisible(widget.enabled, owner: _controllerOwner, notify: false);
       }
       return;
     }
 
     if (previousController != null && previousTemplateId != null) {
-      previousController.deactivate(owner: _controllerOwner);
+      previousController.deactivate(owner: _controllerOwner, notify: false);
     }
 
     _lumaController = nextController;
@@ -244,14 +227,14 @@ class _LumaScreenExperienceState extends State<LumaScreenExperience>
     if (widget.enabled &&
         nextController != null &&
         nextTemplateId != null) {
-      nextController.activate(nextTemplateId, owner: _controllerOwner);
+      nextController.activate(nextTemplateId, owner: _controllerOwner, notify: false);
       _activeTemplateId = nextTemplateId;
     }
   }
 
   @override
   void dispose() {
-    _lumaController?.deactivate(owner: _controllerOwner);
+    _lumaController?.deactivate(owner: _controllerOwner, notify: false);
     _controller.dispose();
     super.dispose();
   }
