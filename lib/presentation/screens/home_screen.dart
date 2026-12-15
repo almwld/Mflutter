@@ -46,6 +46,7 @@ import 'planets_screen.dart';
 import 'letters_screen.dart';
 import 'star_sky_screen.dart';
 import 'video_studio_screen.dart';
+import 'luma_template_gallery_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -545,6 +546,7 @@ class _MoreScreenState extends State<MoreScreen> {
       ('التحديات', Icons.flag_outlined, const ChallengesScreen()),
       ('لوحة المتصدرين', Icons.leaderboard_rounded, const LeaderboardScreen()),
       ('علم الكواكب', Icons.public_rounded, const PlanetsScreen()),
+      ('قوالب LUMA - 60 تجربة', Icons.auto_awesome_motion_rounded, const LumaTemplateGalleryScreen()),
       ('Star Sky - سماء النجوم', Icons.nights_stay_rounded, const StarSkyScreen()),
       ('استوديو الفيديو الذكي', Icons.movie_creation_outlined, const VideoStudioScreen()),
       ('علم الحروف', Icons.abc_rounded, const LettersScreen()),
@@ -689,7 +691,9 @@ String _lumaScreenIdFor(Widget page) {
 }
 
 bool _hasOwnLumaExperience(Widget page) =>
-    page is StarSkyScreen || page is VideoStudioScreen;
+    page is StarSkyScreen ||
+    page is VideoStudioScreen ||
+    page is LumaTemplateGalleryScreen;
 
 bool _isQuranReader(Widget page) =>
     page is MushafScreen ||
