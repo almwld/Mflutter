@@ -4,6 +4,7 @@ import 'package:lottie/lottie.dart';
 
 import 'luma_template_catalog.dart';
 import 'luma_physics_overlay.dart';
+import 'luma_gpu_scene_view.dart';
 
 /// Shared motion runtime for non-Mushaf screens in Mudabbir.
 ///
@@ -321,18 +322,34 @@ class _LumaScreenExperienceState extends State<LumaScreenExperience>
     return Stack(
       fit: StackFit.expand,
       children: [
-        if (widget.enabled && template?.assetPath != null)
+        if (widget.enabled && template != null)
           Positioned.fill(
             child: IgnorePointer(
               child: Opacity(
                 opacity: .14,
                 child: RepaintBoundary(
-                  child: Lottie.asset(
-                    template!.assetPath!,
-                    fit: BoxFit.cover,
-                    repeat: true,
-                    animate: !motionDisabled,
-                  ),
+                  child: template.renderer == LumaRenderer.lumaGl
+                      ? LumaGpuSceneView(
+                          sceneId: _gpuSceneFor(template.physics),
+                          quality: _activeQuality ?? template.quality,
+                          enabled: !motionDisabled,
+                          fallback: template.assetPath == null
+                              ? const SizedBox.expand()
+                              : Lottie.asset(
+                                  template.assetPath!,
+                                  fit: BoxFit.cover,
+                                  repeat: true,
+                                  animate: !motionDisabled,
+                                ),
+                        )
+                      : template.assetPath == null
+                          ? const SizedBox.expand()
+                          : Lottie.asset(
+                              template.assetPath!,
+                              fit: BoxFit.cover,
+                              repeat: true,
+                              animate: !motionDisabled,
+                            ),
                 ),
               ),
             ),
@@ -363,6 +380,14 @@ class _LumaScreenExperienceState extends State<LumaScreenExperience>
 
 /// Adds a non-blocking response to real pointer input while leaving the
 /// underlying screen's gestures, buttons and semantics in control.
+String _gpuSceneFor(LumaPhysicsProfile physics) => switch (physics) {
+      LumaPhysicsProfile.knowledgeGraph => 'knowledge-network',
+      LumaPhysicsProfile.fluid => 'liquid-surface',
+      LumaPhysicsProfile.none ||
+      LumaPhysicsProfile.particles ||
+      LumaPhysicsProfile.orbital => 'particle-space',
+    };
+
 class _LumaTouchFeedback extends StatefulWidget {
   const _LumaTouchFeedback({
     required this.profile,
