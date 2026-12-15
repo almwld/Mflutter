@@ -8,9 +8,9 @@ concurrency:
 
 on:
   push:
-    branches: [ main, feat/islamic-companion-luma-kufi-restoration, fix/mudabbir-whisper-llama-ggml-isolation ]
+    branches: [ main, feat/islamic-companion-luma-kufi-restoration, fix/mudabbir-whisper-llama-ggml-isolation, recovery/luma-whisper-ggml-cpu-fix ]
   pull_request:
-    branches: [ main, feat/islamic-companion-luma-kufi-restoration ]
+    branches: [ main, feat/islamic-companion-luma-kufi-restoration, recovery/unified-three-months-2026-12-16 ]
   workflow_dispatch:
 
 jobs:
