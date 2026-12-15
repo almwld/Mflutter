@@ -240,6 +240,11 @@ if(NOT TARGET ggml-base)
     message(FATAL_ERROR "Whisper GGML base target is missing; cannot isolate its SONAME.")
 endif()
 set_target_properties(ggml-base PROPERTIES OUTPUT_NAME "whisper_ggml_base")
+// GIANT_AGENT_ISOLATE_GGML_CPU_SONAME
+if(NOT TARGET ggml-cpu)
+    message(FATAL_ERROR "Whisper GGML CPU target is missing; cannot isolate its SONAME.")
+endif()
+set_target_properties(ggml-cpu PROPERTIES OUTPUT_NAME "whisper_ggml_cpu")
 """
         cmake_source = cmake_source.replace(ggml_anchor, isolation, 1)
         changed = True
@@ -268,6 +273,14 @@ set_target_properties(ggml-base PROPERTIES OUTPUT_NAME "whisper_ggml_base")
             1,
         )
         changed = True
+    private_cpu_load = 'System.loadLibrary("whisper_ggml_cpu")'
+    if private_cpu_load not in source:
+        source = source.replace(
+            private_ggml_load,
+            private_ggml_load + chr(10) + '        ' + private_cpu_load,
+            1,
+        )
+        changed = True
 
     engine_load = 'System.loadLibrary("whisper")'
     bridge_load = 'System.loadLibrary("whisper_jni")'
@@ -280,6 +293,40 @@ set_target_properties(ggml-base PROPERTIES OUTPUT_NAME "whisper_ggml_base")
         context.write_text(source, encoding="utf-8")
         print(f"Patched {context}: load libwhisper.so engine then libwhisper_jni.so JNI bridge.")
     return changed
+
+
+def verify_whisper_ggml_isolation(root: Path) -> None:
+    """Fail closed unless Whisper's private GGML SONAME and loader order are explicit."""
+    cmake = root / "android" / "src" / "main" / "cpp" / "CMakeLists.txt"
+    context = root / "android" / "src" / "main" / "kotlin" / "io" / "github" / "govindtank" / "flutter_whisper" / "WhisperContext.kt"
+    cmake_source = cmake.read_text(encoding="utf-8")
+    kotlin_source = context.read_text(encoding="utf-8")
+
+    required_cmake = (
+        "if(NOT TARGET ggml-base)",
+        'set_target_properties(ggml-base PROPERTIES OUTPUT_NAME "whisper_ggml_base")',
+        "if(NOT TARGET ggml-cpu)",
+        'set_target_properties(ggml-cpu PROPERTIES OUTPUT_NAME "whisper_ggml_cpu")',
+    )
+    missing = [item for item in required_cmake if item not in cmake_source]
+    if missing:
+        raise RuntimeError("Whisper GGML SONAME isolation is incomplete: " + "; ".join(missing))
+
+    required_loads = (
+        'System.loadLibrary("whisper_ggml_base")',
+        'System.loadLibrary("whisper_ggml_cpu")',
+        'System.loadLibrary("ggml")',
+        'System.loadLibrary("whisper")',
+        'System.loadLibrary("whisper_jni")',
+    )
+    positions = [kotlin_source.find(item) for item in required_loads]
+    if any(position < 0 for position in positions) or positions != sorted(positions):
+        raise RuntimeError(
+            "Whisper native load order must be private GGML base, ggml, whisper engine, then JNI bridge."
+        )
+    if 'System.loadLibrary("ggml-base")' in kotlin_source:
+        raise RuntimeError("Whisper must not load Llama's libggml-base.so by its generic name.")
+    print("Verified Whisper SONAME isolation and deterministic native load order.")
 
 
 def patch_plugin_native_diagnostics(root: Path) -> bool:
@@ -405,6 +452,7 @@ def main() -> int:
     prepare_native_engine(root)
     patch_whisper_model_metadata(root)
     patch_whisper_context_libraries(root)
+    verify_whisper_ggml_isolation(root)
     patch_native_inference_threads(root)
     patch_plugin_native_diagnostics(root)
     native = root / "android" / "src" / "main" / "cpp" / "whisper_jni.cpp"
