@@ -69,6 +69,7 @@ flutter:
     - assets/fonts/
     - assets/images/
     - assets/luma_scene/
+    - assets/luma/
     - assets/voice_models/ggml-base.bin.gz
     - assets/voice_models/nabra-82m-arabic-int8.tar.bz2
   fonts:
