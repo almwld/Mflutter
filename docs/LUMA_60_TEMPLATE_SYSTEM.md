@@ -37,11 +37,12 @@ source data.
   animation and derives motion timing and interaction offsets from metadata.
 - Existing Flutter routes remain the source of truth for navigation and domain
   behavior.
-- The template gallery's procedural glyphs preview the declared physics family
-  (particles, orbital, fluid, knowledge graph, or neutral). Active screens also
-  receive a low-opacity overlay for that family: existing Flutter particle and
-  fluid effects are reused, while orbital and graph motifs are painted locally.
-  These are visual effects, not a connected physics solver.
+- Each gallery card previews its own bundled Lottie vector composition. The
+  preview is selected per template rather than reusing one shared glyph as the
+  only visual. The actual route retains its existing content and domain logic.
+- Particle and knowledge-network overlays run the Dart XPBD distance-constraint
+  solver. Orbital and fluid profiles remain presentation effects; none of these
+  modes claims native Jolt rigid-body simulation.
 - Rive and Lottie remain Flutter-native renderers. The imported favorite
   Lottie animation is used in the empty Favorites state; the Rive icon adapter
   is used for the Star Sky close control.
@@ -69,11 +70,12 @@ miscounted as 60 completed full-screen animation assets.
 
 ## Asset completion boundary
 
-The catalogue defines 60 reusable presets and bundles 60 original Lottie
-motion layers. These are individually named files, but they are not yet 60
-bespoke full-screen compositions or domain-specific screen implementations.
-The gallery and motion runtime must not be described as completion of all 60
-independent screen designs.
+The catalogue defines 60 reusable presets and now bundles 60 separate,
+original vector compositions. Their geometry families, layering, color palettes
+and motion timing vary by template. The compositions are motion/preview assets;
+they do not by themselves constitute 60 complete domain-specific screens.
+Those screens still reuse 41 existing route files and their original business
+logic.
 
 Do not copy assets from an asset marketplace without checking the individual
 asset license and attribution requirements. Prefer official sample assets or
@@ -113,7 +115,8 @@ which is the local Flutter asset directory loaded by `LumaGpuSceneView`.
 
 A physics profile in the catalogue is a routing and presentation contract.
 Particle and knowledge-network overlays use the Dart XPBD distance-constraint
-solver in `luma_xpbd_simulation.dart`. Native Jolt Physics is not present in this
-repository snapshot: there is no Android/iOS host project or CMake/native build
-scaffold to compile and load its library. Jolt rigid bodies, collision callbacks,
-and two-way coupling remain unimplemented; do not mark them as connected.
+solver in `luma_xpbd_simulation.dart`, driven by a route-owned ticker that is
+muted for reduced motion, power-save mode, or the neutral profile. Native Jolt
+Physics is not present in this repository snapshot: there is no Android/iOS host
+project or CMake/native build scaffold to compile and load its library. Jolt
+rigid bodies, collision callbacks, and two-way coupling remain unimplemented.

@@ -52,7 +52,7 @@ class LumaTemplateDefinition {
   /// renderer metadata points to Rive or the dedicated GPU surface.
   LumaRenderer get motionRenderer => assetPath == null ? renderer : LumaRenderer.lottie;
 
-  /// False until a real, licensed .riv/.json asset is checked into assets/luma.
+  /// True when the corresponding bundled motion file is present and attributed.
   final bool assetImported;
 
   /// Quran quotations and source text may be presented, never rewritten by motion.

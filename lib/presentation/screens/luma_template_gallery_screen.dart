@@ -281,6 +281,7 @@ class _TemplateCard extends StatelessWidget {
                             template.assetPath!,
                             fit: BoxFit.contain,
                             repeat: true,
+                            animate: selected,
                           ),
                         ),
                       ),
