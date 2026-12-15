@@ -32,6 +32,14 @@ class TextTransformer {
       (rune >= 0x06D6 && rune <= 0x06ED) ||
       (rune >= 0x08D3 && rune <= 0x08FF);
 
+  /// Removes Arabic vocalization and Quranic annotation marks for alternate
+  /// display fonts only. Canonical Quran source strings are never modified.
+  static String removeArabicMarks(String text) {
+    return String.fromCharCodes(
+      text.runes.where((rune) => !_isArabicMark(rune)),
+    );
+  }
+
   static String toMusnad(String text) => _map(text, musnadMap);
   static String toHieroglyphic(String text) => _map(text, hieroglyphMap);
 
