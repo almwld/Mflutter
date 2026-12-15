@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:lottie/lottie.dart';
 
 import '../experience/luma_template_catalog.dart';
 import '../experience/luma_screen_experience.dart';
@@ -262,12 +263,28 @@ class _TemplateCard extends StatelessWidget {
             children: [
               SizedBox(
                 height: 88,
-                child: CustomPaint(
-                  painter: _TemplateGlyphPainter(
-                    physics: template.physics,
-                    accent: accent,
-                    seed: template.id.hashCode,
-                  ),
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    CustomPaint(
+                      painter: _TemplateGlyphPainter(
+                        physics: template.physics,
+                        accent: accent,
+                        seed: template.id.hashCode,
+                      ),
+                    ),
+                    if (template.assetPath != null)
+                      IgnorePointer(
+                        child: Opacity(
+                          opacity: .78,
+                          child: Lottie.asset(
+                            template.assetPath!,
+                            fit: BoxFit.contain,
+                            repeat: true,
+                          ),
+                        ),
+                      ),
+                  ],
                 ),
               ),
               Padding(
@@ -285,7 +302,7 @@ class _TemplateCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      'المحرك المستهدف: ${_rendererLabel(template.renderer)} · ${_interactionLabel(template.interaction)}',
+                      'حركة فعلية: ${_rendererLabel(template.motionRenderer)} · ${_interactionLabel(template.interaction)}',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: Theme.of(context).textTheme.labelSmall?.copyWith(
@@ -295,7 +312,7 @@ class _TemplateCard extends StatelessWidget {
                     const SizedBox(height: 3),
                     Text(
                       template.assetImported
-                          ? 'أصل الحركة مستورد'
+                          ? 'ملف Lottie مضمّن'
                           : 'أصل الحركة غير مستورد · يعمل تأثير Flutter المتاح',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
