@@ -684,6 +684,7 @@ String _lumaScreenIdFor(Widget page) {
   if (page is ChangeNotifierProvider<TrainingProvider>) return 'training_screen';
   if (page is ARLensScreen) return 'ar_lens_screen';
   if (page is AIAdvancedScreen) return 'ai_advanced_screen';
+  if (page is AgentsScreen) return 'agent_console_screen';
 
   final typeName = page.runtimeType.toString().replaceFirst(RegExp(r'<.*>'), '');
   final snakeCase = typeName
