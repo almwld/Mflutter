@@ -33,6 +33,7 @@ class _LumaGpuSceneViewState extends State<LumaGpuSceneView> {
   WebViewController? _webViewController;
   bool _failed = false;
   bool _loading = false;
+  int _generation = 0;
 
   @override
   void initState() {
@@ -44,8 +45,10 @@ class _LumaGpuSceneViewState extends State<LumaGpuSceneView> {
   void didUpdateWidget(covariant LumaGpuSceneView oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.enabled != widget.enabled) {
+      _generation++;
       if (widget.enabled) {
         _failed = false;
+        _loading = false;
         _createWebView();
       } else {
         _webViewController = null;
@@ -73,9 +76,11 @@ class _LumaGpuSceneViewState extends State<LumaGpuSceneView> {
   Future<void> _createWebView() async {
     if (_loading || !mounted) return;
     _loading = true;
+    final generation = ++_generation;
     final controller = WebViewController();
     try {
       await controller.setJavaScriptMode(JavaScriptMode.unrestricted);
+      if (!_isCurrentGeneration(generation)) return;
       await controller.addJavaScriptChannel(
         'MudabbirLuma',
         onMessageReceived: (message) {
@@ -92,6 +97,7 @@ class _LumaGpuSceneViewState extends State<LumaGpuSceneView> {
           }
         },
       );
+      if (!_isCurrentGeneration(generation)) return;
       await controller.setNavigationDelegate(
         NavigationDelegate(
           onPageFinished: (_) {
@@ -103,19 +109,24 @@ class _LumaGpuSceneViewState extends State<LumaGpuSceneView> {
           },
         ),
       );
-      if (!mounted || !widget.enabled) return;
+      if (!_isCurrentGeneration(generation)) return;
       setState(() {
         _webViewController = controller;
         _failed = false;
       });
       await controller.loadFlutterAsset('assets/luma_scene/index.html');
+      if (!_isCurrentGeneration(generation)) return;
     } catch (error) {
+      if (!_isCurrentGeneration(generation)) return;
       widget.onEvent?.call({'type': 'webview_error', 'message': '$error'});
-      if (mounted) setState(() => _failed = true);
+      setState(() => _failed = true);
     } finally {
-      _loading = false;
+      if (generation == _generation) _loading = false;
     }
   }
+
+  bool _isCurrentGeneration(int generation) =>
+      mounted && widget.enabled && generation == _generation;
 
   Future<void> _runSceneCommand(String method, String value) async {
     final controller = _webViewController;
