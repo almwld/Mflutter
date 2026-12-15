@@ -203,8 +203,6 @@ jobs:
         run: flutter test --concurrency=2 --reporter expanded
 
 
-      - name: Test LUMA screen, template catalog and imported assets
-        run: flutter test test/luma_screen_experience_test.dart test/luma_content_motion_test.dart test/luma_template_catalog_test.dart test/luma_asset_manifest_test.dart
 
       - name: Generate launcher icons
         run: dart run flutter_launcher_icons
