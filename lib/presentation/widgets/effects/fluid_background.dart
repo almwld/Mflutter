@@ -167,7 +167,7 @@ class GoldenParticles extends StatefulWidget {
 class _GoldenParticlesState extends State<GoldenParticles>
     with SingleTickerProviderStateMixin {
   late AnimationController _controller;
-  late List<GoldenParticle> _particles;
+  late List<Particle> _particles;
 
   @override
   void initState() {
@@ -179,7 +179,7 @@ class _GoldenParticlesState extends State<GoldenParticles>
 
     _particles = List.generate(
       widget.particleCount,
-      (index) => GoldenParticle.random(),
+      (index) => Particle.random(),
     );
   }
 
@@ -195,7 +195,7 @@ class _GoldenParticlesState extends State<GoldenParticles>
       animation: _controller,
       builder: (context, child) {
         return CustomPaint(
-          painter: GoldenParticlePainter(
+          painter: ParticlePainter(
             particles: _particles,
             animation: _controller.value,
             speed: widget.speed,
@@ -208,17 +208,17 @@ class _GoldenParticlesState extends State<GoldenParticles>
 }
 
 /// =============================================================================
-/// GoldenParticle - جسيم
+/// Particle - جسيم
 /// =============================================================================
 
-class GoldenParticle {
+class Particle {
   final double x;
   final double y;
   final double size;
   final double speed;
   final double opacity;
 
-  GoldenParticle({
+  Particle({
     required this.x,
     required this.y,
     required this.size,
@@ -226,9 +226,9 @@ class GoldenParticle {
     required this.opacity,
   });
 
-  factory GoldenParticle.random() {
+  factory Particle.random() {
     final random = Random();
-    return GoldenParticle(
+    return Particle(
       x: random.nextDouble(),
       y: random.nextDouble(),
       size: random.nextDouble() * 4 + 2,
@@ -239,15 +239,15 @@ class GoldenParticle {
 }
 
 /// =============================================================================
-/// GoldenParticlePainter - رسام الجسيمات
+/// ParticlePainter - رسام الجسيمات
 /// =============================================================================
 
-class GoldenParticlePainter extends CustomPainter {
-  final List<GoldenParticle> particles;
+class ParticlePainter extends CustomPainter {
+  final List<Particle> particles;
   final double animation;
   final double speed;
 
-  GoldenParticlePainter({
+  ParticlePainter({
     required this.particles,
     required this.animation,
     required this.speed,
@@ -269,7 +269,7 @@ class GoldenParticlePainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(GoldenParticlePainter oldDelegate) =>
+  bool shouldRepaint(ParticlePainter oldDelegate) =>
       animation != oldDelegate.animation;
 }
 
