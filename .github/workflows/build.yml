@@ -8,7 +8,7 @@ concurrency:
 
 on:
   push:
-    branches: [ main, feat/islamic-companion-luma-kufi-restoration, fix/mudabbir-whisper-llama-ggml-isolation, recovery/luma-whisper-ggml-cpu-fix ]
+    branches: [ main, recovery/unified-three-months-2026-12-16, feat/islamic-companion-luma-kufi-restoration, fix/mudabbir-whisper-llama-ggml-isolation, recovery/luma-whisper-ggml-cpu-fix ]
   pull_request:
     branches: [ main, feat/islamic-companion-luma-kufi-restoration, recovery/unified-three-months-2026-12-16 ]
   workflow_dispatch:
@@ -265,6 +265,9 @@ jobs:
       - name: Test nucleus core contracts
         run: flutter test test/nucleus_service_test.dart
 
+      - name: Run complete Flutter regression suite
+        run: flutter test --concurrency=2 --reporter expanded
+
       - name: Test Luma screen and content motion
         run: flutter test test/luma_screen_experience_test.dart test/luma_content_motion_test.dart
 
@@ -374,18 +377,18 @@ jobs:
             echo "::notice::Appetize upload skipped. Configure APPETIZE_API_TOKEN in repository Actions secrets."
           fi
 
-      - name: Upload Zion OS to Appetize
+      - name: Upload Mudabbir to Appetize
         id: appetize
-        if: ${{ steps.appetize-config.outputs.enabled == 'true' }}
+        if: ${{ github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/recovery/unified-three-months-2026-12-16') && steps.appetize-config.outputs.enabled == 'true' }}
         uses: appetizeio/github-action-appetize@v1.1.0
         with:
           apiToken: ${{ secrets.APPETIZE_API_TOKEN }}
           publicKey: ${{ secrets.APPETIZE_PUBLIC_KEY }}
           appFile: build/app/outputs/flutter-apk/app-arm64-v8a-release.apk
           platform: android
-          note: "Zion OS - Mudabbir CI run ${{ github.run_number }}"
-          buttonText: "Open Zion OS"
-          postSessionButtonText: "Restart Zion OS"
+          note: "Mudabbir ARM64 release - run #${{ github.run_number }} - ${{ github.sha }}"
+          buttonText: "Open Mudabbir"
+          postSessionButtonText: "Restart Mudabbir"
 
 
       - name: Upload armeabi-v7a
@@ -416,7 +419,7 @@ jobs:
           APPETIZE_CONFIGURED: ${{ steps.appetize-config.outputs.enabled }}
         run: |
           {
-            echo "# Zion OS — Build summary"
+            echo "## Mudabbir — Build summary"
             echo
             echo "| Item | Result |"
             echo "|---|---|"
@@ -426,22 +429,37 @@ jobs:
             echo "| x86_64 artifact | ${X86_OUTCOME:-not-run} |"
             echo "| Appetize cloud upload | ${APPETIZE_OUTCOME:-not-run} |"
             echo
-            if [ -n "$APPETIZE_BUILD_ID" ]; then
-              echo "## Open Zion OS in Appetize"
+            if [ "$BUILD_OUTCOME" != "success" ]; then
+              echo "## Appetize cloud test"
               echo
-              echo "[Launch Zion OS in Appetize](https://appetize.io/app/$APPETIZE_BUILD_ID)"
+              echo "Skipped: the APK build did not succeed."
+            elif [ "$ARM64_OUTCOME" != "success" ]; then
+              echo "## Appetize cloud test"
+              echo
+              echo "Skipped: the arm64-v8a APK artifact was not uploaded."
+            elif [ "$APPETIZE_OUTCOME" = "success" ] && [ -n "$APPETIZE_BUILD_ID" ]; then
+              echo "Appetize upload completed successfully for the arm64-v8a release APK."
+              echo
+              echo "## Open Mudabbir in Appetize"
+              echo
+              echo "[Launch Mudabbir in Appetize](https://appetize.io/app/$APPETIZE_BUILD_ID)"
               echo
               echo "Appetize build ID: $APPETIZE_BUILD_ID"
             elif [ "$APPETIZE_CONFIGURED" != "true" ]; then
               echo "## Appetize cloud test"
               echo
               echo "Not uploaded: add the APPETIZE_API_TOKEN Actions secret. Optionally add APPETIZE_PUBLIC_KEY to update an existing Appetize app instead of creating a new one."
+            elif [ "$APPETIZE_OUTCOME" = "skipped" ]; then
+              echo "## Appetize cloud test"
+              echo
+              echo "Skipped: uploads run only on push builds to main or the unified recovery branch."
             else
               echo "## Appetize cloud test"
               echo
-              echo "Upload did not produce an Appetize build ID. Check the Upload Zion OS to Appetize step logs."
+              echo "Upload failed. Check the Upload Mudabbir to Appetize step logs."
             fi
             echo
             echo "Commit: $GITHUB_SHA"
             echo "Workflow run: [#$GITHUB_RUN_NUMBER]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID)"
+            echo "Job summary generated at run-time."
           } >> "$GITHUB_STEP_SUMMARY"
