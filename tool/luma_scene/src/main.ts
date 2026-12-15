@@ -35,7 +35,7 @@ const FRAGMENT_SHADERS: Record<SceneId, string> = {
     'vec3 col=mix(vec3(0.003,0.008,0.025),vec3(0.018,0.045,0.12),clamp(p.y/900.0,0.0,1.0));',
     'col+=vec3(0.08,0.12,0.32)*neb+vec3(0.04,0.12,0.2)*dust;',
     'col+=vec3(0.66,0.82,1.0)*star*(0.45+0.55*h(c+vec2(19.0,7.0)));outColor=vec4(col,1.0);}'
-  ].join('\\n'),
+  ].join('\n'),
   'knowledge-network': [
     '#version 300 es','precision highp float;layout(location=0) out vec4 outColor;',
     'float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}',
@@ -45,7 +45,7 @@ const FRAGMENT_SHADERS: Record<SceneId, string> = {
     'float links=max(1.0-smoothstep(0.012,0.035,seg(q,vec2(-0.5,-0.5),vec2(0.5,0.5))),1.0-smoothstep(0.012,0.035,seg(q,vec2(-0.5,0.5),vec2(0.5,-0.5))));',
     'float active=step(0.78,h(c));vec3 col=vec3(0.006,0.025,0.045)+vec3(0.015,0.13,0.17)*grid*0.45;',
     'col+=vec3(0.02,0.22,0.28)*links*active*0.7+vec3(0.12,0.75,0.82)*node*(0.35+active*0.65);outColor=vec4(col,1.0);}'
-  ].join('\\n'),
+  ].join('\n'),
   'liquid-surface': [
     '#version 300 es','precision highp float;layout(location=0) out vec4 outColor;',
     'void main(){vec2 p=gl_FragCoord.xy*0.012;float a=sin(p.x*1.1+sin(p.y*0.55)*1.8);',
@@ -53,7 +53,7 @@ const FRAGMENT_SHADERS: Record<SceneId, string> = {
     'float ridge=1.0-smoothstep(0.025,0.12,abs(f-0.18));float glow=exp(-abs(f)*1.8);',
     'vec3 col=mix(vec3(0.004,0.025,0.055),vec3(0.015,0.28,0.34),0.22+glow*0.48);',
     'col+=vec3(0.08,0.52,0.62)*ridge*0.7+vec3(0.02,0.12,0.2)*(0.5+0.5*sin(p.y*0.15));outColor=vec4(col,1.0);}'
-  ].join('\\n'),
+  ].join('\n'),
 };
 
 const WGSL_SHADER = `
@@ -141,7 +141,7 @@ class MudabbirAnimationLoop extends AnimationLoopTemplate {
   }
 
   override onFinalize(): void {
-    for (final model of this.models.values()) model.destroy();
+    for (const model of this.models.values()) model.destroy();
     this.models.clear();
   }
 }
@@ -204,8 +204,7 @@ window.LumaScene = {
         canvas.style.animationPlayState =
           quality === 'powerSave' ? 'paused' : 'running';
       }
-      if (quality === 'powerSave' || quality === 'low') loop?.stop();
-      else loop?.start();
+      loop?.start();
       send('quality_changed');
     }
   },
