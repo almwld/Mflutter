@@ -21,7 +21,7 @@ class MushafVariantScreen extends StatefulWidget {
 class _MushafVariantScreenState extends State<MushafVariantScreen> {
   late final PageController _controller;
   int _page = 1;
-  MushafVariantMode _mode = MushafVariantMode.uthmani;
+  MushafVariantMode _mode = MushafVariantMode.kufi;
 
   static const _paper = Color(0xFFF8F1E4);
   Color get _pageBackground => QuranPageThemeService.background(_pageTheme);
@@ -213,7 +213,7 @@ class _MushafVariantScreenState extends State<MushafVariantScreen> {
                 (MushafVariantMode.musnad, 'المسند', 'حروف المسند مع تثبيت مواضع السطور'),
                 (MushafVariantMode.dotless, 'بدون نقاط مع التشكيل', 'إزالة نقاط الحروف مع إبقاء علامات التشكيل'),
                 (MushafVariantMode.dotlessPlain, 'بدون نقاط أو تشكيل', 'إزالة نقاط الحروف وعلامات التشكيل من العرض فقط'),
-                (MushafVariantMode.kufi, 'كوفي تجريبي', 'عرض تقريبي؛ لا يتوفر ملف خط كوفي مستقل حالياً'),
+                (MushafVariantMode.kufi, 'الكوفي القديم العتيق', 'خط MudabbirOld الأصلي بطابع المصاحف القرآنية المبكرة'),
                 (MushafVariantMode.hieroglyphic, 'هيروغليفي', 'رموز هيروغليفية داخل تخطيط السطور نفسه'),
               ])
                 ListTile(
@@ -292,7 +292,7 @@ class _VariantPage extends StatelessWidget {
       case MushafVariantMode.dotlessPlain:
         return 'Amiri';
       case MushafVariantMode.kufi:
-        return 'Amiri';
+        return 'MudabbirOld';
       case MushafVariantMode.hieroglyphic:
         return 'NotoSansEgyptianHieroglyphs';
     }
