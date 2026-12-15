@@ -189,6 +189,9 @@ jobs:
       - name: Test nucleus core contracts
         run: flutter test test/nucleus_service_test.dart
 
+      - name: Run complete Flutter regression suite
+        run: flutter test --concurrency=2 --reporter expanded
+
 
       - name: Generate launcher icons
         run: dart run flutter_launcher_icons
