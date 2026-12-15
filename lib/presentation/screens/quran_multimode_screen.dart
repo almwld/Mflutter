@@ -139,6 +139,9 @@ class _QuranMultiModeScreenState extends State<QuranMultiModeScreen> {
       fontSize: _currentMode == QuranMode.musnad ? 28 :
                 _currentMode == QuranMode.hieroglyphic ? 30 : 22,
       fontFamily: modeFonts[_currentMode],
+      fontFamilyFallback: _currentMode == QuranMode.oldArabic
+          ? const ['Amiri']
+          : null,
       fontWeight: _currentMode == QuranMode.uthmaniGold ? FontWeight.bold : FontWeight.normal,
       color: modeColors[_currentMode],
       height: 2.2,
