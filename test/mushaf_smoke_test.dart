@@ -10,10 +10,13 @@ void main() {
     await tester.pumpWidget(const MudabbirApp());
     expect(find.byType(SplashScreen), findsOneWidget);
 
-    // The splash route is replaced by a timer. Avoid pumpAndSettle here:
-    // the home screen may contain ongoing animations that never settle.
-    await tester.pump(const Duration(milliseconds: 800));
-    await tester.pump();
+    // The splash waits for local Nucleus initialization before navigating.
+    // Pump in bounded increments rather than assuming a fixed 800 ms delay;
+    // the home screen contains repeating animations, so avoid pumpAndSettle.
+    for (var i = 0; i < 50 && find.byType(HomeScreen).evaluate().isEmpty; i++) {
+      await tester.pump(const Duration(milliseconds: 200));
+      await tester.pump();
+    }
 
     expect(find.byType(HomeScreen), findsOneWidget);
     expect(find.byType(MushafScreen), findsNothing);
