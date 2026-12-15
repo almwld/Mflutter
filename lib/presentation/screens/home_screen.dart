@@ -639,7 +639,7 @@ class _MoreScreenState extends State<MoreScreen> {
                 leading: Icon(item.$2, color: Theme.of(context).colorScheme.primary),
                 title: Text(item.$1),
                 trailing: Icon(Icons.chevron_left_rounded, color: Theme.of(context).colorScheme.onSurface.withOpacity(.55)), 
-                onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => _isQuranReader(item.$3) ? item.$3 : LumaScreenExperience(screenId: _lumaScreenIdFor(item.$3), child: item.$3))),
+                onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => _isQuranReader(item.$3) || _hasOwnLumaExperience(item.$3) ? item.$3 : LumaScreenExperience(screenId: _lumaScreenIdFor(item.$3), child: item.$3))),
               ),
             ),
           )),
@@ -665,6 +665,9 @@ String _lumaScreenIdFor(Widget page) {
       .toLowerCase();
   return snakeCase.endsWith('_screen') ? snakeCase : '${snakeCase}_screen';
 }
+
+bool _hasOwnLumaExperience(Widget page) =>
+    page is StarSkyScreen || page is VideoStudioScreen;
 
 bool _isQuranReader(Widget page) =>
     page is MushafScreen ||
