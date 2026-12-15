@@ -33,6 +33,16 @@ jobs:
           channel: stable
           cache: true
 
+      - name: Setup Node for LUMA GPU scenes
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Build local luma.gl scene bundle
+        run: |
+          npm install --prefix tool/luma_scene --no-audit --no-fund
+          npm run build --prefix tool/luma_scene
+
       - name: Generate Android host project
         run: |
           flutter create --platforms=android --project-name mudabbir_al_asrar --org com.mudabbir .
