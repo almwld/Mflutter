@@ -48,7 +48,7 @@ class TwoBoneIk {
             distance * distance) /
         (2 * distance);
     final heightSquared = upperLength * upperLength - along * along;
-    final height = heightSquared <= 0 ? 0 : _sqrt(heightSquared);
+    final height = heightSquared <= 0 ? 0.0 : _sqrt(heightSquared);
     final joint = root + direction * along + bend * height;
     final end = root + direction * distance;
 
