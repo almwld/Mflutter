@@ -56,13 +56,62 @@ class LumaMotionProfile {
       };
 }
 
+LumaMotionProfile _motionProfileFor(LumaScreenExperience widget) {
+  final templateId = widget.templateId ??
+      LumaTemplateCatalog.defaultTemplateIdForScreen(widget.screenId);
+  final template = templateId == null
+      ? null
+      : LumaTemplateCatalog.byId[templateId];
+
+  final preset = widget.preset ??
+      (template == null
+          ? LumaMotionPreset.knowledge
+          : template.interaction == LumaInteractionProfile.conversation
+              ? LumaMotionPreset.conversation
+              : template.renderer == LumaRenderer.lumaGl ||
+                      template.physics == LumaPhysicsProfile.particles ||
+                      template.physics == LumaPhysicsProfile.orbital ||
+                      template.physics == LumaPhysicsProfile.fluid
+                  ? LumaMotionPreset.cosmos
+                  : template.renderer == LumaRenderer.lottie ||
+                          template.interaction ==
+                              LumaInteractionProfile.adaptiveCards
+                      ? LumaMotionPreset.tool
+                      : LumaMotionPreset.knowledge);
+
+  final base = LumaMotionProfile.forPreset(preset);
+  if (template == null) return base;
+
+  final interactionOffset = switch (template.interaction) {
+    LumaInteractionProfile.orbitSelect => const Offset(.025, .055),
+    LumaInteractionProfile.dragExplore => const Offset(.035, .045),
+    LumaInteractionProfile.conversation => const Offset(0, .025),
+    LumaInteractionProfile.adaptiveCards => const Offset(0, .02),
+    _ => base.beginOffset,
+  };
+  final durationFactor = switch (template.quality) {
+    LumaQualityTier.high => 1.0,
+    LumaQualityTier.balanced => 1.08,
+    LumaQualityTier.low => .92,
+    LumaQualityTier.powerSave => .55,
+  };
+
+  return LumaMotionProfile(
+    duration: Duration(
+      milliseconds: (base.duration.inMilliseconds * durationFactor).round(),
+    ),
+    beginOffset: interactionOffset,
+    beginScale: base.beginScale,
+  );
+}
+
 /// One consistent entrance language, with a profile selected by each screen.
 /// Pass [enabled] only when the route/tab is visible. Never use this wrapper
 /// around the primary Mushaf, QCF reader, Quran indexes, or Quran page views.
 class LumaScreenExperience extends StatefulWidget {
   const LumaScreenExperience({
     required this.child,
-    this.preset = LumaMotionPreset.knowledge,
+    this.preset,
     this.screenId,
     this.templateId,
     this.enabled = true,
@@ -70,7 +119,7 @@ class LumaScreenExperience extends StatefulWidget {
   });
 
   final Widget child;
-  final LumaMotionPreset preset;
+  final LumaMotionPreset? preset;
   final String? screenId;
   final String? templateId;
   final bool enabled;
@@ -92,7 +141,7 @@ class _LumaScreenExperienceState extends State<LumaScreenExperience>
   @override
   void initState() {
     super.initState();
-    final profile = LumaMotionProfile.forPreset(widget.preset);
+    final profile = _motionProfileFor(widget);
     _controller = AnimationController(vsync: this, duration: profile.duration);
     _configureAnimations(profile);
     if (widget.enabled) _controller.forward();
@@ -115,13 +164,18 @@ class _LumaScreenExperienceState extends State<LumaScreenExperience>
   @override
   void didUpdateWidget(covariant LumaScreenExperience oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.preset != widget.preset) {
-      final profile = LumaMotionProfile.forPreset(widget.preset);
+    if (oldWidget.preset != widget.preset ||
+        oldWidget.screenId != widget.screenId ||
+        oldWidget.templateId != widget.templateId) {
+      final profile = _motionProfileFor(widget);
       _controller.duration = profile.duration;
       _configureAnimations(profile);
     }
     if (widget.enabled &&
-        (!oldWidget.enabled || oldWidget.preset != widget.preset)) {
+        (!oldWidget.enabled ||
+            oldWidget.preset != widget.preset ||
+            oldWidget.screenId != widget.screenId ||
+            oldWidget.templateId != widget.templateId)) {
       _controller.forward(from: 0);
     }
     if (!widget.enabled && oldWidget.enabled) {
