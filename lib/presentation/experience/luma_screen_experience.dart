@@ -318,6 +318,14 @@ class _LumaScreenExperienceState extends State<LumaScreenExperience>
               ),
             ),
           );
+    final interactiveContent =
+        widget.enabled && template != null && !motionDisabled
+            ? _LumaTouchFeedback(
+                profile: template.interaction,
+                accent: Theme.of(context).colorScheme.secondary,
+                child: content,
+              )
+            : content;
 
     return Stack(
       fit: StackFit.expand,
@@ -354,7 +362,7 @@ class _LumaScreenExperienceState extends State<LumaScreenExperience>
               ),
             ),
           ),
-        content,
+        interactiveContent,
         if (widget.enabled &&
             template != null &&
             template.physics != LumaPhysicsProfile.none)
@@ -364,13 +372,6 @@ class _LumaScreenExperienceState extends State<LumaScreenExperience>
               quality: _activeQuality ?? template.quality,
               accent: Theme.of(context).colorScheme.primary,
               seed: template.id.hashCode,
-            ),
-          ),
-        if (widget.enabled && template != null && !motionDisabled)
-          Positioned.fill(
-            child: _LumaTouchFeedback(
-              profile: template.interaction,
-              accent: Theme.of(context).colorScheme.secondary,
             ),
           ),
       ],
@@ -392,10 +393,12 @@ class _LumaTouchFeedback extends StatefulWidget {
   const _LumaTouchFeedback({
     required this.profile,
     required this.accent,
+    required this.child,
   });
 
   final LumaInteractionProfile profile;
   final Color accent;
+  final Widget child;
 
   @override
   State<_LumaTouchFeedback> createState() => _LumaTouchFeedbackState();
@@ -428,7 +431,7 @@ class _LumaTouchFeedbackState extends State<_LumaTouchFeedback>
     if (_origin == null) return;
     _trail.add(event.localPosition);
     if (_trail.length > 24) _trail.removeAt(0);
-    _pulse.forward(from: 0);
+    if (_pulse.isCompleted) _pulse.forward(from: 0);
   }
 
   @override
@@ -439,27 +442,36 @@ class _LumaTouchFeedbackState extends State<_LumaTouchFeedback>
 
   @override
   Widget build(BuildContext context) {
-    return IgnorePointer(
-      ignoring: false,
-      child: Listener(
-        behavior: HitTestBehavior.translucent,
-        onPointerDown: _onDown,
-        onPointerMove: _onMove,
-        onPointerUp: (_) => _origin = null,
-        onPointerCancel: (_) => _origin = null,
-        child: RepaintBoundary(
-          child: CustomPaint(
-            painter: _LumaTouchPainter(
-              animation: _pulse,
-              origin: () => _origin,
-              trail: () => _trail,
-              profile: widget.profile,
-              accent: widget.accent,
-            ),
-            size: Size.infinite,
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        Positioned.fill(
+          child: Listener(
+            behavior: HitTestBehavior.translucent,
+            onPointerDown: _onDown,
+            onPointerMove: _onMove,
+            onPointerUp: (_) => _origin = null,
+            onPointerCancel: (_) => _origin = null,
+            child: widget.child,
           ),
         ),
-      ),
+        Positioned.fill(
+          child: IgnorePointer(
+            child: RepaintBoundary(
+              child: CustomPaint(
+                painter: _LumaTouchPainter(
+                  animation: _pulse,
+                  origin: () => _origin,
+                  trail: () => _trail,
+                  profile: widget.profile,
+                  accent: widget.accent,
+                ),
+                size: Size.infinite,
+              ),
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

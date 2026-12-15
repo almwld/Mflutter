@@ -34,7 +34,14 @@ source data.
 - The catalogue maps 60 template definitions to 41 existing screen files.
   Multiple presets may target the same screen; one is selected at a time.
 - `LumaScreenExperience` resolves the selected template before its entrance
-  animation and derives motion timing and interaction offsets from metadata.
+  animation and derives motion timing from metadata. Pointer feedback follows
+  the selected interaction profile (drag trail, orbital/knowledge rings, or
+  letter-calculation geometry) while wrapping the real screen content so its
+  existing gestures and controls continue receiving input.
+- Templates whose renderer is `lumaGl` now mount the local GPU scene surface
+  behind the Flutter route content. Physics profile selects the particle,
+  knowledge-network, or liquid scene; the bundled Lottie composition remains
+  the fallback if the GPU surface cannot initialize.
 - Existing Flutter routes remain the source of truth for navigation and domain
   behavior.
 - Each gallery card previews its own bundled Lottie vector composition. The
@@ -88,7 +95,9 @@ license, and local asset path in the asset manifest.
 - Balanced: bounded animation and moderate redraw rate.
 - Low: reduce particles, simplify shaders, and suspend idle loops.
 - Power save: stop continuous GPU animation; respond only to user interaction.
-- The GPU starfield is opt-in and uses the low quality tier on Android.
+- GPU scenes are selected by active `lumaGl` templates and remain behind
+  the existing route content; keep quality controls available to suspend
+  continuous rendering on constrained devices.
 - Dispose or pause the WebView scene when its route is hidden.
 - Measure frame time, memory, thermal state and dropped frames on Moto G Play
   2024 before enabling GPU scenes broadly.
