@@ -32,13 +32,25 @@ class _LumaRevealState extends State<LumaReveal>
   late Animation<double> _opacity;
   late Animation<double> _scale;
   late Animation<Offset> _position;
+  bool _reduceMotion = false;
 
   @override
   void initState() {
     super.initState();
     _controller = AnimationController(vsync: this, duration: widget.duration);
     _configureAnimations();
-    if (widget.enabled) _play();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _reduceMotion = MediaQuery.of(context).disableAnimations;
+    if (_reduceMotion) {
+      _controller.stop();
+      _controller.value = 1;
+    } else if (widget.enabled && _controller.value == 0) {
+      _play();
+    }
   }
 
   void _configureAnimations() {
@@ -53,10 +65,11 @@ class _LumaRevealState extends State<LumaReveal>
   }
 
   Future<void> _play() async {
+    if (_reduceMotion || !widget.enabled) return;
     if (widget.delay > Duration.zero) {
       await Future<void>.delayed(widget.delay);
     }
-    if (mounted) _controller.forward();
+    if (mounted && !_reduceMotion && widget.enabled) _controller.forward();
   }
 
   @override
@@ -69,7 +82,11 @@ class _LumaRevealState extends State<LumaReveal>
       _configureAnimations();
     }
     if (widget.enabled && !oldWidget.enabled) {
-      _controller.forward(from: 0);
+      if (_reduceMotion) {
+        _controller.value = 1;
+      } else {
+        _controller.forward(from: 0);
+      }
     }
     if (!widget.enabled && oldWidget.enabled) {
       _controller.value = 1;
@@ -84,7 +101,7 @@ class _LumaRevealState extends State<LumaReveal>
 
   @override
   Widget build(BuildContext context) {
-    if (!widget.enabled || MediaQuery.of(context).disableAnimations) {
+    if (!widget.enabled || _reduceMotion || MediaQuery.of(context).disableAnimations) {
       return widget.child;
     }
     return RepaintBoundary(
