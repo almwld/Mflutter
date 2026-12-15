@@ -1,0 +1,39 @@
+{
+  "schema_version": 1,
+  "assets": [
+    {
+      "id": "lottie_favorite",
+      "path": "assets/luma/lottie/favorite.json",
+      "renderer": "lottie",
+      "source": "https://github.com/spemer/lottie-animations-json/blob/master/ic_fav/ic_fav.json",
+      "source_repository": "https://github.com/spemer/lottie-animations-json",
+      "author": "Hyouk Seo",
+      "license": "MIT",
+      "status": "imported"
+    },
+    {
+      "id": "lottie_page_indicator",
+      "path": "assets/luma/lottie/page_indicator.json",
+      "renderer": "lottie",
+      "source": "https://github.com/spemer/lottie-animations-json/blob/master/pagination_indicator/pagination_indicator.json",
+      "source_repository": "https://github.com/spemer/lottie-animations-json",
+      "author": "Hyouk Seo",
+      "license": "MIT",
+      "status": "imported"
+    },
+    {
+      "id": "lottie_tab_transition",
+      "path": "assets/luma/lottie/tab_transition.json",
+      "renderer": "lottie",
+      "source": "https://github.com/spemer/lottie-animations-json/blob/master/animate_tab/animate_tab_1.json",
+      "source_repository": "https://github.com/spemer/lottie-animations-json",
+      "author": "Hyouk Seo",
+      "license": "MIT",
+      "status": "imported"
+    }
+  ],
+  "notes": [
+    "Only the self-contained JSON animations were imported; the floating action button animation was excluded because it references separate raster images.",
+    "These three assets are reusable motion components, not three of the 60 full-screen template slots."
+  ]
+}
