@@ -340,6 +340,7 @@ class _TemplateGlyphPainter extends CustomPainter {
           final radius = 1.1 + (i % 4) * .45;
           canvas.drawCircle(Offset(x, y), radius, node);
         }
+        break;
       case LumaPhysicsProfile.orbital:
         for (var i = 0; i < 3; i++) {
           final rect = Rect.fromCenter(
@@ -356,6 +357,7 @@ class _TemplateGlyphPainter extends CustomPainter {
           canvas.drawCircle(planet, 3.2 + i * .5, node);
         }
         canvas.drawCircle(center, 6, node);
+        break;
       case LumaPhysicsProfile.fluid:
         for (var i = 0; i < 4; i++) {
           final path = Path()..moveTo(0, size.height * (.28 + i * .16));
@@ -366,6 +368,7 @@ class _TemplateGlyphPainter extends CustomPainter {
           }
           canvas.drawPath(path, line);
         }
+        break;
       case LumaPhysicsProfile.knowledgeGraph:
         final nodes = List.generate(9, (i) {
           final angle = (i / 9) * math.pi * 2 + (seed % 11) * .1;
@@ -380,6 +383,7 @@ class _TemplateGlyphPainter extends CustomPainter {
           canvas.drawCircle(nodes[i], 3, node);
         }
         canvas.drawCircle(center, 5, node);
+        break;
       case LumaPhysicsProfile.none:
         canvas.drawCircle(center, 28, line);
         canvas.drawCircle(center, 17, line);
@@ -392,6 +396,7 @@ class _TemplateGlyphPainter extends CustomPainter {
             node,
           );
         }
+        break;
     }
   }
 
