@@ -622,7 +622,7 @@ class _MoreScreenState extends State<MoreScreen> {
                 leading: Icon(item.$2, color: Theme.of(context).colorScheme.primary),
                 title: Text(item.$1),
                 trailing: Icon(Icons.chevron_left_rounded, color: Theme.of(context).colorScheme.onSurface.withOpacity(.55)), 
-                onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => _isQuranReader(item.$3) ? item.$3 : LumaScreenExperience(screenId: item.$1, child: item.$3))),
+                onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => _isQuranReader(item.$3) ? item.$3 : LumaScreenExperience(screenId: _lumaScreenIdFor(item.$3), child: item.$3))),
               ),
             ),
           )),
@@ -633,4 +633,25 @@ class _MoreScreenState extends State<MoreScreen> {
 }
 
 
-bool _isQuranReader(Widget page) => page is MushafScreen || page is QuranScreen || page is QuranPageScreen || page is QuranIndexScreen || page is SurahIndexScreen;
+String _lumaScreenIdFor(Widget page) {
+  if (page is ChangeNotifierProvider<AbjadProvider>) return 'abjad_screen';
+  if (page is ChangeNotifierProvider<TrainingProvider>) return 'training_screen';
+  if (page is ARLensScreen) return 'ar_lens_screen';
+  if (page is AIAdvancedScreen) return 'ai_advanced_screen';
+
+  final typeName = page.runtimeType.toString().replaceFirst(RegExp(r'<.*>), '');
+  final snakeCase = typeName
+      .replaceAllMapped(
+        RegExp(r'([a-z0-9])([A-Z])'),
+        (match) => '${match.group(1)}_${match.group(2)}',
+      )
+      .toLowerCase();
+  return snakeCase.endsWith('_screen') ? snakeCase : '${snakeCase}_screen';
+}
+
+bool _isQuranReader(Widget page) =>
+    page is MushafScreen ||
+    page is QuranScreen ||
+    page is QuranPageScreen ||
+    page is QuranIndexScreen ||
+    page is SurahIndexScreen;
