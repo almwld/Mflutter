@@ -33,6 +33,7 @@ class _LumaGpuSceneViewState extends State<LumaGpuSceneView> {
   WebViewController? _webViewController;
   bool _failed = false;
   bool _loading = false;
+  bool _ready = false;
   int _generation = 0;
 
   @override
@@ -48,10 +49,12 @@ class _LumaGpuSceneViewState extends State<LumaGpuSceneView> {
       _generation++;
       if (widget.enabled) {
         _failed = false;
+        _ready = false;
         _loading = false;
         _createWebView();
       } else {
         _webViewController = null;
+        _ready = false;
         _loading = false;
       }
       return;
@@ -88,8 +91,13 @@ class _LumaGpuSceneViewState extends State<LumaGpuSceneView> {
             final decoded = jsonDecode(message.message);
             if (decoded is Map<String, dynamic>) {
               widget.onEvent?.call(decoded);
-              if (decoded['type'] == 'gpu_error' && mounted) {
-                setState(() => _failed = true);
+              if (decoded['type'] == 'gpu_ready' && mounted) {
+                setState(() => _ready = true);
+              } else if (decoded['type'] == 'gpu_error' && mounted) {
+                setState(() {
+                  _failed = true;
+                  _ready = false;
+                });
               }
             }
           } catch (_) {
@@ -109,7 +117,10 @@ class _LumaGpuSceneViewState extends State<LumaGpuSceneView> {
               'type': 'gpu_error',
               'message': error.description,
             });
-            if (mounted) setState(() => _failed = true);
+            if (mounted) setState(() {
+              _failed = true;
+              _ready = false;
+            });
           },
         ),
       );
@@ -117,13 +128,17 @@ class _LumaGpuSceneViewState extends State<LumaGpuSceneView> {
       setState(() {
         _webViewController = controller;
         _failed = false;
+        _ready = false;
       });
       await controller.loadFlutterAsset('assets/luma_scene/index.html');
       if (!_isCurrentGeneration(generation)) return;
     } catch (error) {
       if (!_isCurrentGeneration(generation)) return;
       widget.onEvent?.call({'type': 'webview_error', 'message': '$error'});
-      setState(() => _failed = true);
+      setState(() {
+        _failed = true;
+        _ready = false;
+      });
     } finally {
       if (generation == _generation) _loading = false;
     }
@@ -146,7 +161,7 @@ class _LumaGpuSceneViewState extends State<LumaGpuSceneView> {
   @override
   Widget build(BuildContext context) {
     final controller = _webViewController;
-    if (!widget.enabled || _failed || controller == null) {
+    if (!widget.enabled || _failed || !_ready || controller == null) {
       return widget.fallback;
     }
     return RepaintBoundary(
