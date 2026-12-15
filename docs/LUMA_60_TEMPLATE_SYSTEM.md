@@ -57,7 +57,7 @@ The first asset import is present locally:
 
 The three Lottie files are from the MIT-licensed
 `spemer/lottie-animations-json` repository. The Rive icon package is
-MIT-licensed and retains the upstream animator credits. Their provenance is
+MIT-licensed and retains the upstream animator credits. The page-indicator animation is used under selected non-Mushaf navigation tabs; the Mushaf tab stays static. Their provenance is
 recorded in `assets/luma/asset_manifest.json` and
 `assets/luma/LICENSES.md`.
 
