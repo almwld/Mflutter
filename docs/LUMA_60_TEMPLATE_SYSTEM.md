@@ -92,6 +92,20 @@ license, and local asset path in the asset manifest.
 - On WebView creation or shader failure, fall back to the Flutter starfield
   without blocking navigation.
 
+## Local GPU bundle
+
+The Android release workflow builds the local WebView bundle before Flutter packages assets:
+
+```sh
+npm install --prefix tool/luma_scene --no-audit --no-fund
+npm run build --prefix tool/luma_scene
+flutter pub get
+flutter build apk --release --split-per-abi --target-platform android-arm64
+```
+
+Vite writes the generated entry point and chunks into `assets/luma_scene/`,
+which is the local Flutter asset directory loaded by `LumaGpuSceneView`.
+
 ## Physics integration boundary
 
 A physics profile in the catalogue is a routing and presentation contract.
