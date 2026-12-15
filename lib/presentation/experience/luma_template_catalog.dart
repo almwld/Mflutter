@@ -209,6 +209,40 @@ class LumaController extends ChangeNotifier {
   LumaQualityTier _quality = LumaQualityTier.balanced;
   final Map<Object, _LumaActivation> _activations = <Object, _LumaActivation>{};
   int _activationOrder = 0;
+  final Map<String, String> _selectedTemplatesByScreen = <String, String>{};
+
+  String? templateForScreen(String? screenId) {
+    if (screenId == null) return null;
+    return _selectedTemplatesByScreen[screenId] ??
+        LumaTemplateCatalog.defaultTemplateIdForScreen(screenId);
+  }
+
+  void selectTemplateForScreen({
+    required String screenId,
+    required String templateId,
+  }) {
+    final template = LumaTemplateCatalog.byId[templateId];
+    if (template == null) {
+      throw ArgumentError.value(templateId, 'templateId', 'Unknown LUMA template');
+    }
+    final screenFile = template.screenPath.split('/').last;
+    if (screenFile != '$screenId.dart') {
+      throw ArgumentError.value(
+        screenId,
+        'screenId',
+        'Template $templateId belongs to $screenFile',
+      );
+    }
+    if (_selectedTemplatesByScreen[screenId] == templateId) return;
+    _selectedTemplatesByScreen[screenId] = templateId;
+    notifyListeners();
+  }
+
+  void resetTemplateForScreen(String screenId) {
+    if (_selectedTemplatesByScreen.remove(screenId) != null) {
+      notifyListeners();
+    }
+  }
 
   LumaQualityTier get quality => _quality;
 
