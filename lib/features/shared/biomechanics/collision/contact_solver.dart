@@ -71,7 +71,7 @@ class MultiBodyContactSolver {
           final distanceSquared = delta.lengthSquared;
           final thresholdSquared = contactDistance * contactDistance;
           if (distanceSquared >= thresholdSquared) continue;
-          final distance = distanceSquared <= 1e-18 ? 0 : delta.length;
+          final distance = distanceSquared <= 1e-18 ? 0.0 : delta.length;
           final normal = distance <= 1e-9
               ? Vec3(1, 0, 0)
               : delta / distance;
