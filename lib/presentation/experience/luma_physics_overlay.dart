@@ -2,8 +2,8 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
-import '../../presentation/widgets/effects/fluid_background.dart';
-import '../../presentation/widgets/effects/particle_effect.dart';
+import '../widgets/effects/fluid_background.dart';
+import '../widgets/effects/particle_effect.dart';
 import 'luma_template_catalog.dart';
 
 /// A restrained, non-interactive visual layer driven by each template's
