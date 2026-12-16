@@ -120,6 +120,18 @@ class _LumaSoftBodyOverlayState extends State<LumaSoftBodyOverlay>
   @override
   void didUpdateWidget(covariant LumaSoftBodyOverlay oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (oldWidget.handMirrorHorizontally != widget.handMirrorHorizontally) {
+      unawaited(_handFrameSubscription?.cancel());
+      _handFrameSubscription = null;
+      final previous = _handSource;
+      _handSource = LumaHandLandmarkSource(
+        world: _world,
+        mirrorHorizontally: widget.handMirrorHorizontally,
+      );
+      unawaited(previous?.dispose());
+      unawaited(_startHandTracking());
+      return;
+    }
     if (oldWidget.handCameraFrames != widget.handCameraFrames ||
         oldWidget.handSensorOrientation != widget.handSensorOrientation) {
       _subscribeHandFrames();
