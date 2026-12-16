@@ -18,6 +18,7 @@ class LumaSoftBodyWorld extends ChangeNotifier {
   List<double> _localPositions = const <double>[];
   LumaJoltXpbdContactBridge? _contactBridge;
   List<int> _surface = const <int>[];
+  List<int> _surfaceVertexIndices = const <int>[];
   String _backend = 'Native XPBD unavailable';
   bool _disposed = false;
   final Set<int> _activeContacts = <int>{};
@@ -77,6 +78,7 @@ class LumaSoftBodyWorld extends ChangeNotifier {
       _engine = engine;
       _body = body;
       _surface = mesh.surfaceTriangleIndices;
+      _surfaceVertexIndices = _surface.toSet().toList()..sort();
       _backend = 'PositionBasedDynamics XPBD/FEM';
       _readState();
       if (previousJoltScene != null && !previousJoltScene.isDisposed) {
@@ -178,8 +180,7 @@ class LumaSoftBodyWorld extends ChangeNotifier {
     final positions = _localPositions;
     // Only boundary vertices belong to the deformable collision surface.
     // Interior tetrahedral nodes must never become rigid collision obstacles.
-    final surfaceVertices = _surface.toSet().toList()..sort();
-    for (final vertexIndex in surfaceVertices) {
+    for (final vertexIndex in _surfaceVertexIndices) {
       final offset = vertexIndex * 3;
       if (offset + 2 >= positions.length) continue;
       final id = 'luma-soft-proxy-$vertexIndex';
@@ -212,7 +213,7 @@ class LumaSoftBodyWorld extends ChangeNotifier {
     if (positions.length < 3) return 0;
     var nearest = 0;
     var nearestDistance = double.infinity;
-    for (final vertexIndex in _surface.toSet()) {
+    for (final vertexIndex in _surfaceVertexIndices) {
       final i = vertexIndex * 3;
       if (i + 2 >= positions.length) continue;
       final dx = positions[i] - point.x;
@@ -438,6 +439,7 @@ class LumaSoftBodyWorld extends ChangeNotifier {
     _positions = const <Offset>[];
     _localPositions = const <double>[];
     _surface = const <int>[];
+    _surfaceVertexIndices = const <int>[];
   }
 
   @override
