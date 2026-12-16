@@ -111,6 +111,10 @@ jobs:
               text = text.replace(marker, marker + permissions)
           if "android.permission.RECORD_AUDIO" not in text:
               text = text.replace(marker, marker + '\n          <uses-permission android:name="android.permission.RECORD_AUDIO" />')
+          if "android.permission.POST_NOTIFICATIONS" not in text:
+              text = text.replace(marker, marker + '\n          <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />')
+          if "android.permission.RECEIVE_BOOT_COMPLETED" not in text:
+              text = text.replace(marker, marker + '\n          <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />')
           manifest.write_text(text)
 
           # Install the app-owned native microphone bridge into the generated host.
