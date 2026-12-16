@@ -47,11 +47,14 @@ source data.
 - Each gallery card previews its own bundled Lottie vector composition. The
   preview is selected per template rather than reusing one shared glyph as the
   only visual. The actual route retains its existing content and domain logic.
-- Particle and knowledge-network overlays use XPBD distance constraints.
-  Orbital mode constrains bodies around a fixed center; fluid mode uses a
-  constrained 5×4 particle lattice with structural and diagonal links. All four
-  profiles run through the Dart XPBD solver; none claims native Jolt rigid-body
-  simulation.
+- Particle, knowledge-network and orbital overlays now use the VIRIX-derived
+  `VrixJoltPhysicsSceneService` adapter over `just_jolt` 0.2.0. The adapter owns
+  native world creation, fixed-step accumulation, rigid-body shapes, collision
+  events, active transforms, ray/overlap queries and joint lifecycle. LUMA
+  creates dynamic sphere bodies and static bounds; orbital bodies are linked
+  to a fixed anchor with Jolt distance joints, and knowledge nodes use distance
+  joints. Fluid remains on the Dart XPBD solver until a native soft-body bridge
+  is ported. The XPBD overlay is retained as a platform/runtime fallback.
 - Rive and Lottie remain Flutter-native renderers. The imported favorite
   Lottie animation is used in the empty Favorites state; the Rive icon adapter
   is used for the Star Sky close control.
@@ -133,7 +136,10 @@ Particle, knowledge-network, orbital, and fluid overlays use the Dart XPBD
 constraint solver in `luma_xpbd_simulation.dart`: a radial constraint system
 for orbit bodies and a structural/diagonal lattice for fluid motion, driven by
 a route-owned ticker muted for reduced motion, power-save mode, or the neutral
-profile. Native Jolt
-Physics is not present in this repository snapshot: there is no Android/iOS host
-project or CMake/native build scaffold to compile and load its library. Jolt
-rigid bodies, collision callbacks, and two-way coupling remain unimplemented.
+profile. Native Jolt is now declared directly by the app and enabled through the
+`just_jolt` build hook (`hooks.user_defines.just_jolt.build: true`). The copied
+VIRIX world adapter is isolated behind conditional FFI imports, so non-FFI
+platforms retain the XPBD fallback. Native Jolt soft-body coupling is not yet
+ported; fluid continues to use XPBD. The repository snapshot still has no
+checked-in Android host directory, so APK packaging/runtime loading must be
+confirmed in the project's actual host workflow; no build was run here.

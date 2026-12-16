@@ -6,6 +6,7 @@ import 'package:lottie/lottie.dart';
 
 import 'luma_template_catalog.dart';
 import 'luma_physics_overlay.dart';
+import 'luma_jolt_physics_overlay.dart';
 import 'luma_gpu_scene_view.dart';
 
 /// Shared motion runtime for non-Mushaf screens in Mudabbir.
@@ -369,12 +370,19 @@ class _LumaScreenExperienceState extends State<LumaScreenExperience>
             template != null &&
             template.physics != LumaPhysicsProfile.none)
           Positioned.fill(
-            child: LumaPhysicsOverlay(
-              physics: template.physics,
-              quality: _activeQuality ?? template.quality,
-              accent: Theme.of(context).colorScheme.primary,
-              seed: template.id.hashCode,
-            ),
+            child: template.physics == LumaPhysicsProfile.fluid
+                ? LumaPhysicsOverlay(
+                    physics: template.physics,
+                    quality: _activeQuality ?? template.quality,
+                    accent: Theme.of(context).colorScheme.primary,
+                    seed: template.id.hashCode,
+                  )
+                : LumaJoltPhysicsOverlay(
+                    physics: template.physics,
+                    quality: _activeQuality ?? template.quality,
+                    accent: Theme.of(context).colorScheme.primary,
+                    seed: template.id.hashCode,
+                  ),
           ),
       ],
     );
