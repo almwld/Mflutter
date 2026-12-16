@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
+import 'package:vector_math/vector_math_64.dart';
 
 import 'luma_template_catalog.dart';
 import 'luma_physics_overlay.dart';
 import 'luma_soft_body_world.dart';
+import 'luma_jolt_world.dart';
 
 /// Native tetrahedral XPBD/FEM overlay; the Dart solver remains a safe fallback.
 class LumaSoftBodyOverlay extends StatefulWidget {
@@ -25,6 +27,8 @@ class LumaSoftBodyOverlay extends StatefulWidget {
 class _LumaSoftBodyOverlayState extends State<LumaSoftBodyOverlay>
     with SingleTickerProviderStateMixin {
   late final LumaSoftBodyWorld _world;
+  late final LumaJoltWorld _joltWorld;
+  bool _joltProxyAttached = false;
   late final Ticker _ticker;
   Duration? _previousTick;
 
@@ -32,6 +36,11 @@ class _LumaSoftBodyOverlayState extends State<LumaSoftBodyOverlay>
   void initState() {
     super.initState();
     _world = LumaSoftBodyWorld();
+    _joltWorld = createLumaJoltWorld(
+      seed: widget.seed,
+      physics: 'fluid',
+      particleCount: 12,
+    );
     _ticker = createTicker(_tick)..start();
   }
 
@@ -39,7 +48,9 @@ class _LumaSoftBodyOverlayState extends State<LumaSoftBodyOverlay>
     final previous = _previousTick;
     _previousTick = elapsed;
     if (previous != null) {
-      _world.step((elapsed - previous).inMicroseconds / 1000000);
+      final delta = (elapsed - previous).inMicroseconds / 1000000;
+      _joltWorld.step(delta);
+      _world.step(delta);
     }
   }
 
@@ -47,6 +58,7 @@ class _LumaSoftBodyOverlayState extends State<LumaSoftBodyOverlay>
   void dispose() {
     _ticker.dispose();
     _world.dispose();
+    _joltWorld.dispose();
     super.dispose();
   }
 
@@ -57,7 +69,23 @@ class _LumaSoftBodyOverlayState extends State<LumaSoftBodyOverlay>
     _ticker.muted = !motionAllowed;
     return LayoutBuilder(
       builder: (context, constraints) {
-        _world.initialize(Size(constraints.maxWidth, constraints.maxHeight));
+        final size = Size(constraints.maxWidth, constraints.maxHeight);
+        _world.initialize(size);
+        _joltWorld.initialize(size);
+        final rigidScene = _joltWorld.physicsScene;
+        if (!_joltProxyAttached && _world.isAvailable && rigidScene != null) {
+          rigidScene.addStaticBox(
+            id: 'luma-soft-body-contact-proxy',
+            worldTransform: Matrix4.translationValues(0, -1.0, 0),
+            halfExtents: Vector3(1.65, .055, .45),
+            friction: .72,
+          );
+          _world.attachJoltScene(
+            scene: rigidScene,
+            softBodyProxyId: 'luma-soft-body-contact-proxy',
+          );
+          _joltProxyAttached = true;
+        }
         return AnimatedBuilder(
           animation: _world,
           builder: (context, _) {
