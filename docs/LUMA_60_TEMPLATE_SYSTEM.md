@@ -47,14 +47,19 @@ source data.
 - Each gallery card previews its own bundled Lottie vector composition. The
   preview is selected per template rather than reusing one shared glyph as the
   only visual. The actual route retains its existing content and domain logic.
-- Particle, knowledge-network and orbital overlays now use the VIRIX-derived
+- Particle, knowledge-network and orbital overlays use the VIRIX-derived
   `VrixJoltPhysicsSceneService` adapter over `just_jolt` 0.1.0. The adapter owns
   native world creation, fixed-step accumulation, rigid-body shapes, collision
   events, active transforms, ray/overlap queries and joint lifecycle. LUMA
   creates dynamic sphere bodies and static bounds; orbital bodies are linked
   to a fixed anchor with Jolt distance joints, and knowledge nodes use distance
-  joints. Fluid remains on the Dart XPBD solver until a native soft-body bridge
-  is ported. The XPBD overlay is retained as a platform/runtime fallback.
+  joints. Fluid now uses the separately ported native tetrahedral XPBD/FEM
+  engine in `packages/luma_soft_body`, with pinned PositionBasedDynamics and
+  Eigen dependencies, a C++17 Android arm64 library, and a Dart FFI adapter.
+  The membrane is a 5×4×2 tetrahedral volume with four anchored top corners;
+  its exposed boundary triangles are projected into the LUMA overlay. The
+  original Dart XPBD fluid lattice remains the fallback when native FFI cannot
+  load.
 - Rive and Lottie remain Flutter-native renderers. The imported favorite
   Lottie animation is used in the empty Favorites state; the Rive icon adapter
   is used for the Star Sky close control.
@@ -143,3 +148,18 @@ platforms retain the XPBD fallback. Native Jolt soft-body coupling is not yet
 ported; fluid continues to use XPBD. The repository snapshot still has no
 checked-in Android host directory, so APK packaging/runtime loading must be
 confirmed in the project's actual host workflow; no build was run here.
+
+
+## Native soft-body package port
+
+The original VIRIX package was ported into the local Flutter plugin
+`packages/luma_soft_body`. It retains the upstream C++ solver source and C ABI
+symbols, FFI contracts, fixed-step accumulator, point targets, unilateral
+contacts, friction and reaction-force reads. The Android plugin packages
+`libvrix_soft_body.so` for arm64-v8a. PositionBasedDynamics is pinned to
+`10a70bc146a97873dc3c8fef372f5217e010542e` (MIT); Eigen is pinned to 3.4.0
+(MPL-2.0). Notices and the PBD license are included beside the package.
+The native soft-body solver is not a fluid solver; the LUMA fluid preset uses
+it as a deformable volumetric membrane, with the existing Dart XPBD lattice as
+a compatibility fallback. Android runtime loading and native compilation have
+not been verified because no build was run.
