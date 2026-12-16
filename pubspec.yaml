@@ -4,7 +4,7 @@ version: 2.0.0+200
 publish_to: none
 
 environment:
-  sdk: '>=3.2.0 <4.0.0'
+  sdk: '>=3.11.0 <4.0.0'
 
 dependencies:
   flutter:
@@ -44,7 +44,7 @@ dependencies:
   firebase_core: 4.2.0
   firebase_auth: 6.1.0
   ffi: ^2.1.4
-  just_jolt: ^0.2.0
+  just_jolt: ^0.1.0
   vector_math: ^2.2.0
 
 dev_dependencies:

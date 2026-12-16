@@ -48,7 +48,7 @@ source data.
   preview is selected per template rather than reusing one shared glyph as the
   only visual. The actual route retains its existing content and domain logic.
 - Particle, knowledge-network and orbital overlays now use the VIRIX-derived
-  `VrixJoltPhysicsSceneService` adapter over `just_jolt` 0.2.0. The adapter owns
+  `VrixJoltPhysicsSceneService` adapter over `just_jolt` 0.1.0. The adapter owns
   native world creation, fixed-step accumulation, rigid-body shapes, collision
   events, active transforms, ray/overlap queries and joint lifecycle. LUMA
   creates dynamic sphere bodies and static bounds; orbital bodies are linked
@@ -136,7 +136,7 @@ Particle, knowledge-network, orbital, and fluid overlays use the Dart XPBD
 constraint solver in `luma_xpbd_simulation.dart`: a radial constraint system
 for orbit bodies and a structural/diagonal lattice for fluid motion, driven by
 a route-owned ticker muted for reduced motion, power-save mode, or the neutral
-profile. Native Jolt is now declared directly by the app and enabled through the
+profile. Native Jolt is now declared directly by the app (`just_jolt` 0.1.0; Dart SDK 3.11 or newer) and enabled through the
 `just_jolt` build hook (`hooks.user_defines.just_jolt.build: true`). The copied
 VIRIX world adapter is isolated behind conditional FFI imports, so non-FFI
 platforms retain the XPBD fallback. Native Jolt soft-body coupling is not yet
