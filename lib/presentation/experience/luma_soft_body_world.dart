@@ -21,6 +21,8 @@ class LumaSoftBodyWorld extends ChangeNotifier {
   String _backend = 'Native XPBD unavailable';
   bool _disposed = false;
   final Set<int> _activeContacts = <int>{};
+  final List<String> _joltProxyIds = <String>[];
+  VrixJoltPhysicsSceneService? _joltScene;
 
   bool get isAvailable => !_disposed && _engine != null && _body != null;
   String get backendName => _backend;
@@ -153,13 +155,27 @@ class LumaSoftBodyWorld extends ChangeNotifier {
   /// reaction forces are returned to Jolt as point impulses on the next tick.
   void attachJoltScene({
     required VrixJoltPhysicsSceneService scene,
-    required String softBodyProxyId,
     Vector3 Function(Vector3 worldPoint)? worldToSoftBody,
   }) {
     _contactBridge?.dispose();
+    _joltScene = scene;
+    _joltProxyIds.clear();
+    final positions = _localPositions;
+    for (var i = 0; i + 2 < positions.length; i += 3) {
+      final id = 'luma-soft-proxy-${i ~/ 3}';
+      scene.addKinematicBox(
+        id: id,
+        worldTransform: Matrix4.translationValues(
+          positions[i], positions[i + 1], positions[i + 2],
+        ),
+        halfExtents: Vector3(.16, .13, .17),
+        friction: .72,
+      );
+      _joltProxyIds.add(id);
+    }
     _contactBridge = LumaJoltXpbdContactBridge(
       scene: scene,
-      softBodyProxyId: softBodyProxyId,
+      softBodyProxyIds: _joltProxyIds.toSet(),
       resolveVertex: _nearestVertex,
       setSoftContact: setRigidContact,
       clearSoftContact: clearRigidContact,
@@ -294,6 +310,27 @@ class LumaSoftBodyWorld extends ChangeNotifier {
     }
   }
 
+  /// Moves the Jolt kinematic collision samples to the latest XPBD mesh pose.
+  /// Call before advancing Jolt so rigid bodies collide against this frame's
+  /// deformable surface rather than a stale/static proxy.
+  void syncJoltCollisionProxies(double deltaSeconds) {
+    final scene = _joltScene;
+    if (scene == null || !scene.isDisposed || _joltProxyIds.isEmpty ||
+        !deltaSeconds.isFinite || deltaSeconds <= 0) return;
+    final positions = _localPositions;
+    final count = math.min(_joltProxyIds.length, positions.length ~/ 3);
+    for (var vertex = 0; vertex < count; vertex++) {
+      final offset = vertex * 3;
+      scene.moveKinematic(
+        _joltProxyIds[vertex],
+        Matrix4.translationValues(
+          positions[offset], positions[offset + 1], positions[offset + 2],
+        ),
+        deltaSeconds: deltaSeconds,
+      );
+    }
+  }
+
   void step(double elapsedSeconds) {
     final engine = _engine;
     final body = _body;
@@ -334,6 +371,14 @@ class LumaSoftBodyWorld extends ChangeNotifier {
     endDrag();
     _contactBridge?.dispose();
     _contactBridge = null;
+    final scene = _joltScene;
+    _joltScene = null;
+    if (scene != null && !scene.isDisposed) {
+      for (final id in _joltProxyIds) {
+        try { scene.removeBody(id); } catch (_) {}
+      }
+    }
+    _joltProxyIds.clear();
     final engine = _engine;
     final body = _body;
     _engine = null;
