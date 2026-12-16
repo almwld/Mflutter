@@ -22,6 +22,7 @@ class LumaSoftBodyWorld extends ChangeNotifier {
   bool _disposed = false;
   final Set<int> _activeContacts = <int>{};
   final List<String> _joltProxyIds = <String>[];
+  final List<int> _joltProxyVertexIndices = <int>[];
   VrixJoltPhysicsSceneService? _joltScene;
 
   bool get isAvailable => !_disposed && _engine != null && _body != null;
@@ -175,17 +176,25 @@ class LumaSoftBodyWorld extends ChangeNotifier {
     _detachJoltScene();
     _joltScene = scene;
     final positions = _localPositions;
-    for (var i = 0; i + 2 < positions.length; i += 3) {
-      final id = 'luma-soft-proxy-${i ~/ 3}';
+    // Only boundary vertices belong to the deformable collision surface.
+    // Interior tetrahedral nodes must never become rigid collision obstacles.
+    final surfaceVertices = _surface.toSet().toList()..sort();
+    for (final vertexIndex in surfaceVertices) {
+      final offset = vertexIndex * 3;
+      if (offset + 2 >= positions.length) continue;
+      final id = 'luma-soft-proxy-$vertexIndex';
       scene.addKinematicSphere(
         id: id,
         worldTransform: Matrix4.translationValues(
-          positions[i], positions[i + 1], positions[i + 2],
+          positions[offset], positions[offset + 1], positions[offset + 2],
         ),
-        radius: .16,
+        // Adjacent membrane samples are 0.59–0.775 m apart. Overlapping
+        // rounded samples provide continuous coverage without internal nodes.
+        radius: .39,
         friction: .72,
       );
       _joltProxyIds.add(id);
+      _joltProxyVertexIndices.add(vertexIndex);
     }
     _contactBridge = LumaJoltXpbdContactBridge(
       scene: scene,
@@ -203,14 +212,16 @@ class LumaSoftBodyWorld extends ChangeNotifier {
     if (positions.length < 3) return 0;
     var nearest = 0;
     var nearestDistance = double.infinity;
-    for (var i = 0; i < positions.length; i += 3) {
+    for (final vertexIndex in _surface.toSet()) {
+      final i = vertexIndex * 3;
+      if (i + 2 >= positions.length) continue;
       final dx = positions[i] - point.x;
       final dy = positions[i + 1] - point.y;
       final dz = positions[i + 2] - point.z;
       final distance = dx * dx + dy * dy + dz * dz;
       if (distance < nearestDistance) {
         nearestDistance = distance;
-        nearest = i ~/ 3;
+        nearest = vertexIndex;
       }
     }
     return nearest;
@@ -336,11 +347,15 @@ class LumaSoftBodyWorld extends ChangeNotifier {
     if (scene == null || scene.isDisposed || _joltProxyIds.isEmpty ||
         !deltaSeconds.isFinite || deltaSeconds <= 0) return;
     final positions = _localPositions;
-    final count = math.min(_joltProxyIds.length, positions.length ~/ 3);
-    for (var vertex = 0; vertex < count; vertex++) {
-      final offset = vertex * 3;
+    final count = math.min(
+      _joltProxyIds.length,
+      _joltProxyVertexIndices.length,
+    );
+    for (var proxy = 0; proxy < count; proxy++) {
+      final offset = _joltProxyVertexIndices[proxy] * 3;
+      if (offset + 2 >= positions.length) continue;
       scene.moveKinematic(
-        _joltProxyIds[vertex],
+        _joltProxyIds[proxy],
         Matrix4.translationValues(
           positions[offset], positions[offset + 1], positions[offset + 2],
         ),
@@ -403,6 +418,7 @@ class LumaSoftBodyWorld extends ChangeNotifier {
       }
     }
     _joltProxyIds.clear();
+    _joltProxyVertexIndices.clear();
   }
 
   void _release() {
