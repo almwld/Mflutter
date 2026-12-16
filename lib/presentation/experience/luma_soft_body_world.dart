@@ -154,6 +154,7 @@ class LumaSoftBodyWorld extends ChangeNotifier {
   void attachJoltScene({
     required VrixJoltPhysicsSceneService scene,
     required String softBodyProxyId,
+    Vector3 Function(Vector3 worldPoint)? worldToSoftBody,
   }) {
     _contactBridge?.dispose();
     _contactBridge = LumaJoltXpbdContactBridge(
@@ -163,6 +164,7 @@ class LumaSoftBodyWorld extends ChangeNotifier {
       setSoftContact: setRigidContact,
       clearSoftContact: clearRigidContact,
       readReactionForces: readRigidReactionForces,
+      worldToSoftBody: worldToSoftBody ?? (point) => Vector3.copy(point),
     );
   }
 
