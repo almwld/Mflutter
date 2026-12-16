@@ -1,6 +1,4 @@
 import 'dart:async';
-import 'dart:math' as math;
-
 import 'package:vector_math/vector_math_64.dart';
 
 import 'vrix_jolt_physics_scene_service.dart';
@@ -66,8 +64,14 @@ class LumaJoltXpbdContactBridge {
     final vertexIndex = resolveVertex(localPoint);
 
     if (event.isContactEnd) {
-      final previous = _contacts.remove(vertexIndex);
-      if (previous != null) clearSoftContact(vertexIndex);
+      final ended = _contacts.entries
+          .where((entry) => entry.value.bodyId == rigidBodyId)
+          .map((entry) => entry.key)
+          .toList(growable: false);
+      for (final endedVertex in ended) {
+        _contacts.remove(endedVertex);
+        clearSoftContact(endedVertex);
+      }
       return;
     }
     if (!event.isContactBegin && !event.isContactStay) return;
