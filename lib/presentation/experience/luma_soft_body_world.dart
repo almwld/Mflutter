@@ -177,12 +177,12 @@ class LumaSoftBodyWorld extends ChangeNotifier {
     final positions = _localPositions;
     for (var i = 0; i + 2 < positions.length; i += 3) {
       final id = 'luma-soft-proxy-${i ~/ 3}';
-      scene.addKinematicBox(
+      scene.addKinematicSphere(
         id: id,
         worldTransform: Matrix4.translationValues(
           positions[i], positions[i + 1], positions[i + 2],
         ),
-        halfExtents: Vector3(.16, .13, .17),
+        radius: .16,
         friction: .72,
       );
       _joltProxyIds.add(id);
