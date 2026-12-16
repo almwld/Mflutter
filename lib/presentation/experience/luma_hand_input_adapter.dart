@@ -74,9 +74,6 @@ class LumaHandInputAdapter {
         if (timestampSeconds - _candidateSince! >= closeDwellSeconds) {
           final point = _screenPoint(landmarks[8], viewport);
           _grabStarted = world.beginDrag(point);
-          if (_grabStarted && depthMeters != null) {
-            world.updateDrag(point, depthOffsetMeters: depthMeters);
-          }
           _pinched = _grabStarted;
           _armed = false;
           _candidateSince = null;
