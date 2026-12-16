@@ -49,7 +49,13 @@ class _LumaSoftBodyOverlayState extends State<LumaSoftBodyOverlay>
     final previous = _previousTick;
     _previousTick = elapsed;
     if (previous != null) {
-      final delta = (elapsed - previous).inMicroseconds / 1000000;
+      final delta = ((elapsed - previous).inMicroseconds / 1000000)
+          .clamp(0, 1 / 15)
+          .toDouble();
+      if (delta <= 0) return;
+      // Clamp the shared frame delta before both engines consume it. This
+      // prevents a background/resume pause from giving kinematic proxies a
+      // different effective timestep than Jolt's fixed-step accumulator.
       // Advance XPBD first so Jolt receives collision proxies at the
       // current deformable pose, not the previous frame's vertex positions.
       _world.step(delta);
