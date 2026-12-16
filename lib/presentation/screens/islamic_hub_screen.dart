@@ -6,6 +6,7 @@ import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../services/hijri_service.dart';
 import 'quran_screen.dart';
+import 'divine_names_screen.dart';
 import 'islamic_extended_screens.dart';
 import 'prayer_countdown_card.dart';
 
@@ -16,6 +17,7 @@ class IslamicHubScreen extends StatelessWidget {
    ('القرآن والمصحف',Icons.menu_book,const QuranScreen()),
    ('مواقيت الصلاة',Icons.schedule,const PrayerPage()),
    ('الأذكار والأدعية',Icons.volunteer_activism,const DhikrPage()),
+   ('أسماء الله الحسنى',Icons.auto_awesome,const DivineNamesScreen()),
    ('المسبحة الإلكترونية',Icons.radio_button_checked,const TasbihPage()),
    ('القبلة والمساجد',Icons.explore,const QiblaPage()),
    ('التقويم الهجري',Icons.calendar_month,const HijriPage()),
@@ -144,9 +146,11 @@ class _QiblaPageState extends State<QiblaPage>{
  if(error!=null)Text(error!),const Text('زاوية القبلة محسوبة من الشمال الجغرافي وليست بوصلة حية.',textAlign:TextAlign.center),
  ]));
 }
-class HijriPage extends StatelessWidget{const HijriPage({super.key});@override Widget build(BuildContext c){final h=HijriService.fromGregorian(DateTime.now());final m=List.generate(12,(i)=>HijriService.getHijriMonth(i+1));return Scaffold(appBar:AppBar(title:const Text('التقويم الهجري')),body:ListView(children:[
+class HijriPage extends StatelessWidget{const HijriPage({super.key});@override Widget build(BuildContext c){final h=HijriService.fromGregorian(DateTime.now());final m=List.generate(12,(i)=>HijriService.getHijriMonth(i+1));const events=< (int,int,String)>[(1,1,'بداية شهر محرم'),(10,1,'يوم عاشوراء'),(1,9,'بداية رمضان'),(1,10,'عيد الفطر'),(9,12,'يوم عرفة'),(10,12,'عيد الأضحى')];return Scaffold(appBar:AppBar(title:const Text('التقويم الهجري')),body:ListView(children:[
  Padding(padding:const EdgeInsets.all(20),child:Text(h.day.toString()+' '+m[h.month-1]+' '+h.year.toString()+' هـ',textAlign:TextAlign.center,style:const TextStyle(fontSize:25))),
  for(var i=0;i<12;i++)ListTile(title:Text(m[i]),subtitle:Text('الأيام الحسابية: '+HijriService.getMonthLength(i+1,h.year).toString())),
+ const ListTile(title:Text('المناسبات الإسلامية'),subtitle:Text('تواريخها تقريبية وتُثبت برؤية الهلال والجهات الرسمية.')),
+ for(final e in events)ListTile(leading:const Icon(Icons.event),title:Text(e.$3),subtitle:Text(e.$1.toString()+' '+m[e.$2-1])),
  const Padding(padding:EdgeInsets.all(12),child:Text('المناسبات: رمضان، عيد الفطر، يوم عرفة، عيد الأضحى، عاشوراء. تتغير التواريخ وفق رؤية الهلال.',textAlign:TextAlign.center)),
  ]));}}
 class ZakatPage extends StatefulWidget{const ZakatPage({super.key});@override State<ZakatPage> createState()=>_ZakatPageState();}
@@ -163,13 +167,14 @@ class _ZakatPageState extends State<ZakatPage>{
 }
 class WorshipPage extends StatefulWidget{const WorshipPage({super.key});@override State<WorshipPage> createState()=>_WorshipPageState();}
 class _WorshipPageState extends State<WorshipPage>{
- final items=['صيام اليوم','ورد القرآن','صدقة اليوم','قيام الليل','صلة الرحم'];final done=<String>{};String get k=>'islamic.worship.'+DateTime.now().toIso8601String().substring(0,10);
- @override void initState(){super.initState();SharedPreferences.getInstance().then((p){if(mounted)setState(()=>done.addAll(p.getStringList(k)??[]));});}
+ final items=['صيام اليوم','ورد القرآن','صدقة اليوم','قيام الليل','صلة الرحم'];final done=<String>{};int qada=0;String get k=>'islamic.worship.'+DateTime.now().toIso8601String().substring(0,10);
+ @override void initState(){super.initState();SharedPreferences.getInstance().then((p){if(mounted)setState(()=>{done.addAll(p.getStringList(k)??[]),qada=p.getInt('islamic.qada.fast')??0});});}
  Future<void> toggle(String s,bool v)async{setState(()=>v?done.add(s):done.remove(s));(await SharedPreferences.getInstance()).setStringList(k,done.toList());}
  @override Widget build(BuildContext c)=>Scaffold(appBar:AppBar(title:const Text('متابعة العبادات')),body:ListView(padding:const EdgeInsets.all(16),children:[
  const Text('قائمة اختيارية خاصة بك وليست حكماً على قبول العبادة.',textAlign:TextAlign.center),
  for(final s in items)CheckboxListTile(value:done.contains(s),onChanged:(v)=>toggle(s,v??false),title:Text(s)),
  Text('أُنجز '+done.length.toString()+' من '+items.length.toString(),textAlign:TextAlign.center),
+ Card(child:ListTile(title:const Text('أيام الصيام الواجب قضاؤها'),subtitle:Text(qada.toString()+' يوم'),trailing:Row(mainAxisSize:MainAxisSize.min,children:[IconButton(onPressed:qada>0?()async{setState(()=>qada--);(await SharedPreferences.getInstance()).setInt('islamic.qada.fast',qada);}:null,icon:const Icon(Icons.remove)),IconButton(onPressed:()async{setState(()=>qada++);(await SharedPreferences.getInstance()).setInt('islamic.qada.fast',qada);},icon:const Icon(Icons.add))]))),
  ]));
 }
 class HadithPage extends StatelessWidget{const HadithPage({super.key});
