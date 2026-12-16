@@ -100,6 +100,7 @@ class _PrayerCountdownCardState extends State<PrayerCountdownCard> {
     final encoded = prefs.getString(_cacheKey);
     if (encoded == null) return;
     final decoded = jsonDecode(encoded) as Map<String, dynamic>;
+    if (decoded['date'] != _dateKey(DateTime.now()) || decoded['method'] != method) return;
     if (mounted) {
       setState(() {
         timings = Map<String, dynamic>.from(decoded['timings'] as Map);
@@ -196,6 +197,8 @@ class _PrayerCountdownCardState extends State<PrayerCountdownCard> {
         : labels.entries
             .firstWhere((entry) => _at(now, values[entry.key]) == next)
             .value;
+    await HomeWidget.saveWidgetData<String>('prayer_widget_timings', jsonEncode(values));
+    await HomeWidget.saveWidgetData<String>('prayer_widget_tomorrow_fajr', _clock(nextDayFajr));
     await HomeWidget.saveWidgetData<String>('prayer_widget_title', 'الصلاة القادمة');
     await HomeWidget.saveWidgetData<String>('prayer_widget_name', name);
     await HomeWidget.saveWidgetData<String>(
