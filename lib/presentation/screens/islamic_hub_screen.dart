@@ -171,7 +171,7 @@ class _ZakatPageState extends State<ZakatPage>{
 class WorshipPage extends StatefulWidget{const WorshipPage({super.key});@override State<WorshipPage> createState()=>_WorshipPageState();}
 class _WorshipPageState extends State<WorshipPage>{
  final items=['صيام اليوم','ورد القرآن','صدقة اليوم','قيام الليل','صلة الرحم'];final done=<String>{};int qada=0;String get k=>'islamic.worship.'+DateTime.now().toIso8601String().substring(0,10);
- @override void initState(){super.initState();SharedPreferences.getInstance().then((p){if(mounted)setState(()=>{done.addAll(p.getStringList(k)??[]),qada=p.getInt('islamic.qada.fast')??0});});}
+ @override void initState(){super.initState();SharedPreferences.getInstance().then((p){if(mounted)setState((){done.addAll(p.getStringList(k)??[]);qada=p.getInt('islamic.qada.fast')??0;});});}
  Future<void> toggle(String s,bool v)async{setState(()=>v?done.add(s):done.remove(s));(await SharedPreferences.getInstance()).setStringList(k,done.toList());}
  @override Widget build(BuildContext c)=>Scaffold(appBar:AppBar(title:const Text('متابعة العبادات')),body:ListView(padding:const EdgeInsets.all(16),children:[
  const Text('قائمة اختيارية خاصة بك وليست حكماً على قبول العبادة.',textAlign:TextAlign.center),
