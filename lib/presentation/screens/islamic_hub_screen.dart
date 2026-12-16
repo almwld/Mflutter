@@ -42,7 +42,7 @@ class IslamicHubScreen extends StatelessWidget {
     itemBuilder:(c,i)=>Card(child:InkWell(onTap:()=>Navigator.push(c,MaterialPageRoute(builder:(_)=>items[i].$3)),
      child:Column(mainAxisAlignment:MainAxisAlignment.center,children:[Icon(items[i].$2,size:34),const SizedBox(height:8),Text(items[i].$1)])))),
    const Text('التاريخ الهجري حسابي وقد يختلف عن رؤية الهلال المحلية. مواقيت الصلاة والقبلة تتطلب إذن الموقع.',textAlign:TextAlign.center),
-  ])));
+  ]));
  }
 }
 Future<Position> _position()async{
