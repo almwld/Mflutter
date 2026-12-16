@@ -5,11 +5,13 @@ import 'package:geolocator/geolocator.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../services/hijri_service.dart';
+import 'quran_screen.dart';
 
 class IslamicHubScreen extends StatelessWidget {
  const IslamicHubScreen({super.key});
  @override Widget build(BuildContext context){
   final items=< (String,IconData,Widget)>[
+   ('القرآن والمصحف',Icons.menu_book,const QuranScreen()),
    ('مواقيت الصلاة',Icons.schedule,const PrayerPage()),
    ('الأذكار والأدعية',Icons.volunteer_activism,const DhikrPage()),
    ('المسبحة الإلكترونية',Icons.radio_button_checked,const TasbihPage()),
