@@ -37,8 +37,8 @@ class LumaJoltXpbdContactBridge {
     required int vertexIndex,
     required List<double> point,
     required List<double> normal,
-    double friction,
-    double compliance,
+    required double friction,
+    required double compliance,
   }) setSoftContact;
   final void Function(int vertexIndex) clearSoftContact;
   final List<double> Function() readReactionForces;
