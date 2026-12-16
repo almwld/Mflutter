@@ -244,6 +244,7 @@ class LumaSoftBodyWorld extends ChangeNotifier {
   }
 
   int? _draggedVertex;
+  double _dragDepthOrigin = 0;
 
   /// Begins a direct-manipulation grab on the nearest unanchored membrane vertex.
   /// Screen coordinates are converted back to the mesh's object-local metres.
@@ -266,17 +267,19 @@ class LumaSoftBodyWorld extends ChangeNotifier {
     }
     if (nearest < 0) return false;
     _draggedVertex = nearest;
+    _dragDepthOrigin = _localPositions[nearest * 3 + 2];
     updateDrag(screenPoint);
     return true;
   }
 
   /// Moves the currently grabbed vertex using a compliant point target.
-  void updateDrag(Offset screenPoint) {
+  void updateDrag(Offset screenPoint, {double depthOffsetMeters = 0}) {
     final engine = _engine;
     final body = _body;
     final vertex = _draggedVertex;
     if (_disposed || engine == null || body == null || vertex == null ||
-        !screenPoint.dx.isFinite || !screenPoint.dy.isFinite) {
+        !screenPoint.dx.isFinite || !screenPoint.dy.isFinite ||
+        !depthOffsetMeters.isFinite) {
       return;
     }
     final scale = math.min(_size.width / 4.5, _size.height / 3.35);
@@ -290,7 +293,7 @@ class LumaSoftBodyWorld extends ChangeNotifier {
       targetObjectPosition: <double>[
         (screenPoint.dx - center.dx) / scale,
         (center.dy - screenPoint.dy) / scale,
-        _localPositions[offset + 2],
+        _dragDepthOrigin + depthOffsetMeters,
       ],
       compliance: 0.00002,
     );
@@ -302,6 +305,7 @@ class LumaSoftBodyWorld extends ChangeNotifier {
     final body = _body;
     final vertex = _draggedVertex;
     _draggedVertex = null;
+    _dragDepthOrigin = 0;
     if (engine == null || body == null || vertex == null) return;
     try {
       engine.clearPointTarget(body: body, vertexIndex: vertex);
