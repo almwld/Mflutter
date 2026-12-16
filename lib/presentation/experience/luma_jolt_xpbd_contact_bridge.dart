@@ -58,7 +58,13 @@ class LumaJoltXpbdContactBridge {
   static Vector3 _identity(Vector3 point) => Vector3.copy(point);
 
   void _onContact(VrixJoltContactEvent event) {
-    if (_disposed || event.isSensorBegin || event.isSensorEnd) return;
+    if (_disposed) return;
+    final removedBodyId = event.removedBodyId;
+    if (removedBodyId != null) {
+      _removeRigidBodyContacts(removedBodyId);
+      return;
+    }
+    if (event.isSensorBegin || event.isSensorEnd) return;
     final proxyIsA = softBodyProxyIds.contains(event.bodyA);
     final proxyIsB = softBodyProxyIds.contains(event.bodyB);
     if (!proxyIsA && !proxyIsB) return;
