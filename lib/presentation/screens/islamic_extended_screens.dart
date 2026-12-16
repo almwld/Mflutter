@@ -259,7 +259,7 @@ class _RamadanTimetableScreenState extends State<RamadanTimetableScreen> {
                 DropdownMenuItem(value: '5', child: Text('الهيئة المصرية')),
                 DropdownMenuItem(value: '2', child: Text('ISNA')),
               ],
-              onChanged: (value) => setState(() => method = value ?? method),
+              onChanged: (value) async { setState(() => method = value ?? method); await (await SharedPreferences.getInstance()).setString('islamic.prayer.method', method); },
             ),
             Row(
               children: [
