@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../services/hijri_service.dart';
 import 'quran_screen.dart';
 import 'islamic_extended_screens.dart';
+import 'prayer_countdown_card.dart';
 
 class IslamicHubScreen extends StatelessWidget {
  const IslamicHubScreen({super.key});
@@ -25,6 +26,10 @@ class IslamicHubScreen extends StatelessWidget {
    ('إمساكية رمضان',Icons.nightlight_round,const RamadanTimetableScreen()),
    ('المكتبة الإسلامية والسيرة',Icons.library_books,const IslamicLibraryScreen()),
    ('الأذان والتنبيهات',Icons.notifications_active,const IslamicReminderSettingsScreen()),
+   ('بوصلة القبلة الحية',Icons.explore,const LiveQiblaCompassScreen()),
+   ('إمساكية رمضان',Icons.nightlight_round,const RamadanTimetableScreen()),
+   ('المكتبة الإسلامية والسيرة',Icons.library_books,const IslamicLibraryScreen()),
+   ('الأذان والتنبيهات',Icons.notifications_active,const IslamicReminderSettingsScreen()),
   ];
   return Scaffold(appBar:AppBar(title:const Text('رفيقي الإسلامي')),body:ListView(padding:const EdgeInsets.all(16),children:[
    Card(child:Padding(padding:const EdgeInsets.all(20),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
@@ -33,6 +38,7 @@ class IslamicHubScreen extends StatelessWidget {
     const Text('عبادة • ذكر • علم • طمأنينة'),
    ]))),
    const SizedBox(height:14),
+   const PrayerCountdownCard(),
    GridView.builder(shrinkWrap:true,physics:const NeverScrollableScrollPhysics(),itemCount:items.length,
     gridDelegate:const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount:2,crossAxisSpacing:10,mainAxisSpacing:10,childAspectRatio:1.35),
     itemBuilder:(c,i)=>Card(child:InkWell(onTap:()=>Navigator.push(c,MaterialPageRoute(builder:(_)=>items[i].$3)),
