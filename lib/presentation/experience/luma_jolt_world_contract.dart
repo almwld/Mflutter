@@ -6,6 +6,7 @@ import 'vrix_jolt_physics_scene_service.dart';
 abstract class LumaJoltWorld extends ChangeNotifier {
   bool get isAvailable;
   String get engineLabel;
+  VrixJoltPhysicsSceneService? get physicsScene;
   List<Offset> get positions;
   void initialize(Size size);
   void step(double elapsedSeconds);
