@@ -64,7 +64,7 @@ class _PrayerPageState extends State<PrayerPage>{
   if(r.statusCode!=200||j['code']!=200)throw Exception('تعذر جلب المواقيت.');
   final timings=Map<String,dynamic>.from(j['data']['timings']);
   await (await SharedPreferences.getInstance()).setString('islamic.prayer.cache',jsonEncode(timings));
-  if(mounted)setState(()=>data=timings);
+  if(mounted)setState(()=>{data=timings,error=null});
  }catch(e){
   final cached=(await SharedPreferences.getInstance()).getString('islamic.prayer.cache');
   if(cached!=null){if(mounted)setState(()=>{data=Map<String,dynamic>.from(jsonDecode(cached)),error='تعذر الاتصال؛ تعرض آخر مواقيت محفوظة.'});}
