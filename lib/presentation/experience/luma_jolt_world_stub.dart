@@ -1,5 +1,7 @@
 import 'package:flutter/widgets.dart';
 
+import 'vrix_jolt_physics_scene_service.dart';
+
 import 'luma_jolt_world_contract.dart';
 
 LumaJoltWorld createLumaJoltWorld({
