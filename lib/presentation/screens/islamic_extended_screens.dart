@@ -59,23 +59,20 @@ class IslamicPrayerNotificationService {
   }
   Future<int> scheduleMonth(double lat, double lon, String method, bool enabled) async {
     await initialize();
-    await plugin.cancelAll();
-    if (!enabled) return 0;
+    if (!enabled) {
+      await plugin.cancelAll();
+      return 0;
+    }
 
     final now = DateTime.now();
     final months = <DateTime>[
       DateTime(now.year, now.month, 1),
       DateTime(now.year, now.month + 1, 1),
     ];
-    const prayers = <String, String>{
-      'Fajr': 'الفجر',
-      'Dhuhr': 'الظهر',
-      'Asr': 'العصر',
-      'Maghrib': 'المغرب',
-      'Isha': 'العشاء',
-    };
-    var count = 0;
+    final calendarDays = <Map<String, dynamic>>[];
 
+    // Fetch the complete rolling window before replacing the active schedule.
+    // A temporary network failure therefore does not erase working reminders.
     for (final month in months) {
       final uri = Uri.https(
         'api.aladhan.com',
@@ -91,47 +88,59 @@ class IslamicPrayerNotificationService {
       if (response.statusCode != 200 || body['code'] != 200) {
         throw Exception('تعذر تحميل تقويم الصلاة للشهر ${month.month}.');
       }
+      calendarDays.addAll(
+        (body['data'] as List).cast<Map<String, dynamic>>(),
+      );
+    }
 
-      final days = (body['data'] as List).cast<Map<String, dynamic>>();
-      for (final day in days) {
-        final dateText = day['date']['gregorian']['date'] as String;
-        final dateParts = dateText.split('-').reversed.map(int.parse).toList();
-        final date = DateTime(dateParts[0], dateParts[1], dateParts[2]);
-        final times = day['timings'] as Map<String, dynamic>;
+    await plugin.cancelAll();
+    const prayers = <String, String>{
+      'Fajr': 'الفجر',
+      'Dhuhr': 'الظهر',
+      'Asr': 'العصر',
+      'Maghrib': 'المغرب',
+      'Isha': 'العشاء',
+    };
+    var count = 0;
 
-        for (final entry in prayers.entries) {
-          final parts = prayerClock(times[entry.key]).split(':');
-          if (parts.length < 2) continue;
-          final hour = int.tryParse(parts[0]);
-          final minute = int.tryParse(parts[1]);
-          if (hour == null || minute == null) continue;
-          final scheduledAt = tz.TZDateTime(
-            tz.local, date.year, date.month, date.day, hour, minute,
-          );
-          if (!scheduledAt.isAfter(tz.TZDateTime.now(tz.local))) continue;
+    for (final day in calendarDays) {
+      final dateText = day['date']['gregorian']['date'] as String;
+      final dateParts = dateText.split('-').reversed.map(int.parse).toList();
+      final date = DateTime(dateParts[0], dateParts[1], dateParts[2]);
+      final times = day['timings'] as Map<String, dynamic>;
 
-          final prayerIndex = prayers.keys.toList().indexOf(entry.key);
-          final id = date.year * 1000000 +
-              date.month * 10000 + date.day * 100 + prayerIndex;
-          await plugin.zonedSchedule(
-            id,
-            'حان وقت صلاة ${entry.value}',
-            'حيّ على الصلاة. اضغط لتشغيل ملف الأذان.',
-            scheduledAt,
-            const NotificationDetails(
-              android: AndroidNotificationDetails(
-                'islamic_prayers', 'مواقيت الصلاة',
-                channelDescription: 'تنبيهات الصلوات الخمس وأذكار الصباح والمساء',
-                importance: Importance.max,
-                priority: Priority.high,
-                category: AndroidNotificationCategory.alarm,
-              ),
+      for (final entry in prayers.entries) {
+        final parts = prayerClock(times[entry.key]).split(':');
+        if (parts.length < 2) continue;
+        final hour = int.tryParse(parts[0]);
+        final minute = int.tryParse(parts[1]);
+        if (hour == null || minute == null) continue;
+        final scheduledAt = tz.TZDateTime(
+          tz.local, date.year, date.month, date.day, hour, minute,
+        );
+        if (!scheduledAt.isAfter(tz.TZDateTime.now(tz.local))) continue;
+
+        final prayerIndex = prayers.keys.toList().indexOf(entry.key);
+        final id = date.year * 1000000 +
+            date.month * 10000 + date.day * 100 + prayerIndex;
+        await plugin.zonedSchedule(
+          id,
+          'حان وقت صلاة ${entry.value}',
+          'حيّ على الصلاة. اضغط لتشغيل ملف الأذان.',
+          scheduledAt,
+          const NotificationDetails(
+            android: AndroidNotificationDetails(
+              'islamic_prayers', 'مواقيت الصلاة',
+              channelDescription: 'تنبيهات الصلوات الخمس وأذكار الصباح والمساء',
+              importance: Importance.max,
+              priority: Priority.high,
+              category: AndroidNotificationCategory.alarm,
             ),
-            androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
-            payload: entry.key,
-          );
-          count++;
-        }
+          ),
+          androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+          payload: entry.key,
+        );
+        count++;
       }
     }
 
