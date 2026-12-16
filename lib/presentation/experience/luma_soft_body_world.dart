@@ -32,6 +32,10 @@ class LumaSoftBodyWorld extends ChangeNotifier {
 
   void initialize(Size size) {
     if (_disposed || size.isEmpty || (_size == size && isAvailable)) return;
+    // A layout/quality resize rebuilds the XPBD body. Preserve the owning
+    // Jolt scene so its deformable collision proxies are recreated for the
+    // replacement body instead of leaving the overlay with a stale attachment.
+    final previousJoltScene = _joltScene;
     _release();
     _size = size;
     try {
@@ -72,6 +76,14 @@ class LumaSoftBodyWorld extends ChangeNotifier {
       _surface = mesh.surfaceTriangleIndices;
       _backend = 'PositionBasedDynamics XPBD/FEM';
       _readState();
+      if (previousJoltScene != null && !previousJoltScene.isDisposed) {
+        try {
+          attachJoltScene(scene: previousJoltScene);
+        } catch (_) {
+          // Keep the XPBD body usable if Jolt proxy recreation is unavailable.
+          _detachJoltScene();
+        }
+      }
     } catch (_) {
       _release();
       _backend = 'Native XPBD unavailable on this device';
