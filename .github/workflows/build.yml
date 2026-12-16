@@ -53,6 +53,18 @@ jobs:
               text = text.replace("android {", 'android {\n    ndkVersion = "27.0.12077973"', 1)
               gradle.write_text(text)
 
+          # flutter_local_notifications uses Java 8+ APIs on Android.
+          text = gradle.read_text()
+          if "isCoreLibraryDesugaringEnabled = true" not in text:
+              text = text.replace(
+                  "compileOptions {",
+                  "compileOptions {\\n        isCoreLibraryDesugaringEnabled = true",
+                  1
+              )
+          if 'coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")' not in text:
+              text += '\\ndependencies { coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4") }\\n'
+          gradle.write_text(text)
+
           settings = Path("android/settings.gradle.kts")
           if settings.exists():
               s = settings.read_text()
