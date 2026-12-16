@@ -137,14 +137,15 @@ which is the local Flutter asset directory loaded by `LumaGpuSceneView`.
 ## Physics integration boundary
 
 A physics profile in the catalogue is a routing and presentation contract.
-Particle, knowledge-network, orbital, and fluid overlays use the Dart XPBD
-constraint solver in `luma_xpbd_simulation.dart`: a radial constraint system
-for orbit bodies and a structural/diagonal lattice for fluid motion, driven by
-a route-owned ticker muted for reduced motion, power-save mode, or the neutral
-profile. Native Jolt is now declared directly by the app (`just_jolt` 0.1.0; Dart SDK 3.11 or newer) and enabled through the
-`just_jolt` build hook (`hooks.user_defines.just_jolt.build: true`). The copied
-VIRIX world adapter is isolated behind conditional FFI imports, so non-FFI
-platforms retain the XPBD fallback. The fluid overlay now creates a shared Jolt rigid-body scene and a
+Particle, knowledge-network, and orbital overlays use the VIRIX-derived native
+Jolt world adapter on FFI-capable devices. Fluid uses the native tetrahedral
+XPBD/FEM body from `packages/luma_soft_body`; `luma_xpbd_simulation.dart`
+remains the Dart fallback when native loading is unavailable. All scene tickers
+respect reduced-motion and power-save settings. Native Jolt is declared
+directly by the app (`just_jolt` 0.1.0; Dart SDK 3.11 or newer) and enabled
+through the `just_jolt` build hook
+(`hooks.user_defines.just_jolt.build: true`). Conditional FFI imports preserve
+the fallback path on platforms without native support. The fluid overlay now creates a shared Jolt rigid-body scene and a
 membrane-edge contact proxy. Jolt begin/end contact events are converted into
 persistent XPBD unilateral vertex contacts; after each XPBD step, accumulated
 reaction forces are converted to point impulses and returned to the contacting
