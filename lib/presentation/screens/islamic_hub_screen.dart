@@ -81,8 +81,17 @@ class _DhikrPageState extends State<DhikrPage>{
  ('التهليل','لَا إِلَهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ وَهُوَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ',100,'صحيح البخاري وصحيح مسلم'),
  ('أذكار الصباح','أَصْبَحْنَا وَأَصْبَحَ الْمُلْكُ لِلَّهِ وَالْحَمْدُ لِلَّهِ',1,'صحيح مسلم، من أذكار الصباح'),
  ('بعد الصلاة','سُبْحَانَ اللَّهِ',33,'صحيح مسلم؛ مع الحمد لله والله أكبر'),
+ ('الاستيقاظ','الْحَمْدُ لِلَّهِ الَّذِي أَحْيَانَا بَعْدَ مَا أَمَاتَنَا وَإِلَيْهِ النُّشُورُ',1,'صحيح البخاري'),
+ ('دعاء الطعام','بِسْمِ اللَّهِ',1,'سنن أبي داود والترمذي؛ حديث صحيح'),
+ ('بعد الطعام','الْحَمْدُ لِلَّهِ الَّذِي أَطْعَمَنِي هَذَا وَرَزَقَنِيهِ مِنْ غَيْرِ حَوْلٍ مِنِّي وَلَا قُوَّةٍ',1,'سنن أبي داود والترمذي؛ حديث حسن'),
+ ('دخول المنزل','بِسْمِ اللَّهِ وَلَجْنَا وَبِسْمِ اللَّهِ خَرَجْنَا وَعَلَى اللَّهِ رَبِّنَا تَوَكَّلْنَا',1,'سنن أبي داود'),
+ ('الخروج من المنزل','بِسْمِ اللَّهِ تَوَكَّلْتُ عَلَى اللَّهِ وَلَا حَوْلَ وَلَا قُوَّةَ إِلَّا بِاللَّهِ',1,'سنن أبي داود والترمذي'),
+ ('دعاء السفر','سُبْحَانَ الَّذِي سَخَّرَ لَنَا هَذَا وَمَا كُنَّا لَهُ مُقْرِنِينَ',1,'سورة الزخرف: 13'),
  ];
  final counts=<int,int>{};
+ String get _dailyKey=>'islamic.dhikr.'+DateTime.now().toIso8601String().substring(0,10);
+ @override void initState(){super.initState();SharedPreferences.getInstance().then((p){final saved=p.getStringList(_dailyKey)??[];if(!mounted)return;setState(()=>{for(var i=0;i<saved.length&&i<entries.length;i++)counts[i]=int.tryParse(saved[i])??0});});}
+ Future<void> _change(int i,int delta)async{setState(()=>counts[i]=((counts[i]??0)+delta).clamp(0,entries[i].$3));final p=await SharedPreferences.getInstance();await p.setStringList(_dailyKey,List.generate(entries.length,(index)=>(counts[index]??0).toString()));}
  @override Widget build(BuildContext c)=>Scaffold(appBar:AppBar(title:const Text('الأذكار والأدعية')),body:ListView(padding:const EdgeInsets.all(14),children:[
   for(var i=0;i<entries.length;i++)Card(child:Padding(padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
    Text(entries[i].$1,style:const TextStyle(fontWeight:FontWeight.bold)),
@@ -90,8 +99,8 @@ class _DhikrPageState extends State<DhikrPage>{
    Text(entries[i].$4,style:Theme.of(c).textTheme.bodySmall),
    Row(mainAxisAlignment:MainAxisAlignment.spaceBetween,children:[
     Text((counts[i]??0).toString()+' / '+entries[i].$3.toString()),
-    FilledButton.tonal(onPressed:()=>setState(()=>counts[i]=((counts[i]??0)+1).clamp(0,entries[i].$3)),child:const Text('+1')),
-    TextButton(onPressed:()=>setState(()=>counts[i]=0),child:const Text('تصفير')),
+    FilledButton.tonal(onPressed:()=>_change(i,1),child:const Text('+1')),
+    TextButton(onPressed:()=>_change(i,-(counts[i]??0)),child:const Text('تصفير')),
    ]),
   ]))),
  ]));
