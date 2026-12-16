@@ -1,8 +1,13 @@
 import 'dart:math' as math;
 
+import 'package:vector_math/vector_math_64.dart';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:luma_soft_body/luma_soft_body.dart';
+
+import 'luma_jolt_xpbd_contact_bridge.dart';
+import 'vrix_jolt_physics_scene_service.dart';
 
 /// Owns one native tetrahedral XPBD/FEM body and projects its surface to LUMA.
 class LumaSoftBodyWorld extends ChangeNotifier {
@@ -10,6 +15,8 @@ class LumaSoftBodyWorld extends ChangeNotifier {
   SoftBodyHandle? _body;
   Size _size = Size.zero;
   List<Offset> _positions = const <Offset>[];
+  List<double> _localPositions = const <double>[];
+  LumaJoltXpbdContactBridge? _contactBridge;
   List<int> _surface = const <int>[];
   String _backend = 'Native XPBD unavailable';
   bool _disposed = false;
@@ -19,6 +26,7 @@ class LumaSoftBodyWorld extends ChangeNotifier {
   String get backendName => _backend;
   List<Offset> get positions => _positions;
   List<int> get surfaceTriangles => _surface;
+  List<double> get localPositions => _localPositions;
 
   void initialize(Size size) {
     if (_disposed || size.isEmpty || (_size == size && isAvailable)) return;
@@ -140,6 +148,42 @@ class LumaSoftBodyWorld extends ChangeNotifier {
     );
   }
 
+  /// Connects this XPBD body to the same Jolt scene that owns rigid bodies.
+  /// Jolt contact events are converted to XPBD vertex constraints; XPBD
+  /// reaction forces are returned to Jolt as point impulses on the next tick.
+  void attachJoltScene({
+    required VrixJoltPhysicsSceneService scene,
+    required String softBodyProxyId,
+  }) {
+    _contactBridge?.dispose();
+    _contactBridge = LumaJoltXpbdContactBridge(
+      scene: scene,
+      softBodyProxyId: softBodyProxyId,
+      resolveVertex: _nearestVertex,
+      setSoftContact: setRigidContact,
+      clearSoftContact: clearRigidContact,
+      readReactionForces: readRigidReactionForces,
+    );
+  }
+
+  int _nearestVertex(Vector3 point) {
+    final positions = _localPositions;
+    if (positions.length < 3) return 0;
+    var nearest = 0;
+    var nearestDistance = double.infinity;
+    for (var i = 0; i < positions.length; i += 3) {
+      final dx = positions[i] - point.x;
+      final dy = positions[i + 1] - point.y;
+      final dz = positions[i + 2] - point.z;
+      final distance = dx * dx + dy * dy + dz * dz;
+      if (distance < nearestDistance) {
+        nearestDistance = distance;
+        nearest = i ~/ 3;
+      }
+    }
+    return nearest;
+  }
+
   /// Adds or refreshes a rigid-surface contact supplied by the Jolt world.
   /// The contact point and normal are expressed in the soft body's local metres;
   /// the normal points from the rigid surface into the deformable body.
@@ -187,8 +231,10 @@ class LumaSoftBodyWorld extends ChangeNotifier {
     if (_disposed || engine == null || body == null ||
         !elapsedSeconds.isFinite || elapsedSeconds <= 0) return;
     try {
-      engine.step(elapsedSeconds.clamp(0, 1 / 20).toDouble());
+      final delta = elapsedSeconds.clamp(0, 1 / 20).toDouble();
+      engine.step(delta);
       _readState();
+      _contactBridge?.transferReactionForces(delta);
       notifyListeners();
     } catch (_) {
       _release();
@@ -211,10 +257,13 @@ class LumaSoftBodyWorld extends ChangeNotifier {
         center.dy - state.positions[i + 1] * scale,
       ));
     }
+    _localPositions = state.positions;
     _positions = mapped;
   }
 
   void _release() {
+    _contactBridge?.dispose();
+    _contactBridge = null;
     final engine = _engine;
     final body = _body;
     _engine = null;
@@ -227,6 +276,7 @@ class LumaSoftBodyWorld extends ChangeNotifier {
     }
     _activeContacts.clear();
     _positions = const <Offset>[];
+    _localPositions = const <double>[];
     _surface = const <int>[];
   }
 
