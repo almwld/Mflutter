@@ -15,6 +15,8 @@ class _UnavailableLumaJoltWorld extends LumaJoltWorld {
   @override
   String get engineLabel => 'Jolt unavailable on this platform';
   @override
+  VrixJoltPhysicsSceneService? get physicsScene => null;
+  @override
   List<Offset> get positions => const <Offset>[];
   @override
   void initialize(Size size) {}
