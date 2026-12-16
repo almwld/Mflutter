@@ -115,6 +115,16 @@ jobs:
               text = text.replace(marker, marker + '\n          <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />')
           if "android.permission.RECEIVE_BOOT_COMPLETED" not in text:
               text = text.replace(marker, marker + '\n          <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />')
+          if "PrayerTimesWidgetProvider" not in text:
+              widget_receiver = """
+              <receiver android:name="com.mudabbir.mudabbir_al_asrar.PrayerTimesWidgetProvider" android:exported="true">
+                  <intent-filter>
+                      <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                  </intent-filter>
+                  <meta-data android:name="android.appwidget.provider" android:resource="@xml/prayer_times_widget_info" />
+              </receiver>
+              """
+              text = text.replace("</application>", widget_receiver + "\\n</application>")
           manifest.write_text(text)
 
           # Install the app-owned native microphone bridge into the generated host.
@@ -122,6 +132,12 @@ jobs:
           kotlin_root = Path("android/app/src/main/kotlin/com/mudabbir/mudabbir_al_asrar")
           kotlin_root.mkdir(parents=True, exist_ok=True)
           shutil.copyfile("tool/android/VoiceCaptureBridge.kt", kotlin_root / "VoiceCaptureBridge.kt")
+          shutil.copyfile("tool/android/PrayerTimesWidgetProvider.kt", kotlin_root / "PrayerTimesWidgetProvider.kt")
+          resources = Path("android/app/src/main/res")
+          (resources / "layout").mkdir(parents=True, exist_ok=True)
+          (resources / "xml").mkdir(parents=True, exist_ok=True)
+          shutil.copyfile("tool/android/res/layout/prayer_times_widget.xml", resources / "layout/prayer_times_widget.xml")
+          shutil.copyfile("tool/android/res/xml/prayer_times_widget_info.xml", resources / "xml/prayer_times_widget_info.xml")
 
           activity = Path("android/app/src/main/kotlin/com/mudabbir/mudabbir_al_asrar/MainActivity.kt")
           if activity.exists():
