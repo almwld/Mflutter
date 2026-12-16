@@ -157,9 +157,9 @@ class LumaSoftBodyWorld extends ChangeNotifier {
     required VrixJoltPhysicsSceneService scene,
     Vector3 Function(Vector3 worldPoint)? worldToSoftBody,
   }) {
-    _contactBridge?.dispose();
+    if (identical(_joltScene, scene) && _contactBridge != null) return;
+    _detachJoltScene();
     _joltScene = scene;
-    _joltProxyIds.clear();
     final positions = _localPositions;
     for (var i = 0; i + 2 < positions.length; i += 3) {
       final id = 'luma-soft-proxy-${i ~/ 3}';
@@ -315,7 +315,7 @@ class LumaSoftBodyWorld extends ChangeNotifier {
   /// deformable surface rather than a stale/static proxy.
   void syncJoltCollisionProxies(double deltaSeconds) {
     final scene = _joltScene;
-    if (scene == null || !scene.isDisposed || _joltProxyIds.isEmpty ||
+    if (scene == null || scene.isDisposed || _joltProxyIds.isEmpty ||
         !deltaSeconds.isFinite || deltaSeconds <= 0) return;
     final positions = _localPositions;
     final count = math.min(_joltProxyIds.length, positions.length ~/ 3);
@@ -367,18 +367,29 @@ class LumaSoftBodyWorld extends ChangeNotifier {
     _positions = mapped;
   }
 
-  void _release() {
-    endDrag();
+  /// Detaches the contact bridge and removes every kinematic proxy from
+  /// its owning Jolt world. This also handles reattaching to a replacement
+  /// scene without leaking bodies into the previous world.
+  void _detachJoltScene() {
     _contactBridge?.dispose();
     _contactBridge = null;
     final scene = _joltScene;
     _joltScene = null;
     if (scene != null && !scene.isDisposed) {
       for (final id in _joltProxyIds) {
-        try { scene.removeBody(id); } catch (_) {}
+        try {
+          scene.removeBody(id);
+        } catch (_) {
+          // The owning scene may already be tearing down.
+        }
       }
     }
     _joltProxyIds.clear();
+  }
+
+  void _release() {
+    endDrag();
+    _detachJoltScene();
     final engine = _engine;
     final body = _body;
     _engine = null;
