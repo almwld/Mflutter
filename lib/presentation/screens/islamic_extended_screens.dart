@@ -327,7 +327,26 @@ class _IslamicReminderSettingsScreenState extends State<IslamicReminderSettingsS
  bool enabled=false,busy=false;String method='4';String? message,adhanPath;final player=AudioPlayer();
  @override void initState(){super.initState();SharedPreferences.getInstance().then((p){final wasEnabled=p.getBool('islamic.prayer.reminders')??false;if(mounted)setState(()=>{enabled=wasEnabled,method=p.getString('islamic.prayer.method')??'4',adhanPath=p.getString('islamic.adhan.path')});if(wasEnabled&&mounted)schedule(true);});}
  Future<void> pick()async{final f=await FilePicker.platform.pickFiles(type:FileType.audio);final source=f?.files.single.path;if(source==null)return;final dir=await getApplicationSupportDirectory();final ext=source.contains('.')?source.split('.').last:'mp3';final target=File(dir.path+'/selected_adhan.'+ext);await File(source).copy(target.path);await (await SharedPreferences.getInstance()).setString('islamic.adhan.path',target.path);if(mounted)setState(()=>adhanPath=target.path);}
- Future<void> schedule(bool value)async{if(!mounted)return;setState(()=>{busy=true,message=null});try{final p=await islamicPosition();final prefs=await SharedPreferences.getInstance();await prefs.setBool('islamic.prayer.reminders',value);await prefs.setString('islamic.prayer.method',method);if(!value){await IslamicPrayerNotificationService.instance.cancel();if(mounted)setState(()=>message='تم إيقاف التنبيهات.');}else{final n=await IslamicPrayerNotificationService.instance.scheduleMonth(p.latitude,p.longitude,method,true);if(mounted)setState(()=>message='تمت جدولة '+n.toString()+' تنبيهاً للشهر الحالي والشهر التالي. تُحدّث تلقائياً عند فتح هذه الشاشة مع اتصال الإنترنت.');}}catch(e){if(mounted)setState(()=>message=e.toString());}finally{if(mounted)setState(()=>busy=false);}}
- @override void dispose(){player.dispose();super.dispose();}
+ Future<void> schedule(bool value) async {
+  if(!mounted)return;
+  setState(()=>{busy=true,message=null});
+  try {
+   final prefs=await SharedPreferences.getInstance();
+   await prefs.setBool('islamic.prayer.reminders',value);
+   await prefs.setString('islamic.prayer.method',method);
+   if(!value){
+    await IslamicPrayerNotificationService.instance.cancel();
+    if(mounted)setState(()=>message='تم إيقاف التنبيهات.');
+   }else{
+    final p=await islamicPosition();
+    final n=await IslamicPrayerNotificationService.instance.scheduleMonth(p.latitude,p.longitude,method,true);
+    if(mounted)setState(()=>message='تمت جدولة '+n.toString()+' تنبيهاً للشهر الحالي والشهر التالي. تُحدّث تلقائياً عند فتح هذه الشاشة مع اتصال الإنترنت.');
+   }
+  }catch(e){
+   if(mounted)setState(()=>message=e.toString());
+  }finally{
+   if(mounted)setState(()=>busy=false);
+  }
+ }
  @override Widget build(BuildContext c)=>Scaffold(appBar:AppBar(title:const Text('الأذان والتنبيهات')),body:ListView(padding:const EdgeInsets.all(16),children:[SwitchListTile(value:enabled,title:const Text('تنبيهات الصلوات الخمس'),subtitle:const Text('تنبيهات محلية مجدولة بحسب موقعك'),onChanged:busy?null:(v){setState(()=>enabled=v);schedule(v);}),DropdownButtonFormField(value:method,decoration:const InputDecoration(labelText:'طريقة الحساب'),items:const [DropdownMenuItem(value:'4',child:Text('أم القرى')),DropdownMenuItem(value:'3',child:Text('رابطة العالم الإسلامي')),DropdownMenuItem(value:'5',child:Text('الهيئة المصرية')),DropdownMenuItem(value:'2',child:Text('ISNA'))],onChanged:(v)=>setState(()=>method=v??method)),OutlinedButton.icon(onPressed:pick,icon:const Icon(Icons.audio_file),label:Text(adhanPath==null?'اختيار ملف أذان من الجهاز':'تغيير ملف الأذان')),if(adhanPath!=null)Text(adhanPath!.split('/').last,maxLines:1,overflow:TextOverflow.ellipsis),FilledButton.icon(onPressed:adhanPath==null?null:()async{try{await player.stop();await player.play(DeviceFileSource(adhanPath!));}catch(e){setState(()=>message='تعذر تشغيل الملف: '+e.toString());}},icon:const Icon(Icons.play_arrow),label:const Text('تشغيل الأذان')),OutlinedButton(onPressed:busy?null:()=>schedule(enabled),child:Text(busy?'جارٍ إعداد التنبيهات':'تحديث جدول التنبيهات')),if(message!=null)Text(message!,textAlign:TextAlign.center),const Text('تستخدم التنبيهات صوت النظام. ملف الأذان المختار يُشغّل عند فتح التنبيه أو تشغيله هنا؛ لا يتم تشغيل ملف مخصص تلقائياً والتطبيق مغلق.',textAlign:TextAlign.center)]));
 }
