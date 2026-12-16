@@ -50,9 +50,11 @@ class _LumaSoftBodyOverlayState extends State<LumaSoftBodyOverlay>
     _previousTick = elapsed;
     if (previous != null) {
       final delta = (elapsed - previous).inMicroseconds / 1000000;
+      // Advance XPBD first so Jolt receives collision proxies at the
+      // current deformable pose, not the previous frame's vertex positions.
+      _world.step(delta);
       _world.syncJoltCollisionProxies(delta);
       _joltWorld.step(delta);
-      _world.step(delta);
     }
   }
 
