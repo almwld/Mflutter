@@ -1,0 +1,194 @@
+import 'dart:math' as math;
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
+import 'package:luma_soft_body/luma_soft_body.dart';
+
+/// Owns one native tetrahedral XPBD/FEM body and projects its surface to LUMA.
+class LumaSoftBodyWorld extends ChangeNotifier {
+  VrixSoftBodyFfiEngine? _engine;
+  SoftBodyHandle? _body;
+  Size _size = Size.zero;
+  List<Offset> _positions = const <Offset>[];
+  List<int> _surface = const <int>[];
+  String _backend = 'Native XPBD unavailable';
+  bool _disposed = false;
+
+  bool get isAvailable => !_disposed && _engine != null && _body != null;
+  String get backendName => _backend;
+  List<Offset> get positions => _positions;
+  List<int> get surfaceTriangles => _surface;
+
+  void initialize(Size size) {
+    if (_disposed || size.isEmpty || (_size == size && isAvailable)) return;
+    _release();
+    _size = size;
+    try {
+      final engine = VrixSoftBodyFfiEngine.open();
+      final mesh = _createMembraneMesh();
+      final body = engine.createBody(
+        mesh: mesh,
+        material: const SoftBodyMaterial(
+          densityKgPerM3: 720,
+          youngsModulusPa: 18500,
+          poissonRatio: .34,
+          damping: .055,
+        ),
+        config: const SoftBodySolverConfig(
+          fixedTimeStepSeconds: 1 / 60,
+          solverIterations: 8,
+          maxSubSteps: 3,
+          selfCollision: false,
+        ),
+      );
+      for (final index in _anchorIndices) {
+        final offset = index * 3;
+        engine.setPointTarget(
+          body: body,
+          vertexIndex: index,
+          targetObjectPosition: <double>[
+            mesh.positions[offset],
+            mesh.positions[offset + 1],
+            mesh.positions[offset + 2],
+          ],
+          compliance: 0,
+        );
+      }
+      _engine = engine;
+      _body = body;
+      _surface = mesh.surfaceTriangleIndices;
+      _backend = 'PositionBasedDynamics XPBD/FEM';
+      _readState();
+    } catch (_) {
+      _release();
+      _backend = 'Native XPBD unavailable on this device';
+      _positions = const <Offset>[];
+    }
+    notifyListeners();
+  }
+
+  static const int _nx = 5;
+  static const int _ny = 4;
+  static const int _nz = 2;
+  int _index(int x, int y, int z) => (z * _ny + y) * _nx + x;
+
+  List<int> get _anchorIndices => <int>[
+        _index(0, _ny - 1, 0),
+        _index(_nx - 1, _ny - 1, 0),
+        _index(0, _ny - 1, _nz - 1),
+        _index(_nx - 1, _ny - 1, _nz - 1),
+      ];
+
+  SoftBodyMeshData _createMembraneMesh() {
+    final positions = <double>[];
+    for (var z = 0; z < _nz; z++) {
+      for (var y = 0; y < _ny; y++) {
+        for (var x = 0; x < _nx; x++) {
+          positions
+            ..add(-1.55 + x * .775)
+            ..add(-.88 + y * .59)
+            ..add(-.16 + z * .32);
+        }
+      }
+    }
+    final tetrahedra = <int>[];
+    for (var z = 0; z < _nz - 1; z++) {
+      for (var y = 0; y < _ny - 1; y++) {
+        for (var x = 0; x < _nx - 1; x++) {
+          final a = _index(x, y, z);
+          final b = _index(x + 1, y, z);
+          final c = _index(x + 1, y + 1, z);
+          final d = _index(x, y + 1, z);
+          final e = _index(x, y, z + 1);
+          final f = _index(x + 1, y, z + 1);
+          final g = _index(x + 1, y + 1, z + 1);
+          final h = _index(x, y + 1, z + 1);
+          tetrahedra.addAll(<int>[
+            a, b, c, g, a, c, d, g, a, d, h, g,
+            a, h, e, g, a, e, f, g, a, f, b, g,
+          ]);
+        }
+      }
+    }
+    final faces = <String, List<int>>{};
+    final counts = <String, int>{};
+    for (var i = 0; i < tetrahedra.length; i += 4) {
+      final v = tetrahedra.sublist(i, i + 4);
+      final candidates = <List<int>>[
+        <int>[v[0], v[2], v[1]],
+        <int>[v[0], v[1], v[3]],
+        <int>[v[1], v[2], v[3]],
+        <int>[v[2], v[0], v[3]],
+      ];
+      for (final face in candidates) {
+        final key = (List<int>.of(face)..sort()).join(':');
+        faces[key] = face;
+        counts.update(key, (count) => count + 1, ifAbsent: () => 1);
+      }
+    }
+    final surface = <int>[];
+    for (final entry in faces.entries) {
+      if (counts[entry.key] == 1) surface.addAll(entry.value);
+    }
+    return SoftBodyMeshData(
+      positions: positions,
+      tetrahedronIndices: tetrahedra,
+      surfaceTriangleIndices: surface,
+    );
+  }
+
+  void step(double elapsedSeconds) {
+    final engine = _engine;
+    final body = _body;
+    if (_disposed || engine == null || body == null ||
+        !elapsedSeconds.isFinite || elapsedSeconds <= 0) return;
+    try {
+      engine.step(elapsedSeconds.clamp(0, 1 / 20).toDouble());
+      _readState();
+      notifyListeners();
+    } catch (_) {
+      _release();
+      _backend = 'Native XPBD stopped safely';
+      notifyListeners();
+    }
+  }
+
+  void _readState() {
+    final engine = _engine;
+    final body = _body;
+    if (engine == null || body == null || _size.isEmpty) return;
+    final state = engine.readState(body);
+    final scale = math.min(_size.width / 4.5, _size.height / 3.35);
+    final center = Offset(_size.width / 2, _size.height * .49);
+    final mapped = <Offset>[];
+    for (var i = 0; i < state.positions.length; i += 3) {
+      mapped.add(Offset(
+        center.dx + state.positions[i] * scale,
+        center.dy - state.positions[i + 1] * scale,
+      ));
+    }
+    _positions = mapped;
+  }
+
+  void _release() {
+    final engine = _engine;
+    final body = _body;
+    _engine = null;
+    _body = null;
+    if (engine != null) {
+      if (body != null) {
+        try { engine.removeBody(body); } catch (_) {}
+      }
+      engine.dispose();
+    }
+    _positions = const <Offset>[];
+    _surface = const <int>[];
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    _release();
+    super.dispose();
+  }
+}

@@ -1,0 +1,128 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
+
+import 'luma_template_catalog.dart';
+import 'luma_physics_overlay.dart';
+import 'luma_soft_body_world.dart';
+
+/// Native tetrahedral XPBD/FEM overlay; the Dart solver remains a safe fallback.
+class LumaSoftBodyOverlay extends StatefulWidget {
+  const LumaSoftBodyOverlay({
+    required this.quality,
+    required this.accent,
+    required this.seed,
+    super.key,
+  });
+
+  final LumaQualityTier quality;
+  final Color accent;
+  final int seed;
+
+  @override
+  State<LumaSoftBodyOverlay> createState() => _LumaSoftBodyOverlayState();
+}
+
+class _LumaSoftBodyOverlayState extends State<LumaSoftBodyOverlay>
+    with SingleTickerProviderStateMixin {
+  late final LumaSoftBodyWorld _world;
+  late final Ticker _ticker;
+  Duration? _previousTick;
+
+  @override
+  void initState() {
+    super.initState();
+    _world = LumaSoftBodyWorld();
+    _ticker = createTicker(_tick)..start();
+  }
+
+  void _tick(Duration elapsed) {
+    final previous = _previousTick;
+    _previousTick = elapsed;
+    if (previous != null) {
+      _world.step((elapsed - previous).inMicroseconds / 1000000);
+    }
+  }
+
+  @override
+  void dispose() {
+    _ticker.dispose();
+    _world.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final motionAllowed = !MediaQuery.of(context).disableAnimations &&
+        widget.quality != LumaQualityTier.powerSave;
+    _ticker.muted = !motionAllowed;
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        _world.initialize(Size(constraints.maxWidth, constraints.maxHeight));
+        if (!_world.isAvailable) {
+          return LumaPhysicsOverlay(
+            physics: LumaPhysicsProfile.fluid,
+            quality: widget.quality,
+            accent: widget.accent,
+            seed: widget.seed,
+          );
+        }
+        final opacity = switch (widget.quality) {
+          LumaQualityTier.high => .24,
+          LumaQualityTier.balanced => .17,
+          LumaQualityTier.low => .09,
+          LumaQualityTier.powerSave => .035,
+        };
+        return IgnorePointer(
+          child: Opacity(
+            opacity: opacity,
+            child: TickerMode(
+              enabled: motionAllowed,
+              child: CustomPaint(
+                painter: _LumaSoftBodyPainter(world: _world, accent: widget.accent),
+                size: Size.infinite,
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _LumaSoftBodyPainter extends CustomPainter {
+  _LumaSoftBodyPainter({required this.world, required this.accent})
+      : super(repaint: world);
+
+  final LumaSoftBodyWorld world;
+  final Color accent;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final points = world.positions;
+    final triangles = world.surfaceTriangles;
+    if (points.isEmpty || triangles.isEmpty) return;
+    final fill = Paint()
+      ..color = accent.withOpacity(.10)
+      ..style = PaintingStyle.fill;
+    final edge = Paint()
+      ..color = accent.withOpacity(.42)
+      ..strokeWidth = 1
+      ..style = PaintingStyle.stroke;
+    for (var i = 0; i + 2 < triangles.length; i += 3) {
+      final a = points[triangles[i]];
+      final b = points[triangles[i + 1]];
+      final c = points[triangles[i + 2]];
+      final path = Path()
+        ..moveTo(a.dx, a.dy)
+        ..lineTo(b.dx, b.dy)
+        ..lineTo(c.dx, c.dy)
+        ..close();
+      canvas.drawPath(path, fill);
+      canvas.drawPath(path, edge);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _LumaSoftBodyPainter oldDelegate) =>
+      oldDelegate.world != world || oldDelegate.accent != accent;
+}
