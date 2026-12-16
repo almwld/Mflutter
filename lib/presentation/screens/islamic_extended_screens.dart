@@ -50,41 +50,107 @@ class IslamicPrayerNotificationService {
     player.onPlayerComplete.listen((_) => player.dispose());
   }
   Future<int> scheduleMonth(double lat, double lon, String method, bool enabled) async {
-    await initialize(); await plugin.cancelAll(); if (!enabled) return 0;
+    await initialize();
+    await plugin.cancelAll();
+    if (!enabled) return 0;
+
     final now = DateTime.now();
-    final uri = Uri.https('api.aladhan.com', '/v1/calendar/' + now.year.toString() + '/' + now.month.toString(), {'latitude':lat.toString(),'longitude':lon.toString(),'method':method});
-    final response = await http.get(uri).timeout(const Duration(seconds: 25));
-    final json = jsonDecode(response.body) as Map<String,dynamic>;
-    if (response.statusCode != 200 || json['code'] != 200) throw Exception('تعذر تحميل تقويم الصلاة.');
-    const prayers = {'Fajr':'الفجر','Dhuhr':'الظهر','Asr':'العصر','Maghrib':'المغرب','Isha':'العشاء'};
+    final months = <DateTime>[
+      DateTime(now.year, now.month, 1),
+      DateTime(now.year, now.month + 1, 1),
+    ];
+    const prayers = <String, String>{
+      'Fajr': 'الفجر',
+      'Dhuhr': 'الظهر',
+      'Asr': 'العصر',
+      'Maghrib': 'المغرب',
+      'Isha': 'العشاء',
+    };
     var count = 0;
-    for (final day in (json['data'] as List).cast<Map<String,dynamic>>()) {
-      final parts = (day['date']['gregorian']['date'] as String).split('-').reversed.map(int.parse).toList();
-      final date = DateTime(parts[0],parts[1],parts[2]);
-      final times = day['timings'] as Map<String,dynamic>;
-      for (final e in prayers.entries) {
-        final bits = prayerClock(times[e.key]).split(':'); if (bits.length < 2) continue;
-        final h = int.tryParse(bits[0]), m = int.tryParse(bits[1]); if (h == null || m == null) continue;
-        final at = tz.TZDateTime(tz.local,date.year,date.month,date.day,h,m);
-        if (!at.isAfter(tz.TZDateTime.now(tz.local))) continue;
-        final id = date.year*1000000 + date.month*10000 + date.day*100 + prayers.keys.toList().indexOf(e.key);
-        await plugin.zonedSchedule(id,'حان وقت صلاة ' + e.value,'حيّ على الصلاة. اضغط لتشغيل ملف الأذان.',at,const NotificationDetails(android:AndroidNotificationDetails('islamic_prayers','مواقيت الصلاة',channelDescription:'تنبيهات الصلوات الخمس وأذكار الصباح والمساء',importance:Importance.max,priority:Priority.high,category:AndroidNotificationCategory.alarm)),androidScheduleMode:AndroidScheduleMode.inexactAllowWhileIdle,payload:e.key);
-        count++;
+
+    for (final month in months) {
+      final uri = Uri.https(
+        'api.aladhan.com',
+        '/v1/calendar/${month.year}/${month.month}',
+        {
+          'latitude': lat.toString(),
+          'longitude': lon.toString(),
+          'method': method,
+        },
+      );
+      final response = await http.get(uri).timeout(const Duration(seconds: 25));
+      final body = jsonDecode(response.body) as Map<String, dynamic>;
+      if (response.statusCode != 200 || body['code'] != 200) {
+        throw Exception('تعذر تحميل تقويم الصلاة للشهر ${month.month}.');
+      }
+
+      final days = (body['data'] as List).cast<Map<String, dynamic>>();
+      for (final day in days) {
+        final dateText = day['date']['gregorian']['date'] as String;
+        final dateParts = dateText.split('-').reversed.map(int.parse).toList();
+        final date = DateTime(dateParts[0], dateParts[1], dateParts[2]);
+        final times = day['timings'] as Map<String, dynamic>;
+
+        for (final entry in prayers.entries) {
+          final parts = prayerClock(times[entry.key]).split(':');
+          if (parts.length < 2) continue;
+          final hour = int.tryParse(parts[0]);
+          final minute = int.tryParse(parts[1]);
+          if (hour == null || minute == null) continue;
+          final scheduledAt = tz.TZDateTime(
+            tz.local, date.year, date.month, date.day, hour, minute,
+          );
+          if (!scheduledAt.isAfter(tz.TZDateTime.now(tz.local))) continue;
+
+          final prayerIndex = prayers.keys.toList().indexOf(entry.key);
+          final id = date.year * 1000000 +
+              date.month * 10000 + date.day * 100 + prayerIndex;
+          await plugin.zonedSchedule(
+            id,
+            'حان وقت صلاة ${entry.value}',
+            'حيّ على الصلاة. اضغط لتشغيل ملف الأذان.',
+            scheduledAt,
+            const NotificationDetails(
+              android: AndroidNotificationDetails(
+                'islamic_prayers', 'مواقيت الصلاة',
+                channelDescription: 'تنبيهات الصلوات الخمس وأذكار الصباح والمساء',
+                importance: Importance.max,
+                priority: Priority.high,
+                category: AndroidNotificationCategory.alarm,
+              ),
+            ),
+            androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+            payload: entry.key,
+          );
+          count++;
+        }
       }
     }
+
     final current = tz.TZDateTime.now(tz.local);
-    final daily = <(int,String,String,int)>[
-      (910001,'أذكار الصباح','حان وقت أذكار الصباح.',7),
-      (910002,'أذكار المساء','حان وقت أذكار المساء.',17),
+    const dailyReminders = <(int, String, String, int)>[
+      (910001, 'أذكار الصباح', 'حان وقت أذكار الصباح.', 7),
+      (910002, 'أذكار المساء', 'حان وقت أذكار المساء.', 17),
     ];
-    for (final reminder in daily) {
-      var at = tz.TZDateTime(tz.local,current.year,current.month,current.day,reminder.$4,0);
-      if (!at.isAfter(current)) at = at.add(const Duration(days:1));
+    for (final reminder in dailyReminders) {
+      var scheduledAt = tz.TZDateTime(
+        tz.local, current.year, current.month, current.day, reminder.$4,
+      );
+      if (!scheduledAt.isAfter(current)) {
+        scheduledAt = scheduledAt.add(const Duration(days: 1));
+      }
       await plugin.zonedSchedule(
-        reminder.$1,reminder.$2,reminder.$3,at,
-        const NotificationDetails(android:AndroidNotificationDetails('islamic_adhkar','تذكير الأذكار',channelDescription:'تذكير يومي بأذكار الصباح والمساء',importance:Importance.defaultImportance,priority:Priority.defaultPriority)),
-        androidScheduleMode:AndroidScheduleMode.inexactAllowWhileIdle,
-        matchDateTimeComponents:DateTimeComponents.time,
+        reminder.$1, reminder.$2, reminder.$3, scheduledAt,
+        const NotificationDetails(
+          android: AndroidNotificationDetails(
+            'islamic_adhkar', 'تذكير الأذكار',
+            channelDescription: 'تذكير يومي بأذكار الصباح والمساء',
+            importance: Importance.defaultImportance,
+            priority: Priority.defaultPriority,
+          ),
+        ),
+        androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+        matchDateTimeComponents: DateTimeComponents.time,
       );
       count++;
     }
@@ -129,9 +195,9 @@ class IslamicReminderSettingsScreen extends StatefulWidget {
 }
 class _IslamicReminderSettingsScreenState extends State<IslamicReminderSettingsScreen>{
  bool enabled=false,busy=false;String method='4';String? message,adhanPath;final player=AudioPlayer();
- @override void initState(){super.initState();SharedPreferences.getInstance().then((p){if(mounted)setState(()=>{enabled=p.getBool('islamic.prayer.reminders')??false,method=p.getString('islamic.prayer.method')??'4',adhanPath=p.getString('islamic.adhan.path')});});}
+ @override void initState(){super.initState();SharedPreferences.getInstance().then((p){final wasEnabled=p.getBool('islamic.prayer.reminders')??false;if(mounted)setState(()=>{enabled=wasEnabled,method=p.getString('islamic.prayer.method')??'4',adhanPath=p.getString('islamic.adhan.path')});if(wasEnabled)schedule(true);});}
  Future<void> pick()async{final f=await FilePicker.platform.pickFiles(type:FileType.audio);final source=f?.files.single.path;if(source==null)return;final dir=await getApplicationSupportDirectory();final ext=source.contains('.')?source.split('.').last:'mp3';final target=File(dir.path+'/selected_adhan.'+ext);await File(source).copy(target.path);await (await SharedPreferences.getInstance()).setString('islamic.adhan.path',target.path);if(mounted)setState(()=>adhanPath=target.path);}
- Future<void> schedule(bool value)async{setState(()=>{busy=true,message=null});try{final p=await islamicPosition();final prefs=await SharedPreferences.getInstance();await prefs.setBool('islamic.prayer.reminders',value);await prefs.setString('islamic.prayer.method',method);if(!value){await IslamicPrayerNotificationService.instance.cancel();if(mounted)setState(()=>message='تم إيقاف التنبيهات.');}else{final n=await IslamicPrayerNotificationService.instance.scheduleMonth(p.latitude,p.longitude,method,true);if(mounted)setState(()=>message='تمت جدولة '+n.toString()+' تنبيهاً للأيام المتاحة في الشهر الحالي. حدّثها عند بداية الشهر أو تغيير الموقع.');}}catch(e){if(mounted)setState(()=>message=e.toString());}finally{if(mounted)setState(()=>busy=false);}}
+ Future<void> schedule(bool value)async{setState(()=>{busy=true,message=null});try{final p=await islamicPosition();final prefs=await SharedPreferences.getInstance();await prefs.setBool('islamic.prayer.reminders',value);await prefs.setString('islamic.prayer.method',method);if(!value){await IslamicPrayerNotificationService.instance.cancel();if(mounted)setState(()=>message='تم إيقاف التنبيهات.');}else{final n=await IslamicPrayerNotificationService.instance.scheduleMonth(p.latitude,p.longitude,method,true);if(mounted)setState(()=>message='تمت جدولة '+n.toString()+' تنبيهاً للشهر الحالي والشهر التالي. تُحدّث تلقائياً عند فتح هذه الشاشة مع اتصال الإنترنت.');}}catch(e){if(mounted)setState(()=>message=e.toString());}finally{if(mounted)setState(()=>busy=false);}}
  @override void dispose(){player.dispose();super.dispose();}
  @override Widget build(BuildContext c)=>Scaffold(appBar:AppBar(title:const Text('الأذان والتنبيهات')),body:ListView(padding:const EdgeInsets.all(16),children:[SwitchListTile(value:enabled,title:const Text('تنبيهات الصلوات الخمس'),subtitle:const Text('تنبيهات محلية مجدولة بحسب موقعك'),onChanged:busy?null:(v){setState(()=>enabled=v);schedule(v);}),DropdownButtonFormField(value:method,decoration:const InputDecoration(labelText:'طريقة الحساب'),items:const [DropdownMenuItem(value:'4',child:Text('أم القرى')),DropdownMenuItem(value:'3',child:Text('رابطة العالم الإسلامي')),DropdownMenuItem(value:'5',child:Text('الهيئة المصرية')),DropdownMenuItem(value:'2',child:Text('ISNA'))],onChanged:(v)=>setState(()=>method=v??method)),OutlinedButton.icon(onPressed:pick,icon:const Icon(Icons.audio_file),label:Text(adhanPath==null?'اختيار ملف أذان من الجهاز':'تغيير ملف الأذان')),if(adhanPath!=null)Text(adhanPath!.split('/').last,maxLines:1,overflow:TextOverflow.ellipsis),FilledButton.icon(onPressed:adhanPath==null?null:()async{try{await player.stop();await player.play(DeviceFileSource(adhanPath!));}catch(e){setState(()=>message='تعذر تشغيل الملف: '+e.toString());}},icon:const Icon(Icons.play_arrow),label:const Text('تشغيل الأذان')),OutlinedButton(onPressed:busy?null:()=>schedule(enabled),child:Text(busy?'جارٍ إعداد التنبيهات':'تحديث جدول التنبيهات')),if(message!=null)Text(message!,textAlign:TextAlign.center),const Text('تستخدم التنبيهات صوت النظام. ملف الأذان المختار يُشغّل عند فتح التنبيه أو تشغيله هنا؛ لا يتم تشغيل ملف مخصص تلقائياً والتطبيق مغلق.',textAlign:TextAlign.center)]));
 }
