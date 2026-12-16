@@ -33,6 +33,10 @@ dependencies:
   flutter_whisper: ^0.2.0
   sherpa_onnx: 1.13.3
   flutter_tts: ^3.8.5
+  flutter_compass: ^0.8.1
+  flutter_local_notifications: ^18.0.1
+  flutter_timezone: ^4.1.1
+  timezone: ^0.10.0
   geolocator: ^14.0.2
   local_auth: ^2.3.0
   nearby_connections: ^4.3.0
