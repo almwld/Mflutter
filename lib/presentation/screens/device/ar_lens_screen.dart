@@ -91,15 +91,7 @@ class _ARLensScreenState extends State<ARLensScreen> with WidgetsBindingObserver
       _controller = controller;
       // Reuse this screen's active camera session; LUMA only subscribes to
       // the frames and never opens a competing CameraController.
-      try {
-        await controller.startImageStream((image) {
-          if (_handCameraFrames.hasListener && !_handCameraFrames.isClosed) {
-            _handCameraFrames.add(image);
-          }
-        });
-      } on CameraException {
-        // Preserve photo capture and touch interaction if streaming is absent.
-      }
+      await _startHandFrameStream(controller);
       if (!mounted || generation != _generation) {
         await controller.dispose();
         return;
@@ -184,6 +176,15 @@ class _ARLensScreenState extends State<ARLensScreen> with WidgetsBindingObserver
     });
     try {
       final photo = await controller.takePicture();
+      // The preview overlay is removed while showing the captured photo, so
+      // stop the now-unobserved image stream until the user retakes a photo.
+      try {
+        if (controller.value.isStreamingImages) {
+          await controller.stopImageStream();
+        }
+      } on CameraException {
+        // The captured image remains usable even if stream shutdown fails.
+      }
       if (!mounted) return;
       setState(() => _capturedPath = photo.path);
       final lens = SmartLensService.instance;
@@ -243,7 +244,7 @@ class _ARLensScreenState extends State<ARLensScreen> with WidgetsBindingObserver
     }
   }
 
-  void _retake() {
+  Future<void> _retake() async {
     setState(() {
       _capturedPath = null;
       _recognizedText = null;
@@ -252,6 +253,25 @@ class _ARLensScreenState extends State<ARLensScreen> with WidgetsBindingObserver
       _matches = const [];
       _labels = const [];
     });
+    final controller = _controller;
+    if (controller != null && controller.value.isInitialized) {
+      await _startHandFrameStream(controller);
+    }
+  }
+
+  Future<void> _startHandFrameStream(CameraController controller) async {
+    if (!controller.value.isInitialized || controller.value.isStreamingImages) {
+      return;
+    }
+    try {
+      await controller.startImageStream((image) {
+        if (_handCameraFrames.hasListener && !_handCameraFrames.isClosed) {
+          _handCameraFrames.add(image);
+        }
+      });
+    } on CameraException {
+      // Camera capture remains available even when frame streaming is not.
+    }
   }
 
   @override
