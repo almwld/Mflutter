@@ -239,6 +239,29 @@ class VrixJoltPhysicsSceneService {
     );
   }
 
+  /// Adds a rounded kinematic sample used by deformable surface proxies.
+  void addKinematicSphere({
+    required String id,
+    required Matrix4 worldTransform,
+    required double radius,
+    double friction = 0.6,
+  }) {
+    _validatePositive(radius, 'radius');
+    _addBody(
+      id: id,
+      shape: _ShapeSpec(_ShapeKind.sphere, <double>[radius]),
+      motionType: jolt.JJ_MOTION_KINEMATIC,
+      worldTransform: worldTransform,
+      friction: friction,
+      restitution: 0,
+      gravityFactor: 0,
+      mass: 0,
+      layer: 1,
+      sensor: false,
+      continuous: false,
+    );
+  }
+
   void addDynamicBox({
     required String id,
     required Matrix4 worldTransform,
