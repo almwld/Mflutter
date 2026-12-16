@@ -124,7 +124,7 @@ jobs:
                   <meta-data android:name="android.appwidget.provider" android:resource="@xml/prayer_times_widget_info" />
               </receiver>
               """
-              text = text.replace("</application>", widget_receiver + "\\n</application>")
+              text = text.replace("</application>", widget_receiver + "\n</application>")
           manifest.write_text(text)
 
           # Install the app-owned native microphone bridge into the generated host.
