@@ -13,7 +13,7 @@ import 'vrix_jolt_physics_scene_service.dart';
 class LumaJoltXpbdContactBridge {
   LumaJoltXpbdContactBridge({
     required this.scene,
-    required this.softBodyProxyId,
+    required this.softBodyProxyIds,
     required this.resolveVertex,
     required this.setSoftContact,
     required this.clearSoftContact,
@@ -22,7 +22,7 @@ class LumaJoltXpbdContactBridge {
     this.friction = .5,
     this.compliance = 0,
   }) {
-    if (softBodyProxyId.trim().isEmpty ||
+    if (softBodyProxyIds.isEmpty || softBodyProxyIds.any((id) => id.trim().isEmpty) ||
         !friction.isFinite ||
         friction < 0 ||
         !compliance.isFinite ||
@@ -33,7 +33,7 @@ class LumaJoltXpbdContactBridge {
   }
 
   final VrixJoltPhysicsSceneService scene;
-  final String softBodyProxyId;
+  final Set<String> softBodyProxyIds;
   final int Function(Vector3 softBodyLocalPoint) resolveVertex;
   final void Function({
     required int vertexIndex,
@@ -59,12 +59,12 @@ class LumaJoltXpbdContactBridge {
 
   void _onContact(VrixJoltContactEvent event) {
     if (_disposed || event.isSensorBegin || event.isSensorEnd) return;
-    final proxyIsA = event.bodyA == softBodyProxyId;
-    final proxyIsB = event.bodyB == softBodyProxyId;
+    final proxyIsA = softBodyProxyIds.contains(event.bodyA);
+    final proxyIsB = softBodyProxyIds.contains(event.bodyB);
     if (!proxyIsA && !proxyIsB) return;
 
     final rigidBodyId = proxyIsA ? event.bodyB : event.bodyA;
-    if (rigidBodyId == null || rigidBodyId == softBodyProxyId) return;
+    if (rigidBodyId == null || softBodyProxyIds.contains(rigidBodyId)) return;
 
     if (event.isContactEnd) {
       _removeRigidBodyContacts(rigidBodyId);
