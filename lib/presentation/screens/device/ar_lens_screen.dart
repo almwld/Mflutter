@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:camera/camera.dart';
@@ -6,6 +7,8 @@ import 'package:flutter/services.dart';
 
 import '../../../core/constants/app_colors.dart';
 import '../../../services/smart_lens_service.dart';
+import '../../experience/luma_soft_body_overlay.dart';
+import '../../experience/luma_template_catalog.dart';
 
 enum _LensMode { text, quran, objects }
 
@@ -18,6 +21,8 @@ class ARLensScreen extends StatefulWidget {
 
 class _ARLensScreenState extends State<ARLensScreen> with WidgetsBindingObserver {
   CameraController? _controller;
+  final StreamController<CameraImage> _handCameraFrames =
+      StreamController<CameraImage>.broadcast();
   List<CameraDescription> _cameras = const [];
   int _cameraIndex = 0;
   int _generation = 0;
@@ -84,6 +89,21 @@ class _ARLensScreenState extends State<ARLensScreen> with WidgetsBindingObserver
       _cameras = cameras;
       _cameraIndex = safeIndex;
       _controller = controller;
+      // Reuse this screen's active camera session; LUMA only subscribes to
+      // the frames and never opens a competing CameraController.
+      try {
+        await controller.startImageStream((image) {
+          if (_handCameraFrames.hasListener && !_handCameraFrames.isClosed) {
+            _handCameraFrames.add(image);
+          }
+        });
+      } on CameraException {
+        // Preserve photo capture and touch interaction if streaming is absent.
+      }
+      if (!mounted || generation != _generation) {
+        await controller.dispose();
+        return;
+      }
       setState(() => _loading = false);
     } on CameraException catch (e) {
       if (!mounted || generation != _generation) return;
@@ -240,6 +260,7 @@ class _ARLensScreenState extends State<ARLensScreen> with WidgetsBindingObserver
     _generation++;
     _controller?.dispose();
     _controller = null;
+    unawaited(_handCameraFrames.close());
     super.dispose();
   }
 
@@ -426,7 +447,20 @@ class _ARLensScreenState extends State<ARLensScreen> with WidgetsBindingObserver
         Center(
           child: AspectRatio(
             aspectRatio: controller.value.aspectRatio,
-            child: CameraPreview(controller),
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                CameraPreview(controller),
+                LumaSoftBodyOverlay(
+                  quality: LumaQualityTier.balanced,
+                  accent: const Color(0xFF00BCD4),
+                  seed: 0x4C554D41,
+                  handCameraFrames: _handCameraFrames.stream,
+                  handSensorOrientation:
+                      _cameras[_cameraIndex].sensorOrientation,
+                ),
+              ],
+            ),
           ),
         ),
         IgnorePointer(
