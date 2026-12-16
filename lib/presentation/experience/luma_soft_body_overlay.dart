@@ -80,7 +80,8 @@ class _LumaSoftBodyOverlayState extends State<LumaSoftBodyOverlay>
         final rigidScene = _joltWorld.physicsScene;
         if (_world.isAvailable &&
             rigidScene != null &&
-            !identical(_attachedJoltScene, rigidScene)) {
+            (!identical(_attachedJoltScene, rigidScene) ||
+                !_world.isAttachedToJoltScene(rigidScene))) {
           try {
             _world.attachJoltScene(scene: rigidScene);
             _attachedJoltScene = rigidScene;
