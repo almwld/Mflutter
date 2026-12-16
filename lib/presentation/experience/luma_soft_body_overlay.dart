@@ -76,7 +76,7 @@ class _LumaSoftBodyOverlayState extends State<LumaSoftBodyOverlay>
         if (!_joltProxyAttached && _world.isAvailable && rigidScene != null) {
           rigidScene.addStaticBox(
             id: 'luma-soft-body-contact-proxy',
-            worldTransform: Matrix4.translationValues(0, -1.0, 0),
+            worldTransform: Matrix4.translationValues(0, -.82, 0),
             halfExtents: Vector3(1.65, .055, .45),
             friction: .72,
           );
