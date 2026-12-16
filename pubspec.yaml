@@ -19,7 +19,8 @@ dependencies:
   sqflite: ^2.4.0
   encrypt: ^5.0.3
   sensors_plus: ^6.0.1
-  camera: ^0.11.2+1
+  camera: ^0.12.1
+  hand_landmarker: ^3.0.1
   face_detection_tflite: 6.2.8
   flutter_tesseract_ocr: ^0.4.31
   google_mlkit_commons: ^0.11.0
