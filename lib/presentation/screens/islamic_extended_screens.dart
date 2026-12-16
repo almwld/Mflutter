@@ -29,7 +29,7 @@ class IslamicPrayerNotificationService {
   Future<void> initialize() async {
     if (ready) return;
     tzdata.initializeTimeZones();
-    try { final zone = await FlutterTimezone.getLocalTimezone(); tz.setLocalLocation(tz.getLocation(zone.identifier)); }
+    try { final zone = await FlutterTimezone.getLocalTimezone(); tz.setLocalLocation(tz.getLocation(zone)); }
     catch (_) { tz.setLocalLocation(tz.getLocation('Asia/Aden')); }
     await plugin.initialize(const InitializationSettings(android: AndroidInitializationSettings('@mipmap/ic_launcher')), onDidReceiveNotificationResponse: (_) async {
       final path = (await SharedPreferences.getInstance()).getString('islamic.adhan.path');
