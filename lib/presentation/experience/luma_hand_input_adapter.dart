@@ -39,18 +39,22 @@ class LumaHandInputAdapter {
 
   /// [landmarks] must contain MediaPipe's 21 normalized XYZ landmarks.
   /// [timestampSeconds] must be monotonic for the active camera session.
+  /// [depthMeters] is an optional metric depth offset from the grab origin,
+  /// supplied by a calibrated RGB-D/AR depth source (not MediaPipe's relative Z).
   void updateLandmarks({
     required List<Offset> landmarks,
     required Size viewport,
     required double timestampSeconds,
     required double imageAspectRatio,
+    double? depthMeters,
   }) {
     if (_disposed) return;
     if (landmarks.length < 21 ||
         viewport.isEmpty ||
         !timestampSeconds.isFinite ||
         !imageAspectRatio.isFinite ||
-        imageAspectRatio <= 0) {
+        imageAspectRatio <= 0 ||
+        (depthMeters != null && !depthMeters.isFinite)) {
       _loseTracking();
       return;
     }
@@ -70,6 +74,9 @@ class LumaHandInputAdapter {
         if (timestampSeconds - _candidateSince! >= closeDwellSeconds) {
           final point = _screenPoint(landmarks[8], viewport);
           _grabStarted = world.beginDrag(point);
+          if (_grabStarted && depthMeters != null) {
+            world.updateDrag(point, depthOffsetMeters: depthMeters);
+          }
           _pinched = _grabStarted;
           _armed = false;
           _candidateSince = null;
@@ -82,7 +89,7 @@ class LumaHandInputAdapter {
     }
 
     final point = _screenPoint(landmarks[8], viewport);
-    world.updateDrag(point);
+    world.updateDrag(point, depthOffsetMeters: depthMeters ?? 0);
 
     if (!_releasing) {
       if (ratio >= releaseThreshold) {
