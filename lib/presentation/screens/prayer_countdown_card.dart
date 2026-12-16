@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:home_widget/home_widget.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:http/http.dart' as http;
 
@@ -24,6 +25,23 @@ class _PrayerCountdownCardState extends State<PrayerCountdownCard> {
       final r=await http.get(uri).timeout(const Duration(seconds:20));final j=jsonDecode(r.body);
       if(r.statusCode!=200||j['code']!=200)throw Exception('تعذر جلب مواقيت الصلاة.');
       if(mounted)setState(()=>{timings=Map<String,dynamic>.from(j['data']['timings']),error=null});
+      final map=Map<String,dynamic>.from(j['data']['timings']);
+      final now=DateTime.now();
+      String nextName='الفجر',nextTime=(map['Fajr']??'--:--').toString().split(' ').first;
+      DateTime? nextAt;
+      for(final entry in labels.entries){
+        final bits=(map[entry.key]??'').toString().split(' ').first.split(':');
+        if(bits.length<2)continue;
+        final h=int.tryParse(bits[0]),m=int.tryParse(bits[1]);if(h==null||m==null)continue;
+        final candidate=DateTime(now.year,now.month,now.day,h,m);
+        if(candidate.isAfter(now)&&(nextAt==null||candidate.isBefore(nextAt!))){nextAt=candidate;nextName=entry.value;nextTime=bits[0].padLeft(2,'0')+':'+bits[1].padLeft(2,'0');}
+      }
+      if(nextAt==null){nextName='الفجر';}
+      await HomeWidget.saveWidgetData<String>('prayer_widget_title','الصلاة القادمة');
+      await HomeWidget.saveWidgetData<String>('prayer_widget_name',nextName);
+      await HomeWidget.saveWidgetData<String>('prayer_widget_time',nextTime);
+      await HomeWidget.saveWidgetData<String>('prayer_widget_date',now.day.toString()+'/'+now.month.toString()+'/'+now.year.toString());
+      await HomeWidget.updateWidget(name:'PrayerTimesWidgetProvider');
     }catch(e){if(mounted)setState(()=>error=e.toString());}
     finally{if(mounted)setState(()=>loading=false);}
   }
