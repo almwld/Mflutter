@@ -50,6 +50,7 @@ class _NativeLumaJoltWorld extends LumaJoltWorld {
         maxSubSteps: 4,
         collisionSteps: 2,
         maxBodies: 96,
+        reportContactStay: true,
       );
       _scene = scene;
       _engineLabel = scene.engineLabel;
