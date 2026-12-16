@@ -58,31 +58,37 @@ class _LumaSoftBodyOverlayState extends State<LumaSoftBodyOverlay>
     return LayoutBuilder(
       builder: (context, constraints) {
         _world.initialize(Size(constraints.maxWidth, constraints.maxHeight));
-        if (!_world.isAvailable) {
-          return LumaPhysicsOverlay(
-            physics: LumaPhysicsProfile.fluid,
-            quality: widget.quality,
-            accent: widget.accent,
-            seed: widget.seed,
-          );
-        }
-        final opacity = switch (widget.quality) {
+        return AnimatedBuilder(
+          animation: _world,
+          builder: (context, _) {
+            _ticker.muted = !motionAllowed || !_world.isAvailable;
+            if (!_world.isAvailable) {
+              return LumaPhysicsOverlay(
+                physics: LumaPhysicsProfile.fluid,
+                quality: widget.quality,
+                accent: widget.accent,
+                seed: widget.seed,
+              );
+            }
+            final opacity = switch (widget.quality) {
           LumaQualityTier.high => .24,
           LumaQualityTier.balanced => .17,
           LumaQualityTier.low => .09,
           LumaQualityTier.powerSave => .035,
         };
-        return IgnorePointer(
-          child: Opacity(
-            opacity: opacity,
-            child: TickerMode(
-              enabled: motionAllowed,
-              child: CustomPaint(
-                painter: _LumaSoftBodyPainter(world: _world, accent: widget.accent),
-                size: Size.infinite,
+            return IgnorePointer(
+              child: Opacity(
+                opacity: opacity,
+                child: TickerMode(
+                  enabled: motionAllowed,
+                  child: CustomPaint(
+                    painter: _LumaSoftBodyPainter(world: _world, accent: widget.accent),
+                    size: Size.infinite,
+                  ),
+                ),
               ),
-            ),
-          ),
+            );
+          },
         );
       },
     );

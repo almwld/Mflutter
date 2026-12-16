@@ -25,6 +25,7 @@ class LumaSoftBodyWorld extends ChangeNotifier {
     _size = size;
     try {
       final engine = VrixSoftBodyFfiEngine.open();
+      _engine = engine;
       final mesh = _createMembraneMesh();
       final body = engine.createBody(
         mesh: mesh,
@@ -41,6 +42,7 @@ class LumaSoftBodyWorld extends ChangeNotifier {
           selfCollision: false,
         ),
       );
+      _body = body;
       for (final index in _anchorIndices) {
         final offset = index * 3;
         engine.setPointTarget(
