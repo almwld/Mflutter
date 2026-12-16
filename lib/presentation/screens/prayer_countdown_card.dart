@@ -131,15 +131,11 @@ class _PrayerCountdownCardState extends State<PrayerCountdownCard> {
       );
       final now = DateTime.now();
       final today = await _fetchDay(now, position.latitude, position.longitude);
-      final nextPrayer = _nextPrayer(today, now);
-      Map<String, dynamic>? tomorrow;
-      if (nextPrayer == null) {
-        tomorrow = await _fetchDay(
-          now.add(const Duration(days: 1)),
-          position.latitude,
-          position.longitude,
-        );
-      }
+      final tomorrow = await _fetchDay(
+        now.add(const Duration(days: 1)),
+        position.latitude,
+        position.longitude,
+      );
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString(
         _cacheKey,
