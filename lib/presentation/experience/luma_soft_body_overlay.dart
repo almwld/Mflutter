@@ -49,8 +49,12 @@ class _LumaSoftBodyOverlayState extends State<LumaSoftBodyOverlay>
     final previous = _previousTick;
     _previousTick = elapsed;
     if (previous != null) {
+      // Keep the overlay, XPBD solver and Jolt kinematic-proxy updates
+      // on one shared maximum timestep. LumaSoftBodyWorld also caps its
+      // native solver at 1/20 s; allowing a larger delta here would make
+      // proxy motion and Jolt's accumulator advance farther than XPBD.
       final delta = ((elapsed - previous).inMicroseconds / 1000000)
-          .clamp(0, 1 / 15)
+          .clamp(0, 1 / 20)
           .toDouble();
       if (delta <= 0) return;
       // Clamp the shared frame delta before both engines consume it. This
