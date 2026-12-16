@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:gravity="center_vertical"
+    android:padding="16dp"
+    android:background="#102B26">
+
+    <TextView
+        android:id="@+id/prayer_widget_title"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="الصلاة القادمة"
+        android:textColor="#B8D9C8"
+        android:textSize="13sp" />
+
+    <TextView
+        android:id="@+id/prayer_widget_name"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="الفجر"
+        android:textColor="#FFFFFF"
+        android:textStyle="bold"
+        android:textSize="23sp"
+        android:layout_marginTop="4dp" />
+
+    <TextView
+        android:id="@+id/prayer_widget_time"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="05:00"
+        android:textColor="#D5E9DC"
+        android:textSize="18sp"
+        android:layout_marginTop="2dp" />
+
+    <TextView
+        android:id="@+id/prayer_widget_date"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text=""
+        android:textColor="#AFC8BC"
+        android:textSize="11sp"
+        android:layout_marginTop="4dp" />
+</LinearLayout>
