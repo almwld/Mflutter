@@ -51,6 +51,7 @@ class _LumaSoftBodyOverlayState extends State<LumaSoftBodyOverlay>
     _previousTick = elapsed;
     if (previous != null) {
       final delta = (elapsed - previous).inMicroseconds / 1000000;
+      _world.syncJoltCollisionProxies(delta);
       _joltWorld.step(delta);
       _world.step(delta);
     }
@@ -80,16 +81,7 @@ class _LumaSoftBodyOverlayState extends State<LumaSoftBodyOverlay>
             rigidScene != null &&
             !identical(_attachedJoltScene, rigidScene)) {
           try {
-            rigidScene.addStaticBox(
-              id: 'luma-soft-body-contact-proxy',
-              worldTransform: Matrix4.translationValues(0, -.82, 0),
-              halfExtents: Vector3(1.65, .055, .45),
-              friction: .72,
-            );
-            _world.attachJoltScene(
-              scene: rigidScene,
-              softBodyProxyId: 'luma-soft-body-contact-proxy',
-            );
+            _world.attachJoltScene(scene: rigidScene);
             _attachedJoltScene = rigidScene;
           } catch (_) {
             _attachedJoltScene = null;
