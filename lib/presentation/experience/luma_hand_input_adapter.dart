@@ -80,7 +80,9 @@ class LumaHandInputAdapter {
           _pinched = _grabStarted;
           _armed = false;
           _candidateSince = null;
-          if (_grabStarted) world.updateDrag(point);
+          if (_grabStarted) {
+            world.updateDrag(point, depthOffsetMeters: depthMeters ?? 0);
+          }
         }
       } else {
         _candidateSince = null;
