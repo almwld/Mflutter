@@ -6,8 +6,8 @@ import 'package:flutter/scheduler.dart';
 import 'luma_template_catalog.dart';
 import 'luma_xpbd_simulation.dart';
 
-/// XPBD-backed particle, network, orbital and fluid overlays. This is a
-/// Dart constraint solver, not a claim of native Jolt rigid-body integration.
+/// Dart XPBD fallback overlays for particle, network, orbital and fluid scenes.
+/// Native-capable devices prefer the Jolt or tetrahedral XPBD/FEM overlays.
 class LumaPhysicsOverlay extends StatefulWidget {
   const LumaPhysicsOverlay({
     required this.physics,
