@@ -71,16 +71,16 @@ class LumaJoltXpbdContactBridge {
 
     final rigidBodyId = proxyIsA ? event.bodyB : event.bodyA;
     if (rigidBodyId == null || softBodyProxyIds.contains(rigidBodyId)) return;
+    final proxyId = proxyIsA ? event.bodyA! : event.bodyB!;
 
     if (event.isContactEnd) {
-      _removeRigidBodyContacts(rigidBodyId);
+      _removeContactPair(rigidBodyId, proxyId);
       return;
     }
     if (!event.isContactBegin && !event.isContactStay) return;
 
     final localPoint = worldToSoftBody(Vector3.copy(event.point));
     final vertexIndex = resolveVertex(localPoint);
-    final proxyId = proxyIsA ? event.bodyA! : event.bodyB!;
     // One rigid body may touch several proxy samples simultaneously. Track
     // each rigid/proxy pair independently, and move that pair if its nearest
     // XPBD vertex changes, rather than leaving an obsolete constraint behind.
@@ -120,11 +120,30 @@ class LumaJoltXpbdContactBridge {
     _selectContact(vertexIndex);
   }
 
+  void _removeContactPair(String bodyId, String proxyId) {
+    final contactKey = '$bodyId::$proxyId';
+    final affected = <int>[];
+    for (final entry in _candidates.entries) {
+      if (entry.value.remove(contactKey) != null) affected.add(entry.key);
+    }
+    _refreshVerticesAfterRemoval(affected);
+  }
+
   void _removeRigidBodyContacts(String bodyId) {
     final affected = <int>[];
     for (final entry in _candidates.entries) {
-      if (entry.value.remove(bodyId) != null) affected.add(entry.key);
+      final hadContact = entry.value.values.any(
+        (contact) => contact.bodyId == bodyId,
+      );
+      if (hadContact) {
+        entry.value.removeWhere((_, contact) => contact.bodyId == bodyId);
+        affected.add(entry.key);
+      }
     }
+    _refreshVerticesAfterRemoval(affected);
+  }
+
+  void _refreshVerticesAfterRemoval(Iterable<int> affected) {
     for (final vertexIndex in affected) {
       final candidates = _candidates[vertexIndex];
       if (candidates == null || candidates.isEmpty) {
