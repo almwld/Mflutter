@@ -35,6 +35,8 @@ class _NativeLumaJoltWorld extends LumaJoltWorld {
   @override
   String get engineLabel => _engineLabel;
   @override
+  VrixJoltPhysicsSceneService? get physicsScene => _scene;
+  @override
   List<Offset> get positions => _positions;
 
   @override
