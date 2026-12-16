@@ -32,6 +32,7 @@ class _LumaSoftBodyOverlayState extends State<LumaSoftBodyOverlay>
   VrixJoltPhysicsSceneService? _attachedJoltScene;
   late final Ticker _ticker;
   Duration? _previousTick;
+  bool _isDragging = false;
 
   @override
   void initState() {
@@ -58,6 +59,7 @@ class _LumaSoftBodyOverlayState extends State<LumaSoftBodyOverlay>
   @override
   void dispose() {
     _ticker.dispose();
+    if (_isDragging) _world.endDrag();
     _world.dispose();
     _joltWorld.dispose();
     super.dispose();
@@ -111,7 +113,22 @@ class _LumaSoftBodyOverlayState extends State<LumaSoftBodyOverlay>
               LumaQualityTier.low => .09,
               LumaQualityTier.powerSave => .035,
             };
-            return IgnorePointer(
+            return GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onPanStart: (details) {
+                _isDragging = _world.beginDrag(details.localPosition);
+              },
+              onPanUpdate: (details) {
+                if (_isDragging) _world.updateDrag(details.localPosition);
+              },
+              onPanEnd: (_) {
+                if (_isDragging) _world.endDrag();
+                _isDragging = false;
+              },
+              onPanCancel: () {
+                if (_isDragging) _world.endDrag();
+                _isDragging = false;
+              },
               child: Opacity(
                 opacity: opacity,
                 child: TickerMode(
