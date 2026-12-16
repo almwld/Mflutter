@@ -61,14 +61,24 @@ class _PrayerPageState extends State<PrayerPage>{
   if(r.statusCode!=200||j['code']!=200)throw Exception('تعذر جلب المواقيت.');
   final timings=Map<String,dynamic>.from(j['data']['timings']);
   final prefs=await SharedPreferences.getInstance();
-  await prefs.setString('islamic.prayer.cache',jsonEncode(timings));
+  await prefs.setString('islamic.prayer.cache',jsonEncode({'timings':timings,'date':d.toIso8601String().substring(0,10),'method':method,'latitude':p.latitude,'longitude':p.longitude}));
   await prefs.setString('islamic.prayer.method',method);
   await prefs.setString('islamic.prayer.location', '${p.latitude},${p.longitude}');
   if(mounted)setState(()=>{data=timings,error=null});
  }catch(e){
   final cached=(await SharedPreferences.getInstance()).getString('islamic.prayer.cache');
-  if(cached!=null){if(mounted)setState(()=>{data=Map<String,dynamic>.from(jsonDecode(cached)),error='تعذر الاتصال؛ تعرض آخر مواقيت محفوظة.'});}
-  else if(mounted)setState(()=>error=e.toString());
+  if(cached!=null){
+   final decoded=Map<String,dynamic>.from(jsonDecode(cached));
+   final cachedDate=decoded['date'];
+   final cachedMethod=decoded['method'];
+   final cachedTimings=decoded['timings'] is Map ? decoded['timings'] : decoded;
+   final today=DateTime.now().toIso8601String().substring(0,10);
+   if(cachedDate==today && (cachedMethod==null || cachedMethod==method)){
+    if(mounted)setState(()=>{data=Map<String,dynamic>.from(cachedTimings),error='تعذر الاتصال؛ تعرض مواقيت اليوم المحفوظة.'});
+   }else if(mounted){
+    setState(()=>{data=null,error='لا توجد مواقيت محفوظة لهذا اليوم وطريقة الحساب؛ اتصل بالإنترنت للتحديث.'});
+   }
+  }else if(mounted)setState(()=>error=e.toString());
  }finally{if(mounted)setState(()=>busy=false);}}
  @override Widget build(BuildContext c){const names={'Fajr':'الفجر','Sunrise':'الشروق','Dhuhr':'الظهر','Asr':'العصر','Maghrib':'المغرب','Isha':'العشاء'};
  return Scaffold(appBar:AppBar(title:const Text('مواقيت الصلاة')),body:ListView(padding:const EdgeInsets.all(16),children:[
