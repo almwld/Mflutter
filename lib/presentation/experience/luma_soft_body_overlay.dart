@@ -19,6 +19,7 @@ class LumaSoftBodyOverlay extends StatefulWidget {
     required this.seed,
     this.handCameraFrames,
     this.handSensorOrientation = 0,
+    this.handMirrorHorizontally = true,
     super.key,
   });
 
@@ -27,6 +28,7 @@ class LumaSoftBodyOverlay extends StatefulWidget {
   final int seed;
   final Stream<CameraImage>? handCameraFrames;
   final int handSensorOrientation;
+  final bool handMirrorHorizontally;
 
   @override
   State<LumaSoftBodyOverlay> createState() => _LumaSoftBodyOverlayState();
@@ -57,7 +59,7 @@ class _LumaSoftBodyOverlayState extends State<LumaSoftBodyOverlay>
     if (widget.handCameraFrames != null) {
       _handSource = LumaHandLandmarkSource(
         world: _world,
-        mirrorHorizontally: true,
+        mirrorHorizontally: widget.handMirrorHorizontally,
       );
       unawaited(_startHandTracking());
     }
