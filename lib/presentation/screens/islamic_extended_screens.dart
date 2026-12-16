@@ -60,9 +60,25 @@ class IslamicPrayerNotificationService {
         final at = tz.TZDateTime(tz.local,date.year,date.month,date.day,h,m);
         if (!at.isAfter(tz.TZDateTime.now(tz.local))) continue;
         final id = date.year*1000000 + date.month*10000 + date.day*100 + prayers.keys.toList().indexOf(e.key);
-        await plugin.zonedSchedule(id,'حان وقت صلاة ' + e.value,'حيّ على الصلاة. اضغط لتشغيل ملف الأذان.',at,const NotificationDetails(android:AndroidNotificationDetails('islamic_prayers','مواقيت الصلاة',channelDescription:'تنبيهات الصلوات الخمس',importance:Importance.max,priority:Priority.high,category:AndroidNotificationCategory.alarm)),androidScheduleMode:AndroidScheduleMode.inexactAllowWhileIdle,payload:e.key);
+        await plugin.zonedSchedule(id,'حان وقت صلاة ' + e.value,'حيّ على الصلاة. اضغط لتشغيل ملف الأذان.',at,const NotificationDetails(android:AndroidNotificationDetails('islamic_prayers','مواقيت الصلاة',channelDescription:'تنبيهات الصلوات الخمس وأذكار الصباح والمساء',importance:Importance.max,priority:Priority.high,category:AndroidNotificationCategory.alarm)),androidScheduleMode:AndroidScheduleMode.inexactAllowWhileIdle,payload:e.key);
         count++;
       }
+    }
+    final current = tz.TZDateTime.now(tz.local);
+    final daily = <(int,String,String,int)>[
+      (910001,'أذكار الصباح','حان وقت أذكار الصباح.',7),
+      (910002,'أذكار المساء','حان وقت أذكار المساء.',17),
+    ];
+    for (final reminder in daily) {
+      var at = tz.TZDateTime(tz.local,current.year,current.month,current.day,reminder.$4,0);
+      if (!at.isAfter(current)) at = at.add(const Duration(days:1));
+      await plugin.zonedSchedule(
+        reminder.$1,reminder.$2,reminder.$3,at,
+        const NotificationDetails(android:AndroidNotificationDetails('islamic_adhkar','تذكير الأذكار',channelDescription:'تذكير يومي بأذكار الصباح والمساء',importance:Importance.defaultImportance,priority:Priority.defaultPriority)),
+        androidScheduleMode:AndroidScheduleMode.inexactAllowWhileIdle,
+        matchDateTimeComponents:DateTimeComponents.time,
+      );
+      count++;
     }
     return count;
   }
