@@ -71,11 +71,11 @@ class _LumaSoftBodyOverlayState extends State<LumaSoftBodyOverlay>
               );
             }
             final opacity = switch (widget.quality) {
-          LumaQualityTier.high => .24,
-          LumaQualityTier.balanced => .17,
-          LumaQualityTier.low => .09,
-          LumaQualityTier.powerSave => .035,
-        };
+              LumaQualityTier.high => .24,
+              LumaQualityTier.balanced => .17,
+              LumaQualityTier.low => .09,
+              LumaQualityTier.powerSave => .035,
+            };
             return IgnorePointer(
               child: Opacity(
                 opacity: opacity,
