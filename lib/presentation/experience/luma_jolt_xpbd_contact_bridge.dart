@@ -80,6 +80,25 @@ class LumaJoltXpbdContactBridge {
 
     final localPoint = worldToSoftBody(Vector3.copy(event.point));
     final vertexIndex = resolveVertex(localPoint);
+    final proxyId = proxyIsA ? event.bodyA! : event.bodyB!;
+    // One rigid body may touch several proxy samples simultaneously. Track
+    // each rigid/proxy pair independently, and move that pair if its nearest
+    // XPBD vertex changes, rather than leaving an obsolete constraint behind.
+    final contactKey = '$rigidBodyId::$proxyId';
+    final staleVertices = <int>[];
+    for (final entry in _candidates.entries) {
+      if (entry.value.remove(contactKey) != null) staleVertices.add(entry.key);
+    }
+    for (final staleVertex in staleVertices) {
+      final staleCandidates = _candidates[staleVertex];
+      if (staleCandidates == null || staleCandidates.isEmpty) {
+        _candidates.remove(staleVertex);
+        _selected.remove(staleVertex);
+        clearSoftContact(staleVertex);
+      } else {
+        _selectContact(staleVertex);
+      }
+    }
     final normal = Vector3.copy(event.normal);
     // Jolt's event normal points from body A toward body B. XPBD expects
     // the normal from the rigid surface into the deformable body's free space.
@@ -91,7 +110,7 @@ class LumaJoltXpbdContactBridge {
       vertexIndex,
       () => <String, _RigidContact>{},
     );
-    candidates[rigidBodyId] = _RigidContact(
+    candidates[contactKey] = _RigidContact(
       bodyId: rigidBodyId,
       worldPoint: Vector3.copy(event.point),
       localPoint: Vector3.copy(localPoint),
