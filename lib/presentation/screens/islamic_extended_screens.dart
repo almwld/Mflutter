@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:math' as math;
+import 'dart:io';
 import 'package:audioplayers/audioplayers.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
@@ -10,6 +11,7 @@ import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:timezone/data/latest.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 
@@ -31,15 +33,21 @@ class IslamicPrayerNotificationService {
     tzdata.initializeTimeZones();
     try { final zone = await FlutterTimezone.getLocalTimezone(); tz.setLocalLocation(tz.getLocation(zone)); }
     catch (_) { tz.setLocalLocation(tz.getLocation('Asia/Aden')); }
-    await plugin.initialize(const InitializationSettings(android: AndroidInitializationSettings('@mipmap/ic_launcher')), onDidReceiveNotificationResponse: (_) async {
-      final path = (await SharedPreferences.getInstance()).getString('islamic.adhan.path');
-      if (path == null || path.isEmpty) return;
-      final player = AudioPlayer();
-      await player.play(DeviceFileSource(path));
-      player.onPlayerComplete.listen((_) => player.dispose());
-    });
+    await plugin.initialize(
+      const InitializationSettings(android: AndroidInitializationSettings('@mipmap/ic_launcher')),
+      onDidReceiveNotificationResponse: (_) => _playSavedAdhan(),
+    );
     await plugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>()?.requestNotificationsPermission();
+    final launch = await plugin.getNotificationAppLaunchDetails();
+    if (launch?.didNotificationLaunchApp == true) await _playSavedAdhan();
     ready = true;
+  }
+  Future<void> _playSavedAdhan() async {
+    final path = (await SharedPreferences.getInstance()).getString('islamic.adhan.path');
+    if (path == null || path.isEmpty) return;
+    final player = AudioPlayer();
+    await player.play(DeviceFileSource(path));
+    player.onPlayerComplete.listen((_) => player.dispose());
   }
   Future<int> scheduleMonth(double lat, double lon, String method, bool enabled) async {
     await initialize(); await plugin.cancelAll(); if (!enabled) return 0;
@@ -122,7 +130,7 @@ class IslamicReminderSettingsScreen extends StatefulWidget {
 class _IslamicReminderSettingsScreenState extends State<IslamicReminderSettingsScreen>{
  bool enabled=false,busy=false;String method='4';String? message,adhanPath;final player=AudioPlayer();
  @override void initState(){super.initState();SharedPreferences.getInstance().then((p){if(mounted)setState(()=>{enabled=p.getBool('islamic.prayer.reminders')??false,method=p.getString('islamic.prayer.method')??'4',adhanPath=p.getString('islamic.adhan.path')});});}
- Future<void> pick()async{final f=await FilePicker.platform.pickFiles(type:FileType.audio);final path=f?.files.single.path;if(path==null)return;await (await SharedPreferences.getInstance()).setString('islamic.adhan.path',path);if(mounted)setState(()=>adhanPath=path);}
+ Future<void> pick()async{final f=await FilePicker.platform.pickFiles(type:FileType.audio);final source=f?.files.single.path;if(source==null)return;final dir=await getApplicationSupportDirectory();final ext=source.contains('.')?source.split('.').last:'mp3';final target=File(dir.path+'/selected_adhan.'+ext);await File(source).copy(target.path);await (await SharedPreferences.getInstance()).setString('islamic.adhan.path',target.path);if(mounted)setState(()=>adhanPath=target.path);}
  Future<void> schedule(bool value)async{setState(()=>{busy=true,message=null});try{final p=await islamicPosition();final prefs=await SharedPreferences.getInstance();await prefs.setBool('islamic.prayer.reminders',value);await prefs.setString('islamic.prayer.method',method);if(!value){await IslamicPrayerNotificationService.instance.cancel();if(mounted)setState(()=>message='تم إيقاف التنبيهات.');}else{final n=await IslamicPrayerNotificationService.instance.scheduleMonth(p.latitude,p.longitude,method,true);if(mounted)setState(()=>message='تمت جدولة '+n.toString()+' تنبيهاً للأيام المتاحة في الشهر الحالي. حدّثها عند بداية الشهر أو تغيير الموقع.');}}catch(e){if(mounted)setState(()=>message=e.toString());}finally{if(mounted)setState(()=>busy=false);}}
  @override void dispose(){player.dispose();super.dispose();}
  @override Widget build(BuildContext c)=>Scaffold(appBar:AppBar(title:const Text('الأذان والتنبيهات')),body:ListView(padding:const EdgeInsets.all(16),children:[SwitchListTile(value:enabled,title:const Text('تنبيهات الصلوات الخمس'),subtitle:const Text('تنبيهات محلية مجدولة بحسب موقعك'),onChanged:busy?null:(v){setState(()=>enabled=v);schedule(v);}),DropdownButtonFormField(value:method,decoration:const InputDecoration(labelText:'طريقة الحساب'),items:const [DropdownMenuItem(value:'4',child:Text('أم القرى')),DropdownMenuItem(value:'3',child:Text('رابطة العالم الإسلامي')),DropdownMenuItem(value:'5',child:Text('الهيئة المصرية')),DropdownMenuItem(value:'2',child:Text('ISNA'))],onChanged:(v)=>setState(()=>method=v??method)),OutlinedButton.icon(onPressed:pick,icon:const Icon(Icons.audio_file),label:Text(adhanPath==null?'اختيار ملف أذان من الجهاز':'تغيير ملف الأذان')),if(adhanPath!=null)Text(adhanPath!.split('/').last,maxLines:1,overflow:TextOverflow.ellipsis),FilledButton.icon(onPressed:adhanPath==null?null:()async{try{await player.stop();await player.play(DeviceFileSource(adhanPath!));}catch(e){setState(()=>message='تعذر تشغيل الملف: '+e.toString());}},icon:const Icon(Icons.play_arrow),label:const Text('تشغيل الأذان')),OutlinedButton(onPressed:busy?null:()=>schedule(enabled),child:Text(busy?'جارٍ إعداد التنبيهات':'تحديث جدول التنبيهات')),if(message!=null)Text(message!,textAlign:TextAlign.center),const Text('تستخدم التنبيهات صوت النظام. ملف الأذان المختار يُشغّل عند فتح التنبيه أو تشغيله هنا؛ لا يتم تشغيل ملف مخصص تلقائياً والتطبيق مغلق.',textAlign:TextAlign.center)]));
