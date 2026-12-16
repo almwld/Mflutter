@@ -28,7 +28,7 @@ class _LumaSoftBodyOverlayState extends State<LumaSoftBodyOverlay>
     with SingleTickerProviderStateMixin {
   late final LumaSoftBodyWorld _world;
   late final LumaJoltWorld _joltWorld;
-  bool _joltProxyAttached = false;
+  VrixJoltPhysicsSceneService? _attachedJoltScene;
   late final Ticker _ticker;
   Duration? _previousTick;
 
@@ -73,18 +73,24 @@ class _LumaSoftBodyOverlayState extends State<LumaSoftBodyOverlay>
         _world.initialize(size);
         _joltWorld.initialize(size);
         final rigidScene = _joltWorld.physicsScene;
-        if (!_joltProxyAttached && _world.isAvailable && rigidScene != null) {
-          rigidScene.addStaticBox(
-            id: 'luma-soft-body-contact-proxy',
-            worldTransform: Matrix4.translationValues(0, -.82, 0),
-            halfExtents: Vector3(1.65, .055, .45),
-            friction: .72,
-          );
-          _world.attachJoltScene(
-            scene: rigidScene,
-            softBodyProxyId: 'luma-soft-body-contact-proxy',
-          );
-          _joltProxyAttached = true;
+        if (_world.isAvailable &&
+            rigidScene != null &&
+            !identical(_attachedJoltScene, rigidScene)) {
+          try {
+            rigidScene.addStaticBox(
+              id: 'luma-soft-body-contact-proxy',
+              worldTransform: Matrix4.translationValues(0, -.82, 0),
+              halfExtents: Vector3(1.65, .055, .45),
+              friction: .72,
+            );
+            _world.attachJoltScene(
+              scene: rigidScene,
+              softBodyProxyId: 'luma-soft-body-contact-proxy',
+            );
+            _attachedJoltScene = rigidScene;
+          } catch (_) {
+            _attachedJoltScene = null;
+          }
         }
         return AnimatedBuilder(
           animation: _world,
