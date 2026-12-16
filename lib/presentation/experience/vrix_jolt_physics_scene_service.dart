@@ -18,8 +18,11 @@ class VrixJoltContactEvent {
     required this.depth,
     required this.normal,
     required this.point,
+    this.removedBodyId,
   });
 
+  /// Set when a body is explicitly removed while contacts may still be active.
+  final String? removedBodyId;
   final int type;
   final String? bodyA;
   final String? bodyB;
@@ -1279,6 +1282,20 @@ class VrixJoltPhysicsSceneService {
     if (_disposed) return;
     final record = _bodies.remove(id);
     if (record == null) return;
+    // Contact-end callbacks are not guaranteed when a body is destroyed.
+    // Notify bridges before invalidating its handle so they can release any
+    // persistent soft-body constraints associated with this rigid body.
+    if (!_eventController.isClosed) {
+      _eventController.add(VrixJoltContactEvent(
+        type: jolt.JJ_EVENT_CONTACT_END,
+        bodyA: null,
+        bodyB: null,
+        depth: 0,
+        normal: Vector3.zero(),
+        point: Vector3.zero(),
+        removedBodyId: id,
+      ));
+    }
     jolt.jj_body_destroy(record.handle);
     _bodyIdsByHandle.remove(record.handle);
     _joints.removeWhere(
