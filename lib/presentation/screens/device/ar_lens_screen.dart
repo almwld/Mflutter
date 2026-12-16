@@ -458,6 +458,9 @@ class _ARLensScreenState extends State<ARLensScreen> with WidgetsBindingObserver
                   handCameraFrames: _handCameraFrames.stream,
                   handSensorOrientation:
                       _cameras[_cameraIndex].sensorOrientation,
+                  handMirrorHorizontally:
+                      _cameras[_cameraIndex].lensDirection ==
+                          CameraLensDirection.front,
                 ),
               ],
             ),
