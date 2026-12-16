@@ -144,9 +144,16 @@ a route-owned ticker muted for reduced motion, power-save mode, or the neutral
 profile. Native Jolt is now declared directly by the app (`just_jolt` 0.1.0; Dart SDK 3.11 or newer) and enabled through the
 `just_jolt` build hook (`hooks.user_defines.just_jolt.build: true`). The copied
 VIRIX world adapter is isolated behind conditional FFI imports, so non-FFI
-platforms retain the XPBD fallback. Native Jolt soft-body coupling is not yet
-ported; fluid continues to use XPBD. The repository snapshot still has no
-checked-in Android host directory, so APK packaging/runtime loading must be
+platforms retain the XPBD fallback. The fluid overlay now creates a shared Jolt rigid-body scene and a
+membrane-edge contact proxy. Jolt begin/end contact events are converted into
+persistent XPBD unilateral vertex contacts; after each XPBD step, accumulated
+reaction forces are converted to point impulses and returned to the contacting
+dynamic Jolt body, including angular response. The bridge accepts a scene-local
+coordinate resolver so the same path can later be attached to ARCore/world
+transforms. This is the first live bidirectional rigid/soft coupling path; the
+contact proxy is a bounded membrane-edge approximation, not yet a deforming
+triangle-mesh collider for the full surface. The repository snapshot still has
+no checked-in Android host directory, so APK packaging/runtime loading must be
 confirmed in the project's actual host workflow; no build was run here.
 
 
