@@ -1,6 +1,8 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
+import 'vrix_jolt_physics_scene_service.dart';
+
 abstract class LumaJoltWorld extends ChangeNotifier {
   bool get isAvailable;
   String get engineLabel;
