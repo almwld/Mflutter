@@ -6,6 +6,7 @@ import 'luma_template_catalog.dart';
 import 'luma_physics_overlay.dart';
 import 'luma_soft_body_world.dart';
 import 'luma_jolt_world.dart';
+import 'vrix_jolt_physics_scene_service.dart';
 
 /// Native tetrahedral XPBD/FEM overlay; the Dart solver remains a safe fallback.
 class LumaSoftBodyOverlay extends StatefulWidget {
