@@ -1,7 +1,11 @@
+import 'dart:async';
+
+import 'package:camera/camera.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 
 import 'luma_template_catalog.dart';
+import 'luma_hand_landmark_source.dart';
 import 'luma_physics_overlay.dart';
 import 'luma_soft_body_world.dart';
 import 'luma_jolt_world.dart';
@@ -13,12 +17,16 @@ class LumaSoftBodyOverlay extends StatefulWidget {
     required this.quality,
     required this.accent,
     required this.seed,
+    this.handCameraFrames,
+    this.handSensorOrientation = 0,
     super.key,
   });
 
   final LumaQualityTier quality;
   final Color accent;
   final int seed;
+  final Stream<CameraImage>? handCameraFrames;
+  final int handSensorOrientation;
 
   @override
   State<LumaSoftBodyOverlay> createState() => _LumaSoftBodyOverlayState();
@@ -32,6 +40,9 @@ class _LumaSoftBodyOverlayState extends State<LumaSoftBodyOverlay>
   late final Ticker _ticker;
   Duration? _previousTick;
   bool _isDragging = false;
+  LumaHandLandmarkSource? _handSource;
+  StreamSubscription<CameraImage>? _handFrameSubscription;
+  Size _handViewport = Size.zero;
 
   @override
   void initState() {
@@ -43,6 +54,42 @@ class _LumaSoftBodyOverlayState extends State<LumaSoftBodyOverlay>
       particleCount: 12,
     );
     _ticker = createTicker(_tick)..start();
+    if (widget.handCameraFrames != null) {
+      _handSource = LumaHandLandmarkSource(
+        world: _world,
+        mirrorHorizontally: true,
+      );
+      unawaited(_startHandTracking());
+    }
+  }
+
+  Future<void> _startHandTracking() async {
+    final source = _handSource;
+    if (source == null) return;
+    try {
+      await source.initialize();
+      if (!mounted || !identical(source, _handSource)) return;
+      _subscribeHandFrames();
+    } catch (_) {
+      // Keep touch interaction and the camera preview available if the
+      // native MediaPipe delegate cannot initialize on this device.
+    }
+  }
+
+  void _subscribeHandFrames() {
+    unawaited(_handFrameSubscription?.cancel());
+    final frames = widget.handCameraFrames;
+    if (frames == null || _handSource?.isReady != true) return;
+    _handFrameSubscription = frames.listen((image) {
+      final source = _handSource;
+      final viewport = _handViewport;
+      if (!mounted || source?.isReady != true || viewport.isEmpty) return;
+      source!.processCameraFrame(
+        image,
+        sensorOrientation: widget.handSensorOrientation,
+        viewport: viewport,
+      );
+    });
   }
 
   void _tick(Duration elapsed) {
@@ -69,7 +116,20 @@ class _LumaSoftBodyOverlayState extends State<LumaSoftBodyOverlay>
   }
 
   @override
+  void didUpdateWidget(covariant LumaSoftBodyOverlay oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.handCameraFrames != widget.handCameraFrames ||
+        oldWidget.handSensorOrientation != widget.handSensorOrientation) {
+      _subscribeHandFrames();
+    }
+  }
+
+  @override
   void dispose() {
+    unawaited(_handFrameSubscription?.cancel());
+    unawaited(_handSource?.dispose());
+    _handFrameSubscription = null;
+    _handSource = null;
     _ticker.dispose();
     if (_isDragging) _world.endDrag();
     _world.dispose();
@@ -85,6 +145,7 @@ class _LumaSoftBodyOverlayState extends State<LumaSoftBodyOverlay>
     return LayoutBuilder(
       builder: (context, constraints) {
         final size = Size(constraints.maxWidth, constraints.maxHeight);
+        _handViewport = size;
         _world.initialize(size);
         _joltWorld.initialize(size);
         final rigidScene = _joltWorld.physicsScene;
