@@ -25,6 +25,8 @@ class LumaSoftBodyWorld extends ChangeNotifier {
   VrixJoltPhysicsSceneService? _joltScene;
 
   bool get isAvailable => !_disposed && _engine != null && _body != null;
+  bool isAttachedToJoltScene(VrixJoltPhysicsSceneService scene) =>
+      identical(_joltScene, scene) && _contactBridge != null;
   String get backendName => _backend;
   List<Offset> get positions => _positions;
   List<int> get surfaceTriangles => _surface;
