@@ -6,6 +6,7 @@ import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../services/hijri_service.dart';
 import 'quran_screen.dart';
+import 'islamic_extended_screens.dart';
 
 class IslamicHubScreen extends StatelessWidget {
  const IslamicHubScreen({super.key});
@@ -20,6 +21,10 @@ class IslamicHubScreen extends StatelessWidget {
    ('حاسبة الزكاة',Icons.calculate,const ZakatPage()),
    ('متابعة العبادات',Icons.check_circle,const WorshipPage()),
    ('الأحاديث النبوية',Icons.menu_book,const HadithPage()),
+   ('بوصلة القبلة الحية',Icons.explore,const LiveQiblaCompassScreen()),
+   ('إمساكية رمضان',Icons.nightlight_round,const RamadanTimetableScreen()),
+   ('المكتبة الإسلامية والسيرة',Icons.library_books,const IslamicLibraryScreen()),
+   ('الأذان والتنبيهات',Icons.notifications_active,const IslamicReminderSettingsScreen()),
   ];
   return Scaffold(appBar:AppBar(title:const Text('رفيقي الإسلامي')),body:ListView(padding:const EdgeInsets.all(16),children:[
    Card(child:Padding(padding:const EdgeInsets.all(20),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
