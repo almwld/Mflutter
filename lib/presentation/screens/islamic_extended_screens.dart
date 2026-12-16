@@ -175,10 +175,123 @@ class RamadanTimetableScreen extends StatefulWidget {
  const RamadanTimetableScreen({super.key});
  @override State<RamadanTimetableScreen> createState()=>_RamadanTimetableScreenState();
 }
-class _RamadanTimetableScreenState extends State<RamadanTimetableScreen>{
- int month=DateTime.now().month,year=DateTime.now().year;bool busy=false;String? error;List<Map<String,dynamic>> days=[];
- Future<void> load()async{setState(()=>{busy=true,error=null});try{final p=await islamicPosition();final u=Uri.https('api.aladhan.com','/v1/calendar/'+year.toString()+'/'+month.toString(),{'latitude':p.latitude.toString(),'longitude':p.longitude.toString(),'method':'4'});final r=await http.get(u).timeout(const Duration(seconds:25));final j=jsonDecode(r.body);if(r.statusCode!=200||j['code']!=200)throw Exception('تعذر تحميل الإمساكية.');if(mounted)setState(()=>days=(j['data'] as List).cast<Map<String,dynamic>>());}catch(e){if(mounted)setState(()=>error=e.toString());}finally{if(mounted)setState(()=>busy=false);}}
- @override Widget build(BuildContext c)=>Scaffold(appBar:AppBar(title:const Text('إمساكية رمضان')),body:ListView(padding:const EdgeInsets.all(14),children:[const Text('اختر الشهر الميلادي الذي يوافق رمضان في بلدك. الفجر للسحور والمغرب للإفطار.',textAlign:TextAlign.center),Row(children:[Expanded(child:DropdownButtonFormField<int>(value:month,decoration:const InputDecoration(labelText:'الشهر'),items:List.generate(12,(i)=>DropdownMenuItem(value:i+1,child:Text((i+1).toString()))),onChanged:(v)=>setState(()=>month=v??month))),const SizedBox(width:10),Expanded(child:TextFormField(initialValue:year.toString(),keyboardType:TextInputType.number,decoration:const InputDecoration(labelText:'السنة'),onChanged:(v)=>year=int.tryParse(v)??year))]),FilledButton(onPressed:busy?null:load,child:Text(busy?'جارٍ التحميل':'تحميل الإمساكية')),if(error!=null)Text(error!),for(final d in days)Card(child:ListTile(title:Text(d['date']['readable'].toString()),subtitle:Text('الفجر '+prayerClock(d['timings']['Fajr'])),trailing:Text('المغرب '+prayerClock(d['timings']['Maghrib']))))]));
+class _RamadanTimetableScreenState extends State<RamadanTimetableScreen> {
+  int month = DateTime.now().month, year = DateTime.now().year;
+  bool busy = false;
+  String method = '4';
+  String? error;
+  List<Map<String, dynamic>> days = [];
+
+  @override
+  void initState() {
+    super.initState();
+    SharedPreferences.getInstance().then((prefs) {
+      if (mounted) {
+        setState(() => method = prefs.getString('islamic.prayer.method') ?? '4');
+      }
+    });
+  }
+
+  Future<void> load() async {
+    setState(() {
+      busy = true;
+      error = null;
+    });
+    try {
+      final position = await islamicPosition();
+      final uri = Uri.https(
+        'api.aladhan.com',
+        '/v1/calendar/$year/$month',
+        {
+          'latitude': position.latitude.toString(),
+          'longitude': position.longitude.toString(),
+          'method': method,
+        },
+      );
+      final response = await http.get(uri).timeout(const Duration(seconds: 25));
+      final body = jsonDecode(response.body) as Map<String, dynamic>;
+      if (response.statusCode != 200 || body['code'] != 200) {
+        throw Exception('تعذر تحميل الإمساكية.');
+      }
+      if (mounted) {
+        setState(() => days = (body['data'] as List).cast<Map<String, dynamic>>());
+      }
+    } catch (e) {
+      if (mounted) setState(() => error = e.toString());
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        appBar: AppBar(title: const Text('إمساكية رمضان')),
+        body: ListView(
+          padding: const EdgeInsets.all(14),
+          children: [
+            const Text(
+              'اختر الشهر الميلادي الذي يوافق رمضان في بلدك. الفجر للسحور والمغرب للإفطار.',
+              textAlign: TextAlign.center,
+            ),
+            DropdownButtonFormField<String>(
+              value: method,
+              decoration: const InputDecoration(labelText: 'طريقة حساب المواقيت'),
+              items: const [
+                DropdownMenuItem(value: '4', child: Text('أم القرى')),
+                DropdownMenuItem(value: '3', child: Text('رابطة العالم الإسلامي')),
+                DropdownMenuItem(value: '5', child: Text('الهيئة المصرية')),
+                DropdownMenuItem(value: '2', child: Text('ISNA')),
+              ],
+              onChanged: (value) => setState(() => method = value ?? method),
+            ),
+            Row(
+              children: [
+                Expanded(
+                  child: DropdownButtonFormField<int>(
+                    value: month,
+                    decoration: const InputDecoration(labelText: 'الشهر الميلادي'),
+                    items: List.generate(
+                      12,
+                      (index) => DropdownMenuItem(
+                        value: index + 1,
+                        child: Text((index + 1).toString()),
+                      ),
+                    ),
+                    onChanged: (value) => setState(() => month = value ?? month),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: TextFormField(
+                    key: ValueKey(year),
+                    initialValue: year.toString(),
+                    keyboardType: TextInputType.number,
+                    decoration: const InputDecoration(labelText: 'السنة'),
+                    onChanged: (value) => year = int.tryParse(value) ?? year,
+                  ),
+                ),
+              ],
+            ),
+            FilledButton(
+              onPressed: busy ? null : load,
+              child: Text(busy ? 'جارٍ التحميل' : 'تحميل الإمساكية'),
+            ),
+            if (error != null) Text(error!),
+            for (final day in days)
+              Card(
+                child: ListTile(
+                  title: Text(day['date']['readable'].toString()),
+                  subtitle: Text('الفجر ${prayerClock(day['timings']['Fajr'])}'),
+                  trailing: Text('المغرب ${prayerClock(day['timings']['Maghrib'])}'),
+                ),
+              ),
+            const Text(
+              'هذه إمساكية حسابية إرشادية؛ راجع إعلان دخول رمضان والتوقيت المعتمد في بلدك.',
+              textAlign: TextAlign.center,
+            ),
+          ],
+        ),
+      );
 }
 
 class IslamicLibraryScreen extends StatelessWidget {
