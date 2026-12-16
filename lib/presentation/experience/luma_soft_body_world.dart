@@ -227,6 +227,73 @@ class LumaSoftBodyWorld extends ChangeNotifier {
     return engine.readReactionForces(body);
   }
 
+  int? _draggedVertex;
+
+  /// Begins a direct-manipulation grab on the nearest unanchored membrane vertex.
+  /// Screen coordinates are converted back to the mesh's object-local metres.
+  bool beginDrag(Offset screenPoint) {
+    final engine = _engine;
+    final body = _body;
+    if (_disposed || engine == null || body == null || _positions.isEmpty) {
+      return false;
+    }
+    final anchored = _anchorIndices.toSet();
+    var nearest = -1;
+    var nearestDistance = 52.0 * 52.0;
+    for (var i = 0; i < _positions.length; i++) {
+      if (anchored.contains(i)) continue;
+      final distance = (_positions[i] - screenPoint).distanceSquared;
+      if (distance < nearestDistance) {
+        nearest = i;
+        nearestDistance = distance;
+      }
+    }
+    if (nearest < 0) return false;
+    _draggedVertex = nearest;
+    updateDrag(screenPoint);
+    return true;
+  }
+
+  /// Moves the currently grabbed vertex using a compliant point target.
+  void updateDrag(Offset screenPoint) {
+    final engine = _engine;
+    final body = _body;
+    final vertex = _draggedVertex;
+    if (_disposed || engine == null || body == null || vertex == null ||
+        !screenPoint.dx.isFinite || !screenPoint.dy.isFinite) {
+      return;
+    }
+    final scale = math.min(_size.width / 4.5, _size.height / 3.35);
+    if (!scale.isFinite || scale <= 0) return;
+    final offset = vertex * 3;
+    if (offset + 2 >= _localPositions.length) return;
+    final center = Offset(_size.width / 2, _size.height * .49);
+    engine.setPointTarget(
+      body: body,
+      vertexIndex: vertex,
+      targetObjectPosition: <double>[
+        (screenPoint.dx - center.dx) / scale,
+        (center.dy - screenPoint.dy) / scale,
+        _localPositions[offset + 2],
+      ],
+      compliance: 0.00002,
+    );
+  }
+
+  /// Releases the point target while leaving the soft body simulation alive.
+  void endDrag() {
+    final engine = _engine;
+    final body = _body;
+    final vertex = _draggedVertex;
+    _draggedVertex = null;
+    if (engine == null || body == null || vertex == null) return;
+    try {
+      engine.clearPointTarget(body: body, vertexIndex: vertex);
+    } catch (_) {
+      // The body may have been rebuilt during a layout/quality transition.
+    }
+  }
+
   void step(double elapsedSeconds) {
     final engine = _engine;
     final body = _body;
@@ -264,6 +331,7 @@ class LumaSoftBodyWorld extends ChangeNotifier {
   }
 
   void _release() {
+    endDrag();
     _contactBridge?.dispose();
     _contactBridge = null;
     final engine = _engine;
