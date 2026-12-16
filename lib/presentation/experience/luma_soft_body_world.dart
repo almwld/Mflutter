@@ -13,6 +13,7 @@ class LumaSoftBodyWorld extends ChangeNotifier {
   List<int> _surface = const <int>[];
   String _backend = 'Native XPBD unavailable';
   bool _disposed = false;
+  final Set<int> _activeContacts = <int>{};
 
   bool get isAvailable => !_disposed && _engine != null && _body != null;
   String get backendName => _backend;
@@ -139,6 +140,47 @@ class LumaSoftBodyWorld extends ChangeNotifier {
     );
   }
 
+  /// Adds or refreshes a rigid-surface contact supplied by the Jolt world.
+  /// The contact point and normal are expressed in the soft body's local metres;
+  /// the normal points from the rigid surface into the deformable body.
+  void setRigidContact({
+    required int vertexIndex,
+    required List<double> point,
+    required List<double> normal,
+    double friction = 0.5,
+    double compliance = 0,
+  }) {
+    final engine = _engine;
+    final body = _body;
+    if (_disposed || engine == null || body == null) return;
+    engine.setContact(
+      body: body,
+      vertexIndex: vertexIndex,
+      point: point,
+      normal: normal,
+      friction: friction,
+      compliance: compliance,
+    );
+    _activeContacts.add(vertexIndex);
+  }
+
+  /// Removes a contact when Jolt reports that the rigid collision has ended.
+  void clearRigidContact(int vertexIndex) {
+    final engine = _engine;
+    final body = _body;
+    if (engine == null || body == null || !_activeContacts.remove(vertexIndex)) return;
+    engine.clearContact(body: body, vertexIndex: vertexIndex);
+  }
+
+  /// Reads XPBD's accumulated reaction forces (newtons), packed XYZ per vertex.
+  /// The Jolt bridge converts these to impulses using the fixed simulation step.
+  List<double> readRigidReactionForces() {
+    final engine = _engine;
+    final body = _body;
+    if (_disposed || engine == null || body == null) return const <double>[];
+    return engine.readReactionForces(body);
+  }
+
   void step(double elapsedSeconds) {
     final engine = _engine;
     final body = _body;
@@ -183,6 +225,7 @@ class LumaSoftBodyWorld extends ChangeNotifier {
       }
       engine.dispose();
     }
+    _activeContacts.clear();
     _positions = const <Offset>[];
     _surface = const <int>[];
   }
