@@ -53,13 +53,17 @@ Future<Position> _position()async{
 class PrayerPage extends StatefulWidget{const PrayerPage({super.key});@override State<PrayerPage> createState()=>_PrayerPageState();}
 class _PrayerPageState extends State<PrayerPage>{
  Map<String,dynamic>? data;String? error;bool busy=false;String method='4';
+ @override void initState(){super.initState();SharedPreferences.getInstance().then((prefs){if(mounted)setState(()=>method=prefs.getString('islamic.prayer.method')??'4');});}
  Future<void> load()async{setState(()=>busy=true);try{
   final p=await _position(),d=DateTime.now();
   final u=Uri.https('api.aladhan.com','/v1/timings/'+d.day.toString()+'-'+d.month.toString()+'-'+d.year.toString(),{'latitude':p.latitude.toString(),'longitude':p.longitude.toString(),'method':method});
   final r=await http.get(u).timeout(const Duration(seconds:20));final j=jsonDecode(r.body);
   if(r.statusCode!=200||j['code']!=200)throw Exception('تعذر جلب المواقيت.');
   final timings=Map<String,dynamic>.from(j['data']['timings']);
-  await (await SharedPreferences.getInstance()).setString('islamic.prayer.cache',jsonEncode(timings));
+  final prefs=await SharedPreferences.getInstance();
+  await prefs.setString('islamic.prayer.cache',jsonEncode(timings));
+  await prefs.setString('islamic.prayer.method',method);
+  await prefs.setString('islamic.prayer.location', '${p.latitude},${p.longitude}');
   if(mounted)setState(()=>{data=timings,error=null});
  }catch(e){
   final cached=(await SharedPreferences.getInstance()).getString('islamic.prayer.cache');
@@ -69,7 +73,7 @@ class _PrayerPageState extends State<PrayerPage>{
  @override Widget build(BuildContext c){const names={'Fajr':'الفجر','Sunrise':'الشروق','Dhuhr':'الظهر','Asr':'العصر','Maghrib':'المغرب','Isha':'العشاء'};
  return Scaffold(appBar:AppBar(title:const Text('مواقيت الصلاة')),body:ListView(padding:const EdgeInsets.all(16),children:[
   DropdownButtonFormField(value:method,decoration:const InputDecoration(labelText:'طريقة الحساب'),items:const [
-   DropdownMenuItem(value:'4',child:Text('أم القرى')),DropdownMenuItem(value:'3',child:Text('رابطة العالم الإسلامي')),DropdownMenuItem(value:'5',child:Text('المصرية للمساحة')),DropdownMenuItem(value:'2',child:Text('ISNA'))],onChanged:(v)=>setState(()=>method=v??'4')),
+   DropdownMenuItem(value:'4',child:Text('أم القرى')),DropdownMenuItem(value:'3',child:Text('رابطة العالم الإسلامي')),DropdownMenuItem(value:'5',child:Text('المصرية للمساحة')),DropdownMenuItem(value:'2',child:Text('ISNA'))],onChanged:(v)async{setState(()=>method=v??'4');await (await SharedPreferences.getInstance()).setString('islamic.prayer.method',method);}),
   FilledButton(onPressed:busy?null:load,child:Text(busy?'جارٍ التحميل':'تحديد الموقع وحساب المواقيت')),
   if(error!=null)Text(error!),if(data!=null)for(final e in names.entries)Card(child:ListTile(title:Text(e.value),trailing:Text((data![e.key]??'--').toString(),style:const TextStyle(fontSize:18,fontWeight:FontWeight.bold)))),
   OutlinedButton.icon(onPressed:()=>Navigator.push(c,MaterialPageRoute(builder:(_)=>const IslamicReminderSettingsScreen())),icon:const Icon(Icons.notifications_active),label:const Text('إعداد الأذان والتنبيهات')),
