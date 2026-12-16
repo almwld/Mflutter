@@ -28,10 +28,6 @@ class IslamicHubScreen extends StatelessWidget {
    ('إمساكية رمضان',Icons.nightlight_round,const RamadanTimetableScreen()),
    ('المكتبة الإسلامية والسيرة',Icons.library_books,const IslamicLibraryScreen()),
    ('الأذان والتنبيهات',Icons.notifications_active,const IslamicReminderSettingsScreen()),
-   ('بوصلة القبلة الحية',Icons.explore,const LiveQiblaCompassScreen()),
-   ('إمساكية رمضان',Icons.nightlight_round,const RamadanTimetableScreen()),
-   ('المكتبة الإسلامية والسيرة',Icons.library_books,const IslamicLibraryScreen()),
-   ('الأذان والتنبيهات',Icons.notifications_active,const IslamicReminderSettingsScreen()),
   ];
   return Scaffold(appBar:AppBar(title:const Text('رفيقي الإسلامي')),body:ListView(padding:const EdgeInsets.all(16),children:[
    Card(child:Padding(padding:const EdgeInsets.all(20),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
