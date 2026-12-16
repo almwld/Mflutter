@@ -60,14 +60,21 @@ class _PrayerPageState extends State<PrayerPage>{
   final u=Uri.https('api.aladhan.com','/v1/timings/'+d.day.toString()+'-'+d.month.toString()+'-'+d.year.toString(),{'latitude':p.latitude.toString(),'longitude':p.longitude.toString(),'method':method});
   final r=await http.get(u).timeout(const Duration(seconds:20));final j=jsonDecode(r.body);
   if(r.statusCode!=200||j['code']!=200)throw Exception('تعذر جلب المواقيت.');
-  if(mounted)setState(()=>data=Map<String,dynamic>.from(j['data']['timings']));
- }catch(e){if(mounted)setState(()=>error=e.toString());}finally{if(mounted)setState(()=>busy=false);}}
+  final timings=Map<String,dynamic>.from(j['data']['timings']);
+  await (await SharedPreferences.getInstance()).setString('islamic.prayer.cache',jsonEncode(timings));
+  if(mounted)setState(()=>data=timings);
+ }catch(e){
+  final cached=(await SharedPreferences.getInstance()).getString('islamic.prayer.cache');
+  if(cached!=null){if(mounted)setState(()=>{data=Map<String,dynamic>.from(jsonDecode(cached)),error='تعذر الاتصال؛ تعرض آخر مواقيت محفوظة.'});}
+  else if(mounted)setState(()=>error=e.toString());
+ }finally{if(mounted)setState(()=>busy=false);}}
  @override Widget build(BuildContext c){const names={'Fajr':'الفجر','Sunrise':'الشروق','Dhuhr':'الظهر','Asr':'العصر','Maghrib':'المغرب','Isha':'العشاء'};
  return Scaffold(appBar:AppBar(title:const Text('مواقيت الصلاة')),body:ListView(padding:const EdgeInsets.all(16),children:[
   DropdownButtonFormField(value:method,decoration:const InputDecoration(labelText:'طريقة الحساب'),items:const [
    DropdownMenuItem(value:'4',child:Text('أم القرى')),DropdownMenuItem(value:'3',child:Text('رابطة العالم الإسلامي')),DropdownMenuItem(value:'5',child:Text('المصرية للمساحة')),DropdownMenuItem(value:'2',child:Text('ISNA'))],onChanged:(v)=>setState(()=>method=v??'4')),
   FilledButton(onPressed:busy?null:load,child:Text(busy?'جارٍ التحميل':'تحديد الموقع وحساب المواقيت')),
   if(error!=null)Text(error!),if(data!=null)for(final e in names.entries)Card(child:ListTile(title:Text(e.value),trailing:Text((data![e.key]??'--').toString(),style:const TextStyle(fontSize:18,fontWeight:FontWeight.bold)))),
+  OutlinedButton.icon(onPressed:()=>Navigator.push(c,MaterialPageRoute(builder:(_)=>const IslamicReminderSettingsScreen())),icon:const Icon(Icons.notifications_active),label:const Text('إعداد الأذان والتنبيهات')),
   const Text('راجع التوقيت الرسمي المحلي عند وجود اختلاف.',textAlign:TextAlign.center),
  ]));}
 }
