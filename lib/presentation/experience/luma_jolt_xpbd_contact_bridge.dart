@@ -1,13 +1,15 @@
 import 'dart:async';
+
 import 'package:vector_math/vector_math_64.dart';
 
 import 'vrix_jolt_physics_scene_service.dart';
 
-/// Transfers persistent Jolt contact events into XPBD vertex constraints and
-/// sends XPBD reaction impulses back to the contacting dynamic Jolt bodies.
+/// Transfers persistent Jolt contacts into XPBD vertex constraints and sends
+/// XPBD reaction impulses back to the currently selected rigid contact.
 ///
-/// The caller supplies coordinate conversion and nearest-vertex mapping because
-/// AR/world transforms belong to the scene owner, not to either solver.
+/// XPBD exposes one rigid contact constraint per soft-body vertex. When more
+/// than one rigid body touches the same vertex, this bridge keeps a candidate
+/// per rigid body and deterministically selects the deepest active contact.
 class LumaJoltXpbdContactBridge {
   LumaJoltXpbdContactBridge({
     required this.scene,
@@ -46,7 +48,10 @@ class LumaJoltXpbdContactBridge {
   final double friction;
   final double compliance;
 
-  final Map<int, _RigidContact> _contacts = <int, _RigidContact>{};
+  // A vertex can be touched by multiple rigid bodies during one frame.
+  final Map<int, Map<String, _RigidContact>> _candidates =
+      <int, Map<String, _RigidContact>>{};
+  final Map<int, _RigidContact> _selected = <int, _RigidContact>{};
   late final StreamSubscription<VrixJoltContactEvent> _subscription;
   bool _disposed = false;
 
@@ -60,49 +65,84 @@ class LumaJoltXpbdContactBridge {
 
     final rigidBodyId = proxyIsA ? event.bodyB : event.bodyA;
     if (rigidBodyId == null || rigidBodyId == softBodyProxyId) return;
-    final localPoint = worldToSoftBody(Vector3.copy(event.point));
-    final vertexIndex = resolveVertex(localPoint);
 
     if (event.isContactEnd) {
-      final ended = _contacts.entries
-          .where((entry) => entry.value.bodyId == rigidBodyId)
-          .map((entry) => entry.key)
-          .toList(growable: false);
-      for (final endedVertex in ended) {
-        _contacts.remove(endedVertex);
-        clearSoftContact(endedVertex);
-      }
+      _removeRigidBodyContacts(rigidBodyId);
       return;
     }
     if (!event.isContactBegin && !event.isContactStay) return;
 
-    // Jolt's event normal is oriented from body A toward body B. XPBD expects
-    // the normal from the rigid surface into the deformable body's free space.
+    final localPoint = worldToSoftBody(Vector3.copy(event.point));
+    final vertexIndex = resolveVertex(localPoint);
     final normal = Vector3.copy(event.normal);
+    // Jolt's event normal points from body A toward body B. XPBD expects
+    // the normal from the rigid surface into the deformable body's free space.
     if (!proxyIsA) normal.negate();
     if (normal.length2 <= 1e-12) return;
     normal.normalize();
 
+    final candidates = _candidates.putIfAbsent(
+      vertexIndex,
+      () => <String, _RigidContact>{},
+    );
+    candidates[rigidBodyId] = _RigidContact(
+      bodyId: rigidBodyId,
+      worldPoint: Vector3.copy(event.point),
+      localPoint: Vector3.copy(localPoint),
+      normal: normal,
+      depth: event.depth.isFinite ? event.depth : 0,
+    );
+    _selectContact(vertexIndex);
+  }
+
+  void _removeRigidBodyContacts(String bodyId) {
+    final affected = <int>[];
+    for (final entry in _candidates.entries) {
+      if (entry.value.remove(bodyId) != null) affected.add(entry.key);
+    }
+    for (final vertexIndex in affected) {
+      final candidates = _candidates[vertexIndex];
+      if (candidates == null || candidates.isEmpty) {
+        _candidates.remove(vertexIndex);
+        _selected.remove(vertexIndex);
+        clearSoftContact(vertexIndex);
+      } else {
+        _selectContact(vertexIndex);
+      }
+    }
+  }
+
+  void _selectContact(int vertexIndex) {
+    final candidates = _candidates[vertexIndex];
+    if (candidates == null || candidates.isEmpty) return;
+    _RigidContact? best;
+    for (final candidate in candidates.values) {
+      if (best == null || candidate.depth > best.depth) best = candidate;
+    }
+    if (best == null) return;
+    _selected[vertexIndex] = best;
+    final point = best.localPoint;
+    final normal = best.normal;
     setSoftContact(
       vertexIndex: vertexIndex,
-      point: <double>[localPoint.x, localPoint.y, localPoint.z],
+      point: <double>[point.x, point.y, point.z],
       normal: <double>[normal.x, normal.y, normal.z],
       friction: friction,
       compliance: compliance,
     );
-    _contacts[vertexIndex] = _RigidContact(
-      bodyId: rigidBodyId,
-      worldPoint: Vector3.copy(event.point),
-    );
   }
 
-  /// Call after the XPBD step. Converts N to N·s and applies the equal/opposite
-  /// response at the Jolt contact point, preserving angular impulse.
+  /// Call after the XPBD step. Converts reaction forces (N) to impulses (N·s)
+  /// and applies the equal/opposite response at the selected Jolt contact point.
   void transferReactionForces(double deltaSeconds) {
-    if (_disposed || _contacts.isEmpty || !deltaSeconds.isFinite ||
-        deltaSeconds <= 0) return;
+    if (_disposed ||
+        _selected.isEmpty ||
+        !deltaSeconds.isFinite ||
+        deltaSeconds <= 0) {
+      return;
+    }
     final forces = readReactionForces();
-    for (final entry in _contacts.entries) {
+    for (final entry in _selected.entries) {
       final offset = entry.key * 3;
       if (offset + 2 >= forces.length) continue;
       final impulse = Vector3(
@@ -110,8 +150,12 @@ class LumaJoltXpbdContactBridge {
         forces[offset + 1] * deltaSeconds,
         forces[offset + 2] * deltaSeconds,
       );
-      if (!impulse.x.isFinite || !impulse.y.isFinite ||
-          !impulse.z.isFinite || impulse.length2 <= 1e-14) continue;
+      if (!impulse.x.isFinite ||
+          !impulse.y.isFinite ||
+          !impulse.z.isFinite ||
+          impulse.length2 <= 1e-14) {
+        continue;
+      }
       try {
         scene.applyImpulseAtPoint(
           entry.value.bodyId,
@@ -119,7 +163,7 @@ class LumaJoltXpbdContactBridge {
           entry.value.worldPoint,
         );
       } on StateError {
-        // A rigid body may have been removed between event delivery and transfer.
+        // A rigid body may be removed between event delivery and transfer.
       }
     }
   }
@@ -127,17 +171,27 @@ class LumaJoltXpbdContactBridge {
   void dispose() {
     if (_disposed) return;
     _disposed = true;
-    for (final vertexIndex in _contacts.keys.toList(growable: false)) {
+    for (final vertexIndex in _selected.keys.toList(growable: false)) {
       clearSoftContact(vertexIndex);
     }
-    _contacts.clear();
+    _selected.clear();
+    _candidates.clear();
     unawaited(_subscription.cancel());
   }
 }
 
 class _RigidContact {
-  const _RigidContact({required this.bodyId, required this.worldPoint});
+  const _RigidContact({
+    required this.bodyId,
+    required this.worldPoint,
+    required this.localPoint,
+    required this.normal,
+    required this.depth,
+  });
 
   final String bodyId;
   final Vector3 worldPoint;
+  final Vector3 localPoint;
+  final Vector3 normal;
+  final double depth;
 }
