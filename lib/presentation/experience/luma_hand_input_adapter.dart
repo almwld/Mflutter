@@ -33,6 +33,7 @@ class LumaHandInputAdapter {
   bool _releasing = false;
   double? _candidateSince;
   bool _disposed = false;
+  bool _grabStarted = false;
 
   bool get isGrabbing => _pinched;
 
@@ -67,12 +68,12 @@ class LumaHandInputAdapter {
       } else if (ratio <= closeThreshold && _armed) {
         _candidateSince ??= timestampSeconds;
         if (timestampSeconds - _candidateSince! >= closeDwellSeconds) {
-          _pinched = true;
+          final point = _screenPoint(landmarks[8], viewport);
+          _grabStarted = world.beginDrag(point);
+          _pinched = _grabStarted;
           _armed = false;
           _candidateSince = null;
-          final point = _screenPoint(landmarks[8], viewport);
-          world.beginDrag(point);
-          world.updateDrag(point);
+          if (_grabStarted) world.updateDrag(point);
         }
       } else {
         _candidateSince = null;
@@ -98,7 +99,8 @@ class LumaHandInputAdapter {
     }
 
     if (timestampSeconds - _candidateSince! >= releaseDwellSeconds) {
-      world.endDrag();
+      if (_grabStarted) world.endDrag();
+      _grabStarted = false;
       _pinched = false;
       _releasing = false;
       _armed = true;
@@ -138,7 +140,8 @@ class LumaHandInputAdapter {
   }
 
   void _loseTracking() {
-    if (_pinched) world.endDrag();
+    if (_grabStarted) world.endDrag();
+    _grabStarted = false;
     _armed = false;
     _pinched = false;
     _releasing = false;
