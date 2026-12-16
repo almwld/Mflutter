@@ -1,5 +1,6 @@
 package com.mudabbir.mudabbir_al_asrar
 
+import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
 import android.content.Context
@@ -13,6 +14,15 @@ class PrayerTimesWidgetProvider : AppWidgetProvider() {
         appWidgetIds: IntArray
     ) {
         val data = HomeWidgetPlugin.getData(context)
+        val launchIntent = context.packageManager.getLaunchIntentForPackage(context.packageName)
+        val openApp = launchIntent?.let {
+            PendingIntent.getActivity(
+                context,
+                7301,
+                it,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+        }
         for (widgetId in appWidgetIds) {
             val views = RemoteViews(context.packageName, R.layout.prayer_times_widget)
             views.setTextViewText(
@@ -31,6 +41,9 @@ class PrayerTimesWidgetProvider : AppWidgetProvider() {
                 R.id.prayer_widget_date,
                 data.getString("prayer_widget_date", "") ?: ""
             )
+            if (openApp != null) {
+                views.setOnClickPendingIntent(R.id.prayer_widget_root, openApp)
+            }
             appWidgetManager.updateAppWidget(widgetId, views)
         }
     }
