@@ -19,6 +19,7 @@ import 'player_profile_screen.dart';
 import 'advanced_search_screen.dart';
 import 'favorites_screen.dart';
 import 'recitation_screen.dart';
+import 'islamic_hub_screen.dart';
 
 class MainNavigation extends StatefulWidget {
   const MainNavigation({super.key});
@@ -82,6 +83,7 @@ class MoreScreen extends StatelessWidget {
         _buildTile(context, 'بحث', Icons.search, const AdvancedSearchScreen()),
         _buildTile(context, 'مفضلة', Icons.favorite, const FavoritesScreen()),
         _buildTile(context, 'تلاوة', Icons.play_circle, const RecitationScreen()),
+        _buildTile(context, 'المنظومة الإسلامية', Icons.mosque, const IslamicHubScreen()),
         _buildTile(context, 'مساعدة', Icons.help, const HelpScreen()),
         _buildTile(context, 'حول', Icons.info, const AboutScreen()),
       ]),
