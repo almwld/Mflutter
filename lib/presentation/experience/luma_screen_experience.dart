@@ -5,7 +5,6 @@ import 'package:provider/provider.dart';
 import 'package:lottie/lottie.dart';
 
 import 'luma_template_catalog.dart';
-import 'luma_physics_overlay.dart';
 import 'luma_jolt_physics_overlay.dart';
 import 'luma_soft_body_overlay.dart';
 import 'luma_gpu_scene_view.dart';
@@ -160,7 +159,7 @@ class _LumaScreenExperienceState extends State<LumaScreenExperience>
   @override
   void initState() {
     super.initState();
-    _lumaController = Provider.maybeOf<LumaController>(context, listen: false);
+    _lumaController = Provider.of<LumaController?>(context, listen: false);
     _activeQuality = _lumaController?.quality;
     final profile = _motionProfileFor(widget, _resolvedTemplateId, _activeQuality);
     _controller = AnimationController(vsync: this, duration: profile.duration);
@@ -236,7 +235,7 @@ class _LumaScreenExperienceState extends State<LumaScreenExperience>
     // Listen for restored or newly selected per-screen templates. Registration
     // updates are silent here, so this inherited-widget callback cannot cause
     // a provider notification while descendants are building.
-    Provider.maybeOf<LumaController>(context);
+    Provider.of<LumaController?>(context, listen: false);
     final previousTemplateId = _activeTemplateId;
     final previousQuality = _activeQuality;
     _syncTemplateController();
@@ -261,7 +260,7 @@ class _LumaScreenExperienceState extends State<LumaScreenExperience>
 
   void _syncTemplateController() {
     final nextController =
-        Provider.maybeOf<LumaController>(context, listen: false);
+        Provider.of<LumaController?>(context, listen: false);
     final nextTemplateId = widget.templateId ??
         nextController?.templateForScreen(widget.screenId) ??
         LumaTemplateCatalog.defaultTemplateIdForScreen(widget.screenId);
