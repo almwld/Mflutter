@@ -49,6 +49,7 @@ class _ARLensScreenState extends State<ARLensScreen> with WidgetsBindingObserver
   // backends need the previous native session to finish releasing before a
   // resumed screen can acquire the camera again.
   Future<void> _cameraRelease = Future<void>.value();
+  Future<void> _cameraInitialization = Future<void>.value();
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
@@ -66,7 +67,10 @@ class _ARLensScreenState extends State<ARLensScreen> with WidgetsBindingObserver
     }
   }
 
-  Future<void> _initializeCamera() async {
+  Future<void> _initializeCamera() {
+    // Serialize complete initialization attempts, not only native teardown.
+    // A pause/resume or manual refresh during initialize() must not open a
+    // second CameraController while the first native session is still starting.
     final generation = ++_generation;
     if (mounted) {
       setState(() {
@@ -74,6 +78,14 @@ class _ARLensScreenState extends State<ARLensScreen> with WidgetsBindingObserver
         _error = null;
       });
     }
+    final next = _cameraInitialization.then(
+      (_) => _initializeCameraForGeneration(generation),
+    );
+    _cameraInitialization = next.catchError((Object _) {});
+    return next;
+  }
+
+  Future<void> _initializeCameraForGeneration(int generation) async {
     final previous = _controller;
     _controller = null;
     await previous?.dispose();
