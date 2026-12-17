@@ -45,6 +45,11 @@ class _ARLensScreenState extends State<ARLensScreen> with WidgetsBindingObserver
     _initializeCamera();
   }
 
+  // Serialize camera teardown with the next initialization. Some camera
+  // backends need the previous native session to finish releasing before a
+  // resumed screen can acquire the camera again.
+  Future<void> _cameraRelease = Future<void>.value();
+
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.inactive ||
@@ -53,7 +58,9 @@ class _ARLensScreenState extends State<ARLensScreen> with WidgetsBindingObserver
       _generation++;
       final old = _controller;
       _controller = null;
-      old?.dispose();
+      if (old != null) {
+        _cameraRelease = old.dispose();
+      }
     } else if (state == AppLifecycleState.resumed) {
       _initializeCamera();
     }
@@ -70,6 +77,8 @@ class _ARLensScreenState extends State<ARLensScreen> with WidgetsBindingObserver
     final previous = _controller;
     _controller = null;
     await previous?.dispose();
+    await _cameraRelease;
+    if (!mounted || generation != _generation) return;
     try {
       final cameras = await availableCameras();
       if (cameras.isEmpty) {
