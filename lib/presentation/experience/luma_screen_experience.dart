@@ -235,7 +235,7 @@ class _LumaScreenExperienceState extends State<LumaScreenExperience>
     // Listen for restored or newly selected per-screen templates. Registration
     // updates are silent here, so this inherited-widget callback cannot cause
     // a provider notification while descendants are building.
-    Provider.of<LumaController?>(context, listen: false);
+    Provider.of<LumaController?>(context);
     final previousTemplateId = _activeTemplateId;
     final previousQuality = _activeQuality;
     _syncTemplateController();
