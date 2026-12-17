@@ -242,6 +242,9 @@ class LumaController extends ChangeNotifier {
   final Set<String> _userTouchedScreens = <String>{};
   bool _userTouchedQuality = false;
   bool _disposed = false;
+  bool _preferencesRestored = false;
+  bool _pendingTemplateWrite = false;
+  bool _pendingQualityWrite = false;
   Future<void> _preferenceWrites = Future<void>.value();
 
   Future<void> _restoreTemplateSelections() async {
@@ -272,6 +275,18 @@ class LumaController extends ChangeNotifier {
       if (!_disposed) notifyListeners();
     } catch (_) {
       // The in-memory defaults remain available if local preferences fail.
+    } finally {
+      // Do not persist a partial selection map while the saved preferences
+      // are still being restored. Flush any user changes after restoration.
+      _preferencesRestored = true;
+      if (_pendingTemplateWrite) {
+        _pendingTemplateWrite = false;
+        _persistTemplateSelections();
+      }
+      if (_pendingQualityWrite) {
+        _pendingQualityWrite = false;
+        _persistQuality();
+      }
     }
   }
 
@@ -291,20 +306,27 @@ class LumaController extends ChangeNotifier {
   }
 
   Future<void> _persistTemplateSelections() {
-    final entries = _selectedTemplatesByScreen.entries
-        .map((entry) => '${entry.key}=${entry.value}')
-        .toList(growable: false);
+    if (!_preferencesRestored) {
+      _pendingTemplateWrite = true;
+      return Future<void>.value();
+    }
     return _queuePreferenceWrite(() async {
       final preferences = await SharedPreferences.getInstance();
+      final entries = _selectedTemplatesByScreen.entries
+          .map((entry) => '${entry.key}=${entry.value}')
+          .toList(growable: false);
       await preferences.setStringList(_selectionPreferenceKey, entries);
     });
   }
 
   Future<void> _persistQuality() {
-    final qualityName = _quality.name;
+    if (!_preferencesRestored) {
+      _pendingQualityWrite = true;
+      return Future<void>.value();
+    }
     return _queuePreferenceWrite(() async {
       final preferences = await SharedPreferences.getInstance();
-      await preferences.setString(_qualityPreferenceKey, qualityName);
+      await preferences.setString(_qualityPreferenceKey, _quality.name);
     });
   }
 
