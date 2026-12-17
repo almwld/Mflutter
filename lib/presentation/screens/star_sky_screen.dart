@@ -80,7 +80,7 @@ class _StarSkyScreenState extends State<StarSkyScreen>
 
   @override
   Widget build(BuildContext context) {
-    final quality = Provider.maybeOf<LumaController>(context)?.quality ??
+    final quality = Provider.of<LumaController?>(context, listen: false)?.quality ??
         LumaQualityTier.low;
     return LumaScreenExperience(screenId: 'star_sky_screen', preset: LumaMotionPreset.cosmos, child: Scaffold(
       backgroundColor: const Color(0xFF030712),
