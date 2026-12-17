@@ -101,11 +101,13 @@ class _NativeLumaJoltWorld extends LumaJoltWorld {
           id: id,
           worldTransform: Matrix4.translationValues(x, y, 0),
           radius: physics == 'knowledgeGraph' ? .15 : .19,
-          linearVelocity: velocity,
           friction: .42,
           restitution: .16,
           mass: .35,
         );
+        // The sphere helper has no velocity argument; apply the initial
+        // orbital/tangential velocity through the scene API after creation.
+        scene.setLinearVelocity(id, velocity);
         _bodyIds.add(id);
         if (physics == 'orbital') {
           try {
