@@ -44,6 +44,10 @@ class LumaHandLandmarkSource {
   double? _imageAspectRatio;
   double? _depthMeters;
   bool _disposed = false;
+  // LIVE_STREAM inference is asynchronous. Keep at most one submitted frame
+  // outstanding so a slow device drops stale camera frames instead of
+  // building latency behind the user's current hand position.
+  bool _inferencePending = false;
 
   bool get isReady => !_disposed && _landmarker != null;
   bool get isGrabbing => _adapter.isGrabbing;
@@ -66,6 +70,7 @@ class LumaHandLandmarkSource {
     _subscription = landmarker.landmarkStream.listen(
       _onLandmarks,
       onError: (Object error, StackTrace stackTrace) {
+        _inferencePending = false;
         _adapter.updateLandmarks(
           landmarks: const <Offset>[],
           viewport: _viewport,
@@ -88,7 +93,9 @@ class LumaHandLandmarkSource {
     double? depthMeters,
   }) {
     final landmarker = _landmarker;
-    if (_disposed || landmarker == null || viewport.isEmpty) return;
+    if (_disposed || landmarker == null || viewport.isEmpty || _inferencePending) {
+      return;
+    }
     if (image.width <= 0 ||
         image.height <= 0 ||
         (depthMeters != null && !depthMeters.isFinite)) {
@@ -105,15 +112,19 @@ class LumaHandLandmarkSource {
 
     try {
       // Native LIVE_STREAM inference is asynchronous; camera capture stays
-      // owned by the caller and is never opened or restarted here.
+      // owned by the caller and is never opened or restarted here. Do not
+      // enqueue another frame until this one produces a landmark result.
+      _inferencePending = true;
       landmarker.processFrame(image, sensorOrientation);
     } catch (error) {
+      _inferencePending = false;
       _loseTracking();
       onError?.call(error);
     }
   }
 
   void _onLandmarks(List<Hand> hands) {
+    _inferencePending = false;
     if (_disposed) return;
     final aspectRatio = _imageAspectRatio;
     if (_viewport.isEmpty || aspectRatio == null) {
