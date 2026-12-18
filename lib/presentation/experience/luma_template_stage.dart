@@ -35,7 +35,7 @@ class _LumaTemplateStageState extends State<LumaTemplateStage>
     super.initState();
     _motion = AnimationController(
       vsync: this,
-      duration: const Duration(seconds: 22),
+      duration: _motionDurationFor(widget.quality),
     )..repeat();
   }
 
@@ -55,13 +55,23 @@ class _LumaTemplateStageState extends State<LumaTemplateStage>
   void didUpdateWidget(covariant LumaTemplateStage oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.quality != widget.quality) {
-      if (widget.quality == LumaQualityTier.powerSave) {
+      _motion.duration = _motionDurationFor(widget.quality);
+      final reducedMotion = MediaQuery.of(context).disableAnimations ||
+          widget.quality == LumaQualityTier.powerSave;
+      if (reducedMotion) {
         _motion.stop();
-      } else if (!_motion.isAnimating) {
+      } else {
         _motion.repeat();
       }
     }
   }
+
+  Duration _motionDurationFor(LumaQualityTier quality) => switch (quality) {
+        LumaQualityTier.high => const Duration(seconds: 18),
+        LumaQualityTier.balanced => const Duration(seconds: 24),
+        LumaQualityTier.low => const Duration(seconds: 38),
+        LumaQualityTier.powerSave => const Duration(seconds: 60),
+      };
 
   @override
   void dispose() {
@@ -120,7 +130,12 @@ class _LumaTemplateStageState extends State<LumaTemplateStage>
                   painter: _LumaNetworkPainter(
                     progress: reducedMotion ? 0 : _motion.value,
                     accent: accent,
-                    density: widget.quality == LumaQualityTier.high ? 22 : 14,
+                    density: switch (widget.quality) {
+                      LumaQualityTier.high => 28,
+                      LumaQualityTier.balanced => 18,
+                      LumaQualityTier.low => 10,
+                      LumaQualityTier.powerSave => 6,
+                    },
                     profile: widget.template.physics,
                     parallax: _parallax,
                   ),
