@@ -71,8 +71,33 @@ class _ChatScreenState extends State<ChatScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return LumaScreenExperience(screenId: 'chat_chat_screen', child: 
-      animation: _chat,
+    return LumaScreenExperience(
+      screenId: 'chat_chat_screen',
+      lumaContentBuilder: (context) => AnimatedBuilder(
+        animation: _chat,
+        builder: (context, _) => Column(
+          children: [
+            _modelBanner(),
+            Expanded(
+              child: _chat.messages.isEmpty
+                  ? _emptyState(_chat.loading)
+                  : ListView.builder(
+                      controller: _scrollController,
+                      padding: const EdgeInsets.fromLTRB(12, 12, 12, 16),
+                      itemCount: _chat.messages.length,
+                      itemBuilder: (_, i) {
+                        final message = _chat.messages[i];
+                        return _buildBubble(message.text, message.isUser);
+                      },
+                    ),
+            ),
+            if (_chat.loading) const LinearProgressIndicator(minHeight: 2),
+            _inputBar(_chat.loading),
+          ],
+        ),
+      ),
+      child: AnimatedBuilder(
+        animation: _chat,
       builder: (context, _) => Scaffold(
         backgroundColor: const Color(0xFF0B1117),
         appBar: AppBar(
