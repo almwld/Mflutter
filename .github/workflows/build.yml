@@ -53,6 +53,22 @@ jobs:
               text = text.replace("android {", 'android {\n    ndkVersion = "27.0.12077973"', 1)
               gradle.write_text(text)
 
+          # Scheduled local notifications require Java API desugaring.
+          text = gradle.read_text()
+          if "isCoreLibraryDesugaringEnabled = true" not in text:
+              text = text.replace(
+                  "compileOptions {",
+                  "compileOptions {\\n        isCoreLibraryDesugaringEnabled = true",
+                  1,
+              )
+          if "coreLibraryDesugaring(" not in text:
+              text = text.replace(
+                  "dependencies {",
+                  'dependencies {\\n    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")',
+                  1,
+              )
+          gradle.write_text(text)
+
           settings = Path("android/settings.gradle.kts")
           if settings.exists():
               s = settings.read_text()
@@ -97,6 +113,25 @@ jobs:
           """
           if "android.permission.CAMERA" not in text:
               text = text.replace(marker, marker + permissions)
+          scheduling_permissions = """
+          <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+          <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+          """
+          if "android.permission.RECEIVE_BOOT_COMPLETED" not in text:
+              text = text.replace("</manifest>", scheduling_permissions + "\\n</manifest>")
+          receivers = """
+              <receiver android:exported="false" android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver" />
+              <receiver android:exported="false" android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationBootReceiver">
+                  <intent-filter>
+                      <action android:name="android.intent.action.BOOT_COMPLETED" />
+                      <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                      <action android:name="android.intent.action.QUICKBOOT_POWERON" />
+                      <action android:name="com.htc.intent.action.QUICKBOOT_POWERON" />
+                  </intent-filter>
+              </receiver>
+          """
+          if "ScheduledNotificationReceiver" not in text:
+              text = text.replace("</application>", receivers + "\\n    </application>")
           manifest.write_text(text)
 
           activity = Path("android/app/src/main/kotlin/com/mudabbir/mudabbir_al_asrar/MainActivity.kt")
