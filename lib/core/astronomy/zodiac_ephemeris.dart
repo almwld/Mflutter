@@ -92,7 +92,7 @@ class ZodiacEphemeris {
   }
   static (DateTime?,DateTime?) sunrise(DateTime day,double lat,double lon,double dec) {
     final s=sun(day.toUtc());
-    return riseSet(day,lat,lon,s.ra,s.dec);
+    return riseSet(day,lat,lon,s.ra,dec);
   }
 
   /// Approximate geometric rise/set for any equatorial position.
