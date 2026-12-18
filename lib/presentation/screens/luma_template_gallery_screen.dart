@@ -74,6 +74,13 @@ class LumaTemplateGalleryScreen extends StatelessWidget {
               quality: controller.quality,
               onQualityChanged: controller.setQuality,
             ),
+            Align(
+              alignment: AlignmentDirectional.centerEnd,
+              child: TextButton(
+                onPressed: () => Navigator.of(context).maybePop(),
+                child: const Text('تم'),
+              ),
+            ),
             const SizedBox(height: 18),
             for (final section in sections) ...[
               Padding(
