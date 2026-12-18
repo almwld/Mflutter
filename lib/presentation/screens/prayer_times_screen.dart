@@ -96,6 +96,7 @@ class _PrayerTimesScreenState extends State<PrayerTimesScreen> {
       _remindersEnabled = prefs.getBool('prayer_reminders_enabled') ?? false;
       _hanafiAsr = prefs.getBool('prayer_asr_hanafi') ?? false;
     });
+    if (_remindersEnabled && _position != null) await _schedulePrayerReminders();
   }
 
   Future<void> _setRemindersEnabled(bool enabled) async {
