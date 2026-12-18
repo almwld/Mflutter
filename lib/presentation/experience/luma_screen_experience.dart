@@ -2,9 +2,9 @@ import 'package:flutter/material.dart';
 
 /// Shared motion runtime for non-Mushaf screens in Mudabbir.
 ///
-/// Quran/Mushaf widgets are deliberately not wrapped by this runtime. Their
-/// typography, QCF page geometry, verse positions and page transitions remain
-/// owned by the Quran reader.
+/// LUMA templates are opaque, complete screen layouts. This runtime animates
+/// their position and scale only; it must never fade a template to transparency.
+/// Quran/Mushaf widgets remain owned by the Quran reader.
 enum LumaMotionPreset {
   knowledge,
   cosmos,
@@ -53,9 +53,8 @@ class LumaMotionProfile {
       };
 }
 
-/// One consistent entrance language, with a profile selected by each screen.
-/// Pass [enabled] only when the route/tab is visible. Never use this wrapper
-/// around the primary Mushaf, QCF reader, Quran indexes, or Quran page views.
+/// Applies LUMA motion to a complete, opaque template without changing its
+/// content, opacity, layout, semantics, or hit testing.
 class LumaScreenExperience extends StatefulWidget {
   const LumaScreenExperience({
     required this.child,
@@ -77,7 +76,6 @@ class LumaScreenExperience extends StatefulWidget {
 class _LumaScreenExperienceState extends State<LumaScreenExperience>
     with SingleTickerProviderStateMixin {
   late final AnimationController _controller;
-  late Animation<double> _opacity;
   late Animation<double> _scale;
   late Animation<Offset> _position;
 
@@ -95,7 +93,6 @@ class _LumaScreenExperienceState extends State<LumaScreenExperience>
       parent: _controller,
       curve: Curves.easeOutCubic,
     );
-    _opacity = Tween<double>(begin: 0, end: 1).animate(curve);
     _scale = Tween<double>(begin: profile.beginScale, end: 1).animate(curve);
     _position = Tween<Offset>(
       begin: profile.beginOffset,
@@ -116,8 +113,6 @@ class _LumaScreenExperienceState extends State<LumaScreenExperience>
       _controller.forward(from: 0);
     }
     if (!widget.enabled && oldWidget.enabled) {
-      // Keep an inactive IndexedStack child fully laid out and visible to
-      // semantics; it will replay when the tab is activated again.
       _controller.value = 1;
     }
   }
@@ -130,22 +125,17 @@ class _LumaScreenExperienceState extends State<LumaScreenExperience>
 
   @override
   Widget build(BuildContext context) {
-    // Respect the OS accessibility preference without changing the screen's
-    // layout, semantics, hit testing, or content.
     if (!widget.enabled || MediaQuery.of(context).disableAnimations) {
       return widget.child;
     }
 
     return RepaintBoundary(
-      child: FadeTransition(
-        opacity: _opacity,
-        child: SlideTransition(
-          position: _position,
-          child: ScaleTransition(
-            scale: _scale,
-            alignment: Alignment.center,
-            child: widget.child,
-          ),
+      child: SlideTransition(
+        position: _position,
+        child: ScaleTransition(
+          scale: _scale,
+          alignment: Alignment.center,
+          child: widget.child,
         ),
       ),
     );
