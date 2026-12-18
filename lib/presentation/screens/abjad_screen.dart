@@ -30,7 +30,7 @@ class _AbjadCalculatorScreenState extends State<AbjadCalculatorScreen> {
 
     return LumaScreenExperience(
       screenId: 'abjad_screen',
-      lumaContent: SizedBox.expand(
+      lumaContentBuilder: (context) => SizedBox.expand(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(18),
           child: Column(
