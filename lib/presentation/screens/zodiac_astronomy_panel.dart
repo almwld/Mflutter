@@ -138,6 +138,7 @@ class _ZodiacAstronomyPanelState extends State<ZodiacAstronomyPanel> {
     final jplMoonIllumination=_jpl['القمر']?.illuminatedPercent;
     final illumination=jplMoonIllumination!=null&&jplMoonIllumination.isFinite?jplMoonIllumination/100:calculatedIllumination;
     final jplSun=_jpl['الشمس'],jplMoon=_jpl['القمر'];
+    final jplEpoch=_jpl.isEmpty?'':_jpl.values.first.epochUtc.toIso8601String();
     final rs=_position==null?null:ZodiacEphemeris.riseSet(_date,_position!.latitude,_position!.longitude,
       jplSun?.raDegrees??_sun.ra,jplSun?.declination??_sun.dec);
     final moonRs=_position==null?null:ZodiacEphemeris.riseSet(_date,_position!.latitude,_position!.longitude,
@@ -145,6 +146,7 @@ class _ZodiacAstronomyPanelState extends State<ZodiacAstronomyPanel> {
     return Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
       _heading('الحاسبة الفلكية',Icons.calculate_outlined),
       _card(Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+        Text('وقت الجهاز المحلي',textDirection:TextDirection.rtl,style:TextStyle(color:muted,fontSize:10)),
         Row(children:[
           Expanded(child:Text(_date.toLocal().toString().substring(0,16),style:TextStyle(color:fg,fontWeight:FontWeight.w700))),
           IconButton(onPressed:_pickDate,icon:Icon(Icons.edit_calendar,color:accent)),
@@ -203,7 +205,7 @@ class _ZodiacAstronomyPanelState extends State<ZodiacAstronomyPanel> {
           Text('يلزم اتصال بالإنترنت للحصول على المواضع الفلكية المحسوبة من JPL Horizons.',
             textDirection:TextDirection.rtl,style:TextStyle(color:muted,fontSize:11)),
         ..._jpl.values.map((p)=>_jplTile(p)),
-        Text('المصدر: NASA/JPL Horizons Observer Ephemeris. الإحداثيات مرتبطة بوقت UTC المختار. عند تفعيل الموقع تصبح الرؤية Topocentric، وإلا تُعرض من مركز الأرض.',
+        Text('المصدر: NASA/JPL Horizons Observer Ephemeris. الزمن المرجعي UTC: '+jplEpoch+'. عند تفعيل الموقع تصبح الرؤية Topocentric، وإلا تُعرض من مركز الأرض.',
           textDirection:TextDirection.rtl,style:TextStyle(color:muted,fontSize:10,height:1.5)),
       ])),
       const SizedBox(height:12),
