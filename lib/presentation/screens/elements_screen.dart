@@ -12,7 +12,27 @@ class ElementsScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return LumaScreenExperience(screenId: 'elements_screen', child: Scaffold(
+    return LumaScreenExperience(
+      screenId: 'elements_screen',
+      lumaContentBuilder: (context) => SizedBox.expand(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(AppDimensions.paddingMedium),
+          child: Column(
+            children: [
+              _buildSymbolicDisclaimer(context),
+              const SizedBox(height: AppDimensions.paddingMedium),
+              _buildElementCard('النار', 'العنصر الأول', 'الصفة: الحرارة واليبوس', Colors.red, Icons.local_fire_department),
+              _buildElementCard('الماء', 'العنصر الثاني', 'الصفة: الرطوبة والبرودة', AppColors.primaryNavyLight, Icons.water_drop),
+              _buildElementCard('التراب', 'العنصر الثالث', 'الصفة: اليبوسة والبرودة', Colors.brown, Icons.landscape),
+              _buildElementCard('الهواء', 'العنصر الرابع', 'الصفة: الحرارة والرطوبة', Colors.grey, Icons.air),
+              _buildElementCard('الروح', 'العنصر الخامس', 'الصفة: الجوهر الإلهي', AppColors.gold, Icons.auto_awesome),
+              const SizedBox(height: AppDimensions.paddingLarge),
+              _buildRelationsSection(),
+            ],
+          ),
+        ),
+      ),
+      child: Scaffold(
       backgroundColor: AppColors.backgroundDark,
       appBar: AppBar(
         backgroundColor: AppColors.primaryNavy,
