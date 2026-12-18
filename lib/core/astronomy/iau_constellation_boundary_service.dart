@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
+import 'package:shared_preferences/shared_preferences.dart';
 
 /// J2000 IAU constellation borders derived from the Davenhall/Leggett VI/49
 /// boundary catalogue through the BSD-3-Clause d3-celestial data project.
@@ -12,10 +13,21 @@ class IauConstellationBoundaryService {
   }
 
   Future<List<List<Offset>>> _fetch() async {
+    const cacheKey='iau_constellation_borders_j2000_v1';
+    final preferences=await SharedPreferences.getInstance();
+    final cached=preferences.getString(cacheKey);
+    if(cached!=null){
+      try{return _parse(cached);}catch(_){await preferences.remove(cacheKey);}
+    }
     final uri=Uri.parse('https://raw.githubusercontent.com/dieghernan/celestial_data/main/data/constellations.borders.min.geojson');
     final response=await http.get(uri).timeout(const Duration(seconds:20));
     if(response.statusCode!=200)throw Exception('تعذر تحميل حدود الكوكبات ('+response.statusCode.toString()+')');
-    final root=jsonDecode(response.body) as Map<String,dynamic>;
+    await preferences.setString(cacheKey,response.body);
+    return _parse(response.body);
+  }
+
+  List<List<Offset>> _parse(String source) {
+    final root=jsonDecode(source) as Map<String,dynamic>;
     final features=(root['features'] as List<dynamic>? ?? const []);
     final lines=<List<Offset>>[];
     for(final raw in features){
