@@ -1,3 +1,4 @@
+import '../experience/luma_screen_experience.dart';
 import 'package:flutter/material.dart';
 import '../../core/constants/app_colors.dart';
 
@@ -14,7 +15,7 @@ class MiraclesScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return LumaScreenExperience(screenId: 'miracles_screen', child: Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
         title: Text('الإعجاز العددي', style: TextStyle(color: AppColors.primaryGold)),
@@ -42,6 +43,6 @@ class MiraclesScreen extends StatelessWidget {
           );
         },
       ),
-    );
+    ));
   }
 }
