@@ -783,7 +783,43 @@ class _LumaNetworkPainter extends CustomPainter {
       }
       return;
     }
-    if (id.startsWith('zodiac_')) {
+    if (id == 'zodiac_sign_cards') {
+      // Card mode gets a twelve-cell atlas motif, distinct from the orbital wheel.
+      for (var row = 0; row < 4; row++) {
+        for (var column = 0; column < 3; column++) {
+          final index = row * 3 + column;
+          final pulse = .5 + .5 * math.sin(progress * math.pi * 2 + index * .48);
+          final rect = Rect.fromCenter(
+            center: Offset(
+              size.width * (.34 + column * .16),
+              size.height * (.34 + row * .105),
+            ),
+            width: shortSide * .105,
+            height: shortSide * .072,
+          );
+          canvas.drawRRect(
+            RRect.fromRectAndRadius(rect, const Radius.circular(7)),
+            Paint()..color = palette.secondary.withOpacity(.035 + pulse * .035),
+          );
+          canvas.drawRRect(
+            RRect.fromRectAndRadius(rect, const Radius.circular(7)),
+            motifPaint..color = palette.accent.withOpacity(.09 + pulse * .08),
+          );
+          canvas.drawCircle(
+            Offset(rect.left + rect.width * .22, rect.center.dy),
+            2.0 + pulse,
+            Paint()..color = palette.secondary.withOpacity(.18 + pulse * .18),
+          );
+          canvas.drawLine(
+            Offset(rect.left + rect.width * .40, rect.center.dy),
+            Offset(rect.right - rect.width * .12, rect.center.dy),
+            motifPaint..color = palette.accent.withOpacity(.08 + pulse * .08),
+          );
+        }
+      }
+      return;
+    }
+    if (id == 'zodiac_wheel') {
       final radius = shortSide * .22;
       canvas.drawCircle(center, radius, motifPaint);
       canvas.drawCircle(center, radius * .72,
