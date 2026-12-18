@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import '../experience/luma_screen_experience.dart';
 import 'package:flutter/material.dart';
 import '../../core/constants/app_colors.dart';
@@ -364,7 +365,7 @@ class _ElementMotionPainter extends CustomPainter {
           math.sin(phase * .7) * radiusY * 1.6);
       }
       final distance = (point - focus).distance;
-      fill.color = color.withOpacity((.25 + .55 * (1 - (distance / size.width).clamp(0, 1))).clamp(.2, .8));
+      fill.color = color.withOpacity((.25 + .55 * (1 - (distance / size.width).clamp(0, 1))).clamp(.2, .8).toDouble());
       canvas.drawCircle(point, index == 2 ? 2.2 : 1.7, fill);
       if (i % 3 == 0) {
         p.color = color.withOpacity(.12);
