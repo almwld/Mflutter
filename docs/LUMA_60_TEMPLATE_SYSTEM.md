@@ -33,17 +33,20 @@ source data.
   quality (high, balanced, low, or power-save) is persisted as well.
 - The catalogue maps 60 template definitions to 41 existing screen files.
   Multiple presets may target the same screen; one is selected at a time.
-- `LumaScreenExperience` resolves the selected template before its entrance
-  animation and derives motion timing from metadata. Pointer feedback follows
-  the selected interaction profile (drag trail, orbital/knowledge rings, or
-  letter-calculation geometry) while wrapping the real screen content so its
-  existing gestures and controls continue receiving input.
-- Templates whose renderer is `lumaGl` now mount the local GPU scene surface
-  behind the Flutter route content. Physics profile selects the particle,
+- `LumaScreenExperience` exposes a per-screen Fixed/LUMA switch. Fixed mode
+  displays the original route unchanged. LUMA mode takes over the entire visible
+  canvas with an opaque template stage while the original route remains offstage
+  to preserve its state. The selected interaction profile drives touch trails,
+  orbital/knowledge feedback, and template-specific motion.
+- Templates whose renderer is `lumaGl` mount the local GPU scene inside the
+  full-canvas LUMA stage. Physics profile selects the particle,
   knowledge-network, or liquid scene; the bundled Lottie composition remains
   the fallback if the GPU surface cannot initialize.
 - Existing Flutter routes remain the source of truth for navigation and domain
-  behavior.
+  behavior. Their state is retained offstage during LUMA mode and restored when
+  the user returns to Fixed mode. Screens supply actual live state through
+  screen-specific LUMA content adapters; template artwork is not a substitute
+  for domain data or working controls.
 - Each gallery card previews its own bundled Lottie vector composition. The
   preview is selected per template rather than reusing one shared glyph as the
   only visual. The actual route retains its existing content and domain logic.
@@ -67,8 +70,8 @@ source data.
   marked `lumaGl` select one of three procedural GPU scenes: particle/nebula
   field, knowledge-node lattice, or liquid wave surface. WebGL2 and WebGPU use
   scene-specific fragment shaders; the active physics profile selects the
-  scene while Flutter remains responsible for route content and controls.
-  Star Sky retains its CustomPainter fallback when GPU initialization fails.
+  scene within the opaque LUMA stage. Star Sky retains its CustomPainter fallback
+  when GPU initialization fails.
 
 ## Verified reusable animation components
 
@@ -108,9 +111,9 @@ license, and local asset path in the asset manifest.
 - Balanced: bounded animation and moderate redraw rate.
 - Low: reduce particles, simplify shaders, and suspend idle loops.
 - Power save: stop continuous GPU animation; respond only to user interaction.
-- GPU scenes are selected by active `lumaGl` templates and remain behind
-  the existing route content; keep quality controls available to suspend
-  continuous rendering on constrained devices.
+- GPU scenes are selected by active `lumaGl` templates and own the visible
+  LUMA canvas; the fixed route remains offstage. Keep quality controls available
+  to suspend continuous rendering on constrained devices.
 - Dispose or pause the WebView scene when its route is hidden.
 - Measure frame time, memory, thermal state and dropped frames on Moto G Play
   2024 before enabling GPU scenes broadly.
