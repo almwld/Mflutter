@@ -24,7 +24,6 @@ class FontManager {
   }) {
     return TextStyle(
       fontFamily: getFamily(font),
-      fontFamilyFallback: font == MudabbirFont.kufi ? const ['Amiri'] : null,
       fontSize: fontSize,
       fontWeight: bold ? FontWeight.bold : FontWeight.normal,
       color: color,
