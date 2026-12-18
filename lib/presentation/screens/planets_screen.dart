@@ -20,7 +20,7 @@ class _PlanetsScreenState extends State<PlanetsScreen> {
   @override
   Widget build(BuildContext context) => LumaScreenExperience(
     screenId: 'planets_screen',
-    lumaContentBuilder: (_) => _lumaContent(context),
+    lumaContentBuilder: (lumaContext) => _lumaContent(lumaContext),
     child: Scaffold(
       appBar: AppBar(
         title: const Text('علم الكواكب'),
@@ -97,6 +97,11 @@ class _PlanetsScreenState extends State<PlanetsScreen> {
         const SizedBox(height: 8),
         Text('استكشف الكواكب الثمانية وخصائصها الفيزيائية ومداراتها، وقارن بين العوالم الصخرية والعمالقة الغازية والجليدية.',
           style: TextStyle(color: fg.withOpacity(.76), height: 1.55, fontSize: 12)),
+        if (luma) ...[
+          const SizedBox(height: 10),
+          const _Notice(icon: Icons.touch_app_rounded,
+              text: 'مرصد LUMA: اختر كوكباً من البطاقات لعرض بياناته، أو صفِّ القائمة حسب نوعه. مرّر للأسفل لاكتشاف المفاهيم والشرح العلمي.'),
+        ],
         const SizedBox(height: 10),
         const _Notice(icon: Icons.wb_sunny_rounded, text: 'الشمس نجم مركز النظام الشمسي، وليست كوكباً.'),
       ]),
