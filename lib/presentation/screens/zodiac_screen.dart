@@ -29,7 +29,23 @@ class ZodiacScreen extends StatelessWidget {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
 
-    return LumaScreenExperience(screenId: 'zodiac_screen', child: Scaffold(
+    return LumaScreenExperience(
+      screenId: 'zodiac_screen',
+      lumaContentBuilder: (context) => SizedBox.expand(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(AppDimensions.paddingMedium),
+          child: Column(
+            children: [
+              _buildElementsLegend(context),
+              const SizedBox(height: AppDimensions.paddingLarge),
+              _buildZodiacCircle(signs, context),
+              const SizedBox(height: AppDimensions.paddingLarge),
+              _buildSignsGrid(signs, context),
+            ],
+          ),
+        ),
+      ),
+      child: Scaffold(
       backgroundColor: theme.scaffoldBackgroundColor,
       appBar: AppBar(
         backgroundColor: colors.surface,
