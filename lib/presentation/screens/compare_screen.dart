@@ -14,7 +14,39 @@ class _CompareScreenState extends State<CompareScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return LumaScreenExperience(screenId: 'compare_screen', child: Scaffold(
+    return LumaScreenExperience(
+      screenId: 'compare_screen',
+      lumaContentBuilder: (context) => ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          _buildVerseCard(_verse1, 'الفاتحة:1', '786', 'الرحمن، الرحيم', 'علم اللغة'),
+          const SizedBox(height: 18),
+          const Center(child: Icon(Icons.compare_arrows, color: AppColors.primaryGold, size: 40)),
+          const SizedBox(height: 18),
+          _buildVerseCard(_verse2, 'الفاتحة:2', '632', 'الرب، العالمين', 'علم التوحيد'),
+          const SizedBox(height: 20),
+          Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: AppColors.surface,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: AppColors.primaryGold.withOpacity(.3)),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: const [
+                Text('التحليل المقارن', style: TextStyle(color: AppColors.primaryGold, fontSize: 18, fontWeight: FontWeight.bold)),
+                SizedBox(height: 12),
+                Text('• الآيتان من سورة الفاتحة', style: TextStyle(color: Colors.white70)),
+                Text('• الأولى: بسم الله - افتتاحية', style: TextStyle(color: Colors.white70)),
+                Text('• الثانية: حمد الله - استمرار', style: TextStyle(color: Colors.white70)),
+                Text('• الجمع بينهما: بدء + استمرار = كمال', style: TextStyle(color: AppColors.primaryGold)),
+              ],
+            ),
+          ),
+        ],
+      ),
+      child: Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
         title: Text('مقارنة الآيات', style: TextStyle(color: AppColors.primaryGold)),
