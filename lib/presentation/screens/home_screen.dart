@@ -735,9 +735,41 @@ Widget _withLumaExperience(Widget page) {
 }
 
 bool _hasOwnLumaExperience(Widget page) =>
+    page is AdvancedSearchScreen ||
+    page is ChatScreen ||
+    page is FavoritesScreen ||
+    page is StatsScreen ||
+    page is InsightScreen ||
+    page is DivineNamesScreen ||
+    page is ARLensScreen ||
+    page is GazeTrackingScreen ||
+    page is OccultExplorerScreen ||
+    page is ElementsScreen ||
+    page is NumbersScreen ||
+    page is ZodiacScreen ||
+    page is AbjadCalculatorScreen ||
+    page is TrainingScreen ||
+    page is MiraclesScreen ||
+    page is CompareScreen ||
+    page is NucleusScreen ||
+    page is SovereignHubScreen ||
+    page is CosmicServicesScreen ||
+    page is AIAdvancedScreen ||
+    page is PersonalizationScreen ||
+    page is PlayerProfileScreen ||
+    page is CommunityScreen ||
+    page is ChallengesScreen ||
+    page is LeaderboardScreen ||
+    page is PlanetsScreen ||
+    page is LettersScreen ||
+    page is HelpScreen ||
+    page is AboutScreen ||
+    page is SettingsScreen ||
     page is StarSkyScreen ||
     page is VideoStudioScreen ||
-    page is LumaTemplateGalleryScreen;
+    page is LumaTemplateGalleryScreen ||
+    page is ChangeNotifierProvider<AbjadProvider> ||
+    page is ChangeNotifierProvider<TrainingProvider>;
 
 bool _isQuranReader(Widget page) =>
     page is MushafScreen ||
@@ -746,4 +778,6 @@ bool _isQuranReader(Widget page) =>
     page is QuranIndexScreen ||
     page is QuranWordExplorerScreen ||
     page is RecitationScreen ||
-    page is SurahIndexScreen;
+    page is SurahIndexScreen ||
+    page is DailyVerseScreen ||
+    page is GreatVersesScreen;
