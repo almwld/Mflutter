@@ -28,6 +28,7 @@ class LumaTemplateStage extends StatefulWidget {
 class _LumaTemplateStageState extends State<LumaTemplateStage>
     with SingleTickerProviderStateMixin {
   late final AnimationController _motion;
+  Offset _parallax = Offset.zero;
 
   @override
   void initState() {
@@ -36,6 +37,18 @@ class _LumaTemplateStageState extends State<LumaTemplateStage>
       vsync: this,
       duration: const Duration(seconds: 22),
     )..repeat();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final reduceMotion = MediaQuery.of(context).disableAnimations ||
+        widget.quality == LumaQualityTier.powerSave;
+    if (reduceMotion) {
+      _motion.stop();
+    } else if (!_motion.isAnimating) {
+      _motion.repeat();
+    }
   }
 
   @override
@@ -69,7 +82,21 @@ class _LumaTemplateStageState extends State<LumaTemplateStage>
 
     return ColoredBox(
       color: const Color(0xFF050914),
-      child: Stack(
+      child: Listener(
+        onPointerMove: (event) {
+          final viewport = MediaQuery.sizeOf(context);
+          if (viewport.width <= 0 || viewport.height <= 0) return;
+          final next = Offset(
+            ((event.localPosition.dx / viewport.width) - .5) * 2,
+            ((event.localPosition.dy / viewport.height) - .5) * 2,
+          );
+          if ((next - _parallax).distance > .025) {
+            setState(() => _parallax = next);
+          }
+        },
+        onPointerUp: (_) => setState(() => _parallax = Offset.zero),
+        onPointerCancel: (_) => setState(() => _parallax = Offset.zero),
+        child: Stack(
         fit: StackFit.expand,
         children: [
           const DecoratedBox(
@@ -95,6 +122,7 @@ class _LumaTemplateStageState extends State<LumaTemplateStage>
                     accent: accent,
                     density: widget.quality == LumaQualityTier.high ? 22 : 14,
                     profile: widget.template.physics,
+                    parallax: _parallax,
                   ),
                 ),
               ),
@@ -195,6 +223,7 @@ class _LumaTemplateStageState extends State<LumaTemplateStage>
             ),
           ),
         ],
+        ),
       ),
     );
   }
@@ -206,12 +235,14 @@ class _LumaNetworkPainter extends CustomPainter {
     required this.accent,
     required this.density,
     required this.profile,
+    required this.parallax,
   });
 
   final double progress;
   final Color accent;
   final int density;
   final LumaPhysicsProfile profile;
+  final Offset parallax;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -223,9 +254,9 @@ class _LumaNetworkPainter extends CustomPainter {
       final phase = progress * math.pi * 2 + i * .73;
       points.add(Offset(
         size.width * (.10 + column * .20) +
-            math.sin(phase) * size.width * .018,
+            math.sin(phase) * size.width * .018 + parallax.dx * 13,
         size.height * (.20 + row * .19) +
-            math.cos(phase * .83) * size.height * .025,
+            math.cos(phase * .83) * size.height * .025 + parallax.dy * 13,
       ));
     }
 
@@ -311,5 +342,6 @@ class _LumaNetworkPainter extends CustomPainter {
       oldDelegate.progress != progress ||
       oldDelegate.accent != accent ||
       oldDelegate.density != density ||
-      oldDelegate.profile != profile;
+      oldDelegate.profile != profile ||
+      oldDelegate.parallax != parallax;
 }
