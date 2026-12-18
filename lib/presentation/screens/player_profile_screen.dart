@@ -1,3 +1,4 @@
+import '../experience/luma_screen_experience.dart';
 import 'package:flutter/material.dart';
 import '../../core/constants/app_colors.dart';
 import '../../services/multi_user_service.dart';
@@ -28,7 +29,7 @@ class _PlayerProfileScreenState extends State<PlayerProfileScreen> {
   Widget build(BuildContext context) {
     final profile = MultiUserService.activeProfile;
 
-    return Scaffold(
+    return LumaScreenExperience(screenId: 'player_profile_screen', child: Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(title: Text('الملف الشخصي', style: TextStyle(color: AppColors.primaryGold)), backgroundColor: AppColors.primaryNavy, actions: [
         IconButton(icon: Icon(Icons.sync, color: CloudSyncService.isSyncing ? AppColors.primaryGold : Colors.white54), onPressed: () async { await CloudSyncService.sync(); setState(() {}); }),
@@ -80,6 +81,6 @@ class _PlayerProfileScreenState extends State<PlayerProfileScreen> {
           onTap: () async { await CloudSyncService.sync(); setState(() {}); },
         )),
       ]),
-    );
+    ));
   }
 }
