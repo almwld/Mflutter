@@ -52,15 +52,23 @@ complete data-driven adaptation.
 
 ## Screen and data boundaries
 
-The LUMA wrapper is added to the 41 screen paths represented by the 60-template
-catalogue. Screen-specific adapters cover the calculator and knowledge tools,
-chat and agent workspace, profile and local progress, settings, video storyboard,
-and AR/gaze camera experiences. Star Sky uses its native GPU scene inside the
-opaque LUMA stage. The primary Mushaf, QCF reader, Quran indexes, recitation and
-other canonical Quran reading surfaces remain outside the replacement mode. The
-Daily Verse and Great Verses card experiences must preserve their canonical
-source text exactly; motion may decorate their surroundings only and must not
-rewrite verse text, glyphs, line breaks, page geometry, or source data.
+The 60-template catalogue covers 41 existing screen paths. The 40
+interactive/knowledge routes expose the per-screen Fixed/LUMA switch and keep
+their original route state offstage while the LUMA composition is visible. The
+Splash screen is a one-shot boot transition rather than a user-operated screen,
+so its `splash_transition` preset remains a lifecycle asset and is not exposed
+through the per-screen switch.
+
+Screen-specific adapters pass live route state and controls for the calculator
+and knowledge tools, chat and agent workspace, profile and local progress,
+settings, video storyboard, and AR/gaze camera experiences. Star Sky's own
+GPU-backed star scene is the LUMA visual content; its close/navigation action is
+also exposed inside the LUMA composition. The primary Mushaf, QCF reader, Quran
+indexes, recitation and other canonical Quran reading surfaces remain outside
+the replacement mode. The Daily Verse and Great Verses card experiences must
+preserve their canonical source text exactly; motion may decorate their
+surroundings only and must not rewrite verse text, glyphs, line breaks, page
+geometry, or source data.
 
 Keep navigation, search, controls, service calls, and domain state in their
 existing screen owners. When implementing a screen-specific LUMA composition,
