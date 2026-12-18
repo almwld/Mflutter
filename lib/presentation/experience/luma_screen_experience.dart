@@ -226,16 +226,7 @@ class _LumaScreenExperienceState extends State<LumaScreenExperience> {
   }
 }
 
-/// Adds a non-blocking response to real pointer input while leaving the
-/// underlying screen's gestures, buttons and semantics in control.
-String _gpuSceneFor(LumaPhysicsProfile physics) => switch (physics) {
-      LumaPhysicsProfile.knowledgeGraph => 'knowledge-network',
-      LumaPhysicsProfile.fluid => 'liquid-surface',
-      LumaPhysicsProfile.none ||
-      LumaPhysicsProfile.particles ||
-      LumaPhysicsProfile.orbital => 'particle-space',
-    };
-
+/// Adds pointer feedback while preserving controls in the active LUMA content.
 class _LumaTouchFeedback extends StatefulWidget {
   const _LumaTouchFeedback({
     required this.profile,
