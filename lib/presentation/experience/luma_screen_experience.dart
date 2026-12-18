@@ -41,6 +41,7 @@ class LumaScreenExperience extends StatefulWidget {
   /// Optional data-driven content composed specifically for the selected LUMA template.
   final Widget? lumaContent;
   final WidgetBuilder? lumaContentBuilder;
+  /// Retained for older route constructors; template metadata takes precedence.
   final LumaMotionPreset? preset;
   final String? screenId;
   final String? templateId;
