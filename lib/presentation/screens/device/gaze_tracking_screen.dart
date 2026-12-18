@@ -317,7 +317,160 @@ class _GazeTrackingScreenState extends State<GazeTrackingScreen>
 
   @override
   Widget build(BuildContext context) {
-    return LumaScreenExperience(screenId: 'gaze_tracking_screen', child: Scaffold(
+    return LumaScreenExperience(
+      screenId: 'gaze_tracking_screen',
+      lumaContentBuilder: (context) => _loading
+          ? const Center(child: CircularProgressIndicator())
+          : _error != null
+              ? Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(Icons.visibility_off_rounded, size: 44),
+                        const SizedBox(height: 12),
+                        Text(_error!, textAlign: TextAlign.center, textDirection: TextDirection.rtl),
+                        const SizedBox(height: 12),
+                        FilledButton(onPressed: _initialize, child: const Text('إعادة المحاولة')),
+                      ],
+                    ),
+                  ),
+                )
+              : LayoutBuilder(
+                  builder: (context, constraints) {
+                    _viewSize = Size(constraints.maxWidth, constraints.maxHeight);
+                    final camera = _camera;
+                    return Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        if (camera != null && camera.value.isInitialized)
+                          Positioned.fill(
+                            child: ClipRect(
+                              child: LayoutBuilder(
+                                builder: (context, previewConstraints) {
+                                  final previewSize = Size(
+                                    previewConstraints.maxWidth,
+                                    previewConstraints.maxHeight,
+                                  );
+                                  final screenRatio = previewSize.width / previewSize.height;
+                                  final cameraRatio = camera.value.aspectRatio;
+                                  final scale = math.max(
+                                    screenRatio / cameraRatio,
+                                    cameraRatio / screenRatio,
+                                  );
+                                  return Transform.scale(
+                                    scale: scale,
+                                    child: Center(child: CameraPreview(camera)),
+                                  );
+                                },
+                              ),
+                            ),
+                          ),
+                        Positioned(
+                          left: 12,
+                          right: 12,
+                          top: 12,
+                          child: Card(
+                            color: AppColors.primaryNavy.withOpacity(.88),
+                            child: Padding(
+                              padding: const EdgeInsets.all(12),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.end,
+                                children: [
+                                  Row(
+                                    children: [
+                                      Expanded(child: Text(_direction,
+                                        style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold))),
+                                      IconButton(
+                                        tooltip: 'إعادة ضبط المعايرة',
+                                        onPressed: () async {
+                                          await _fusion.clear();
+                                          if (mounted) setState(() => _point = null);
+                                        },
+                                        icon: const Icon(Icons.restart_alt_rounded, color: Colors.white),
+                                      ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    _fusion.isCalibrated ? 'المعايرة: مكتملة' : 'المعايرة: افتراضية — نفّذ معايرة 9 نقاط',
+                                    textDirection: TextDirection.rtl,
+                                    style: const TextStyle(color: Colors.white70, fontSize: 12),
+                                  ),
+                                  Text(
+                                    _tracking ? 'المعالجة محلية • لا تُحفظ الصور ولا تُرفع' : 'التتبع متوقف',
+                                    textDirection: TextDirection.rtl,
+                                    style: const TextStyle(color: Colors.white70, fontSize: 12),
+                                  ),
+                                  Text(
+                                    _point == null
+                                        ? 'جودة التتبع: لا توجد قراءة موثوقة'
+                                        : 'جودة التتبع التقديرية: ${(_point!.confidence * 100).round()}% • تقدير هندسي وليس احتمال نموذج مدرّب',
+                                    textDirection: TextDirection.rtl,
+                                    style: const TextStyle(color: Colors.white70, fontSize: 11),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                        if (_calibrating)
+                          Positioned(
+                            left: _targets[_targetIndex].dx * constraints.maxWidth - 22,
+                            top: _targets[_targetIndex].dy * constraints.maxHeight - 22,
+                            child: const Icon(Icons.gps_fixed_rounded, size: 44, color: Colors.amber),
+                          )
+                        else if (_tracking && _point != null)
+                          Positioned(
+                            left: (_point!.x - 14).clamp(0.0, constraints.maxWidth - 28).toDouble(),
+                            top: (_point!.y - 14).clamp(0.0, constraints.maxHeight - 28).toDouble(),
+                            child: Container(
+                              width: 28,
+                              height: 28,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                border: Border.all(color: Colors.amber, width: 3),
+                                color: Colors.amber.withOpacity(.25),
+                              ),
+                            ),
+                          ),
+                        Positioned(
+                          left: 12,
+                          right: 12,
+                          bottom: 12,
+                          child: Column(
+                            children: [
+                              if (_calibrating)
+                                FilledButton.icon(
+                                  onPressed: _captureTarget,
+                                  icon: const Icon(Icons.center_focus_strong_rounded),
+                                  label: Text('ثبّت النظر على النقطة ' + (_targetIndex + 1).toString() + '/9 ثم اضغط'),
+                                )
+                              else
+                                FilledButton.icon(
+                                  onPressed: () => setState(() {
+                                    _calibrating = true;
+                                    _targetIndex = 0;
+                                    _samples.clear();
+                                  }),
+                                  icon: const Icon(Icons.tune_rounded),
+                                  label: const Text('معايرة النظر (9 نقاط)'),
+                                ),
+                              const SizedBox(height: 8),
+                              OutlinedButton.icon(
+                                onPressed: _toggleTracking,
+                                icon: Icon(_tracking ? Icons.pause_rounded : Icons.play_arrow_rounded),
+                                label: Text(_tracking ? 'إيقاف التتبع مؤقتاً' : 'استئناف التتبع'),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    );
+                  },
+                ),
+      child: Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
         title: const Text('GazeFusion — تتبع النظر'),
