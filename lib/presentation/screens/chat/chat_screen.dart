@@ -3,7 +3,9 @@ import 'package:flutter/material.dart';
 import '../../providers/chat_provider.dart';
 
 class ChatScreen extends StatefulWidget {
-  const ChatScreen({super.key});
+  const ChatScreen({super.key, this.lumaEnabled = true});
+
+  final bool lumaEnabled;
 
   @override
   State<ChatScreen> createState() => _ChatScreenState();
@@ -73,6 +75,7 @@ class _ChatScreenState extends State<ChatScreen> {
   Widget build(BuildContext context) {
     return LumaScreenExperience(
       screenId: 'chat_chat_screen',
+      enabled: widget.lumaEnabled,
       lumaContentBuilder: (context) => AnimatedBuilder(
         animation: _chat,
         builder: (context, _) => Column(
