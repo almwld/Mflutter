@@ -154,7 +154,7 @@ abstract final class LumaTemplateCatalog {
     'planets_screen': 'planet_orbits',
     'zodiac_screen': 'zodiac_wheel',
     'cosmic_services_screen': 'cosmic_dashboard',
-    'elements_screen': 'four_elements',
+    'elements_screen': 'elemental_flow',
     'abjad_screen': 'abjad_calculator',
     'letters_screen': 'letter_atlas',
     'numbers_screen': 'number_patterns',
