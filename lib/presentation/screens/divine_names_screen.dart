@@ -1,3 +1,4 @@
+import '../experience/luma_screen_experience.dart';
 import '../../core/constants/app_colors.dart';
 import 'package:flutter/material.dart';
 
@@ -29,7 +30,7 @@ class DivineNamesScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return LumaScreenExperience(screenId: 'divine_names_screen', child: Scaffold(
       backgroundColor: AppColors.backgroundDark,
       appBar: AppBar(title: const Text('🕌 الأسماء الحسنى', style: TextStyle(color: Color(0xFFFFD700)))),
       body: GridView.count(
@@ -44,6 +45,6 @@ class DivineNamesScreen extends StatelessWidget {
           ]),
         )).toList(),
       ),
-    );
+    ));
   }
 }
