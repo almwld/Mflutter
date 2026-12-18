@@ -20,106 +20,6 @@ enum LumaMotionPreset {
   conversation,
 }
 
-class LumaMotionProfile {
-  const LumaMotionProfile({
-    required this.duration,
-    required this.beginOffset,
-    required this.beginScale,
-  });
-
-  final Duration duration;
-  final Offset beginOffset;
-  final double beginScale;
-
-  static const knowledge = LumaMotionProfile(
-    duration: Duration(milliseconds: 520),
-    beginOffset: Offset(0, .035),
-    beginScale: .992,
-  );
-  static const cosmos = LumaMotionProfile(
-    duration: Duration(milliseconds: 760),
-    beginOffset: Offset(0, .055),
-    beginScale: .985,
-  );
-  static const tool = LumaMotionProfile(
-    duration: Duration(milliseconds: 360),
-    beginOffset: Offset(0, .02),
-    beginScale: .996,
-  );
-  static const conversation = LumaMotionProfile(
-    duration: Duration(milliseconds: 420),
-    beginOffset: Offset(0, .025),
-    beginScale: .994,
-  );
-
-  static LumaMotionProfile forPreset(LumaMotionPreset preset) =>
-      switch (preset) {
-        LumaMotionPreset.knowledge => knowledge,
-        LumaMotionPreset.cosmos => cosmos,
-        LumaMotionPreset.tool => tool,
-        LumaMotionPreset.conversation => conversation,
-      };
-}
-
-LumaMotionProfile _motionProfileFor(
-  LumaScreenExperience widget,
-  String? resolvedTemplateId,
-  LumaQualityTier? qualityOverride,
-) {
-  final templateId = resolvedTemplateId ??
-      widget.templateId ??
-      LumaTemplateCatalog.defaultTemplateIdForScreen(widget.screenId);
-  final template = templateId == null
-      ? null
-      : LumaTemplateCatalog.byId[templateId];
-
-  final preset = widget.preset ??
-      (template == null
-          ? LumaMotionPreset.knowledge
-          : template.interaction == LumaInteractionProfile.conversation
-              ? LumaMotionPreset.conversation
-              : template.renderer == LumaRenderer.lumaGl ||
-                      template.physics == LumaPhysicsProfile.particles ||
-                      template.physics == LumaPhysicsProfile.orbital ||
-                      template!.physics == LumaPhysicsProfile.fluid
-                  ? LumaMotionPreset.cosmos
-                  : template.motionRenderer == LumaRenderer.lottie ||
-                          template.interaction ==
-                              LumaInteractionProfile.adaptiveCards
-                      ? LumaMotionPreset.tool
-                      : LumaMotionPreset.knowledge);
-
-  final base = LumaMotionProfile.forPreset(preset);
-  if (template == null) return base;
-
-  final interactionOffset = switch (template.interaction) {
-    LumaInteractionProfile.tapReveal => const Offset(0, .035),
-    LumaInteractionProfile.longPressPin => const Offset(0, .015),
-    LumaInteractionProfile.dragExplore => const Offset(.035, .045),
-    LumaInteractionProfile.orbitSelect => const Offset(.025, .055),
-    LumaInteractionProfile.letterCalculate => const Offset(0, .018),
-    LumaInteractionProfile.knowledgeExpand => const Offset(.018, .035),
-    LumaInteractionProfile.rippleOnTouch => const Offset(0, .06),
-    LumaInteractionProfile.commandActivate => const Offset(0, .012),
-    LumaInteractionProfile.conversation => const Offset(0, .025),
-    LumaInteractionProfile.adaptiveCards => const Offset(0, .02),
-  };
-  final durationFactor = switch (qualityOverride ?? template.quality) {
-    LumaQualityTier.high => 1.0,
-    LumaQualityTier.balanced => 1.08,
-    LumaQualityTier.low => .92,
-    LumaQualityTier.powerSave => .55,
-  };
-
-  return LumaMotionProfile(
-    duration: Duration(
-      milliseconds: (base.duration.inMilliseconds * durationFactor).round(),
-    ),
-    beginOffset: interactionOffset,
-    beginScale: base.beginScale,
-  );
-}
-
 /// One consistent entrance language, with a profile selected by each screen.
 /// Pass [enabled] only when the route/tab is visible. Never use this wrapper
 /// around the primary Mushaf, QCF reader, Quran indexes, or Quran page views.
@@ -149,113 +49,30 @@ class LumaScreenExperience extends StatefulWidget {
   State<LumaScreenExperience> createState() => _LumaScreenExperienceState();
 }
 
-class _LumaScreenExperienceState extends State<LumaScreenExperience>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _controller;
-  late Animation<double> _opacity;
-  late Animation<double> _scale;
-  late Animation<Offset> _position;
+class _LumaScreenExperienceState extends State<LumaScreenExperience> {
   LumaController? _lumaController;
   String? _activeTemplateId;
   LumaQualityTier? _activeQuality;
-  bool _reduceMotion = false;
   final Object _controllerOwner = Object();
 
   @override
   void initState() {
     super.initState();
-    _lumaController = Provider.of<LumaController?>(context, listen: false);
-    _activeQuality = _lumaController?.quality;
-    final profile = _motionProfileFor(widget, _resolvedTemplateId, _activeQuality);
-    _controller = AnimationController(vsync: this, duration: profile.duration);
-    _configureAnimations(profile);
     _syncTemplateController();
-  }
-
-  void _configureAnimations(LumaMotionProfile profile) {
-    final curve = CurvedAnimation(
-      parent: _controller,
-      curve: Curves.easeOutCubic,
-    );
-    _opacity = Tween<double>(begin: 0, end: 1).animate(curve);
-    _scale = Tween<double>(begin: profile.beginScale, end: 1).animate(curve);
-    _position = Tween<Offset>(
-      begin: profile.beginOffset,
-      end: Offset.zero,
-    ).animate(curve);
   }
 
   @override
   void didUpdateWidget(covariant LumaScreenExperience oldWidget) {
     super.didUpdateWidget(oldWidget);
-    final routeIdentityChanged =
-        oldWidget.preset != widget.preset ||
-        oldWidget.screenId != widget.screenId ||
-        oldWidget.templateId != widget.templateId;
-    final activationMayHaveChanged =
-        oldWidget.enabled != widget.enabled || routeIdentityChanged;
-
-    if (!widget.enabled && oldWidget.enabled) {
-      // Keep an inactive IndexedStack child fully laid out and visible to
-      // semantics; it will replay when the tab is activated again.
-      _controller.value = 1;
-    }
-
-    if (!activationMayHaveChanged) return;
-
-    final previousTemplateId = _activeTemplateId;
-    final previousQuality = _activeQuality;
     _syncTemplateController();
-    final templateChanged = previousTemplateId != _activeTemplateId;
-    final nextQuality = _lumaController?.quality;
-    final qualityChanged = previousQuality != nextQuality;
-
-    if (routeIdentityChanged || templateChanged || qualityChanged) {
-      _activeQuality = nextQuality;
-      final profile = _motionProfileFor(widget, _resolvedTemplateId, _activeQuality);
-      _controller.duration = profile.duration;
-      _configureAnimations(profile);
-    }
-
-    if (widget.enabled &&
-        (!oldWidget.enabled || routeIdentityChanged || templateChanged || qualityChanged)) {
-      if (_reduceMotion) {
-        _controller.value = 1;
-      } else {
-        _controller.forward(from: 0);
-      }
-    }
   }
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _reduceMotion = MediaQuery.of(context).disableAnimations;
-    if (_reduceMotion) {
-      _controller.stop();
-      _controller.value = 1;
-    } else if (widget.enabled && _controller.value == 0) {
-      _controller.forward();
-    }
-    // Listen for restored or newly selected per-screen templates. Registration
-    // updates are silent here, so this inherited-widget callback cannot cause
-    // a provider notification while descendants are building.
+    // Subscribe to per-screen display-mode and template-selection changes.
     Provider.of<LumaController?>(context);
-    final previousTemplateId = _activeTemplateId;
-    final previousQuality = _activeQuality;
     _syncTemplateController();
-    final nextQuality = _lumaController?.quality;
-    if (_activeTemplateId != previousTemplateId || nextQuality != previousQuality) {
-      _activeQuality = nextQuality;
-      final profile = _motionProfileFor(widget, _resolvedTemplateId, _activeQuality);
-      _controller.duration = profile.duration;
-      _configureAnimations(profile);
-      if (widget.enabled && !_reduceMotion) {
-        _controller.forward(from: 0);
-      } else if (_reduceMotion) {
-        _controller.value = 1;
-      }
-    }
   }
 
   String? get _resolvedTemplateId =>
@@ -274,14 +91,18 @@ class _LumaScreenExperienceState extends State<LumaScreenExperience>
     final nextTemplateId = widget.templateId ??
         nextController?.templateForScreen(widget.screenId) ??
         LumaTemplateCatalog.defaultTemplateIdForScreen(widget.screenId);
+    final nextModeEnabled = widget.showDisplayToggle &&
+        widget.screenId != null &&
+        (nextController?.isLumaEnabledForScreen(widget.screenId) ?? false);
     final previousController = _lumaController;
     final previousTemplateId = _activeTemplateId;
 
+    _activeQuality = nextController?.quality;
     if (previousController == nextController &&
         previousTemplateId == nextTemplateId) {
       if (nextController != null && nextTemplateId != null) {
         nextController.setVisible(
-          widget.enabled && _lumaModeEnabled,
+          widget.enabled && nextModeEnabled,
           owner: _controllerOwner,
           notify: false,
         );
@@ -297,7 +118,7 @@ class _LumaScreenExperienceState extends State<LumaScreenExperience>
     _activeTemplateId = null;
 
     if (widget.enabled &&
-        _lumaModeEnabled &&
+        nextModeEnabled &&
         nextController != null &&
         nextTemplateId != null) {
       nextController.activate(nextTemplateId, owner: _controllerOwner, notify: false);
@@ -308,7 +129,6 @@ class _LumaScreenExperienceState extends State<LumaScreenExperience>
   @override
   void dispose() {
     _lumaController?.deactivate(owner: _controllerOwner, notify: false);
-    _controller.dispose();
     super.dispose();
   }
 
