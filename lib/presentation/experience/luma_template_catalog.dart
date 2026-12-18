@@ -7,6 +7,9 @@ enum LumaRenderer { rive, lottie, lumaGl, flutter }
 
 enum LumaQualityTier { high, balanced, low, powerSave }
 
+/// Per-screen presentation mode. Fixed is the untouched original interface.
+enum LumaDisplayMode { fixed, animated }
+
 enum LumaPhysicsProfile { none, particles, orbital, fluid, knowledgeGraph }
 
 enum LumaInteractionProfile {
@@ -235,10 +238,14 @@ class LumaController extends ChangeNotifier {
 
   static const _selectionPreferenceKey = 'luma.template_selections.v1';
   static const _qualityPreferenceKey = 'luma.quality.v1';
+  static const _displayPreferenceKey = 'luma.display_modes.v1';
   LumaQualityTier _quality = LumaQualityTier.balanced;
   final Map<Object, _LumaActivation> _activations = <Object, _LumaActivation>{};
   int _activationOrder = 0;
   final Map<String, String> _selectedTemplatesByScreen = <String, String>{};
+  final Set<String> _lumaEnabledScreens = <String>{};
+  final Set<String> _userTouchedDisplayScreens = <String>{};
+  bool _pendingDisplayWrite = false;
   final Set<String> _userTouchedScreens = <String>{};
   bool _userTouchedQuality = false;
   bool _disposed = false;
@@ -253,6 +260,13 @@ class LumaController extends ChangeNotifier {
       if (_disposed) return;
       final saved = preferences.getStringList(_selectionPreferenceKey) ?? const [];
       final savedQuality = preferences.getString(_qualityPreferenceKey);
+      final savedDisplayScreens =
+          preferences.getStringList(_displayPreferenceKey) ?? const <String>[];
+      for (final screenId in savedDisplayScreens) {
+        if (!_userTouchedDisplayScreens.contains(screenId)) {
+          _lumaEnabledScreens.add(screenId);
+        }
+      }
       for (final tier in LumaQualityTier.values) {
         if (!_userTouchedQuality && tier.name == savedQuality) {
           _quality = tier;
@@ -286,6 +300,10 @@ class LumaController extends ChangeNotifier {
       if (_pendingQualityWrite) {
         _pendingQualityWrite = false;
         _persistQuality();
+      }
+      if (_pendingDisplayWrite) {
+        _pendingDisplayWrite = false;
+        _persistDisplayModes();
       }
     }
   }
@@ -328,6 +346,48 @@ class LumaController extends ChangeNotifier {
       final preferences = await SharedPreferences.getInstance();
       await preferences.setString(_qualityPreferenceKey, _quality.name);
     });
+  }
+
+  Future<void> _persistDisplayModes() {
+    if (!_preferencesRestored) {
+      _pendingDisplayWrite = true;
+      return Future<void>.value();
+    }
+    return _queuePreferenceWrite(() async {
+      final preferences = await SharedPreferences.getInstance();
+      await preferences.setStringList(
+        _displayPreferenceKey,
+        _lumaEnabledScreens.toList(growable: false),
+      );
+    });
+  }
+
+  bool isLumaEnabledForScreen(String? screenId) =>
+      screenId != null && _lumaEnabledScreens.contains(screenId);
+
+  LumaDisplayMode displayModeForScreen(String? screenId) =>
+      isLumaEnabledForScreen(screenId)
+          ? LumaDisplayMode.animated
+          : LumaDisplayMode.fixed;
+
+  void setLumaEnabledForScreen({
+    required String screenId,
+    required bool enabled,
+  }) {
+    final changed = enabled
+        ? _lumaEnabledScreens.add(screenId)
+        : _lumaEnabledScreens.remove(screenId);
+    if (!changed) return;
+    _userTouchedDisplayScreens.add(screenId);
+    notifyListeners();
+    _persistDisplayModes();
+  }
+
+  void toggleDisplayMode(String screenId) {
+    setLumaEnabledForScreen(
+      screenId: screenId,
+      enabled: !isLumaEnabledForScreen(screenId),
+    );
   }
 
   String? templateForScreen(String? screenId) {
