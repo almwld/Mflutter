@@ -14,7 +14,66 @@ class SettingsScreen extends StatelessWidget {
     final state = context.watch<ThemeProvider>();
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
-    return Scaffold(
+    return LumaScreenExperience(
+      screenId: 'settings_screen',
+      lumaContentBuilder: (context) => ListView(
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
+        children: [
+          _header(context),
+          const SizedBox(height: 22),
+          _heading(context, 'المظهر', Icons.palette_outlined),
+          _group(context, [
+            _mode(context, 'حسب إعداد الجهاز', 'يتغير تلقائيًا مع وضع النظام',
+                Icons.settings_suggest_outlined, ThemeMode.system, state.themeMode),
+            _mode(context, 'فاتح', 'خلفية فاتحة للقراءة نهارًا',
+                Icons.light_mode_outlined, ThemeMode.light, state.themeMode),
+            _mode(context, 'داكن', 'ألوان هادئة في الإضاءة المنخفضة',
+                Icons.dark_mode_outlined, ThemeMode.dark, state.themeMode),
+          ]),
+          const SizedBox(height: 18),
+          _heading(context, 'لوحة الألوان', Icons.color_lens_outlined),
+          _group(context, [
+            ListTile(
+              title: const Text('الثيم الحالي'),
+              subtitle: Text(ThemeService.labelFor(state.selectedTheme)),
+            ),
+            ListTile(
+              title: const Text('إدارة الألوان والخط والحجم'),
+              subtitle: const Text('فتح شاشة التخصيص التفصيلي'),
+              trailing: const Icon(Icons.chevron_left_rounded),
+              onTap: () => Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => LumaScreenExperience(
+                    screenId: 'customize_screen',
+                    child: const CustomizeScreen(),
+                  ),
+                ),
+              ),
+            ),
+          ]),
+          const SizedBox(height: 18),
+          _heading(context, 'التطبيق', Icons.info_outline_rounded),
+          _group(context, [
+            ListTile(
+              title: const Text('حول مُدَبِّر الأسرار العليا'),
+              subtitle: const Text('معلومات التطبيق'),
+              onTap: () => Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => const AboutScreen(),
+                ),
+              ),
+            ),
+            ListTile(
+              title: const Text('استعادة إعدادات المظهر الافتراضية'),
+              subtitle: const Text('إرجاع الوضع والثيم والخط إلى القيم الأصلية'),
+              onTap: () => _confirmReset(context),
+            ),
+          ]),
+        ],
+      ),
+      child: Scaffold(
       appBar: AppBar(title: const Text('الإعدادات'), centerTitle: true),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
@@ -106,7 +165,7 @@ class SettingsScreen extends StatelessWidget {
           Text('تُحفظ تفضيلات المظهر والخط على هذا الجهاز.', textAlign: TextAlign.center, style: theme.textTheme.bodySmall?.copyWith(color: colors.onSurface.withOpacity(.58))),
         ],
       ),
-    );
+    ));
   }
 
   Widget _header(BuildContext context) {
