@@ -239,6 +239,13 @@ class LocalGgufRuntimeService extends ChangeNotifier {
       _status = 'اكتمل الاستدلال المحلي.';
       return answer;
     } catch (error) {
+      // A stream timeout/error must not leave llama.cpp running after the
+      // Dart generation lock is released; stop native work before retrying.
+      try {
+        await controller.stop();
+      } catch (_) {
+        // Preserve the original generation error; stopping is best-effort.
+      }
       _status = 'فشل الاستدلال المحلي: $error';
       rethrow;
     } finally {
