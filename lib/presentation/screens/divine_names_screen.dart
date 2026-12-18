@@ -30,7 +30,39 @@ class DivineNamesScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return LumaScreenExperience(screenId: 'divine_names_screen', child: Scaffold(
+    return LumaScreenExperience(
+      screenId: 'divine_names_screen',
+      lumaContentBuilder: (context) => GridView.count(
+        crossAxisCount: 2,
+        padding: const EdgeInsets.all(18),
+        crossAxisSpacing: 12,
+        mainAxisSpacing: 12,
+        children: names.map((n) => Card(
+          color: AppColors.primaryNavy.withOpacity(0.78),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Text(
+                n['name']!,
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  color: Color(0xFFFFD700),
+                  fontSize: 21,
+                  fontFamily: 'Amiri',
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                n['desc']!,
+                textAlign: TextAlign.center,
+                style: const TextStyle(color: Colors.white70, fontSize: 12),
+              ),
+            ],
+          ),
+        )).toList(),
+      ),
+      child: Scaffold(
       backgroundColor: AppColors.backgroundDark,
       appBar: AppBar(title: const Text('🕌 الأسماء الحسنى', style: TextStyle(color: Color(0xFFFFD700)))),
       body: GridView.count(
