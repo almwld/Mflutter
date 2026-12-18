@@ -60,7 +60,7 @@ class _SkyObserverScreenState extends State<SkyObserverScreen> with WidgetsBindi
     final p=pitch*180/math.pi;
     if(!mounted)return;
     if((h-_heading).abs()>0.7||(p-_pitch).abs()>0.7){
-      setState(()=>{_heading=h,_pitch=p});
+      setState(() { _heading=h; _pitch=p; });
     }
   }
   Future<void> _loadLocation() async {
@@ -82,8 +82,8 @@ class _SkyObserverScreenState extends State<SkyObserverScreen> with WidgetsBindi
       final controller=CameraController(selected,ResolutionPreset.medium,enableAudio:false);
       await controller.initialize();
       if(!mounted){await controller.dispose();return;}
-      setState(()=>{_camera=controller,_cameraLoading=false});
-    }catch(e){if(mounted)setState(()=>{_cameraLoading=false,_message=e.toString()});}
+      setState(() { _camera=controller; _cameraLoading=false; });
+    }catch(e){if(mounted)setState(() { _cameraLoading=false; _message=e.toString(); });}
   }
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) async {
