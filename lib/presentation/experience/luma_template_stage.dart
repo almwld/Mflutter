@@ -139,6 +139,7 @@ class _LumaTemplateStageState extends State<LumaTemplateStage>
                       LumaQualityTier.powerSave => 6,
                     },
                     profile: widget.template.physics,
+                    templateId: widget.template.id,
                     parallax: _parallax,
                   ),
                 ),
@@ -295,6 +296,7 @@ class _LumaNetworkPainter extends CustomPainter {
     required this.palette,
     required this.density,
     required this.profile,
+    required this.templateId,
     required this.parallax,
   });
 
@@ -303,6 +305,7 @@ class _LumaNetworkPainter extends CustomPainter {
   final _LumaCosmicPalette palette;
   final int density;
   final LumaPhysicsProfile profile;
+  final String templateId;
   final Offset parallax;
 
   @override
@@ -325,6 +328,8 @@ class _LumaNetworkPainter extends CustomPainter {
         radius: size.shortestSide * .56,
       ));
     canvas.drawRect(Offset.zero & size, secondNebula);
+
+    _paintTemplateMotif(canvas, size);
 
     final dustPaint = Paint()..style = PaintingStyle.fill;
     for (var i = 0; i < density * 9; i++) {
@@ -452,6 +457,188 @@ class _LumaNetworkPainter extends CustomPainter {
     }
   }
 
+  void _paintTemplateMotif(Canvas canvas, Size size) {
+    final id = templateId;
+    final center = Offset(size.width * .5, size.height * .48);
+    final shortSide = size.shortestSide;
+    final motifPaint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round
+      ..strokeWidth = 1.15
+      ..color = palette.accent.withOpacity(.20);
+
+    // Sacred-knowledge screens use a restrained geometric rosette. It stays
+    // behind the supplied source text and never draws or alters Quran content.
+    if (id.startsWith('daily_verse') ||
+        id.startsWith('great_verses') ||
+        id.startsWith('divine_name') ||
+        id.startsWith('companion_')) {
+      canvas.save();
+      canvas.translate(center.dx, center.dy);
+      for (var ring = 0; ring < 3; ring++) {
+        final radius = shortSide * (.105 + ring * .075);
+        final sides = ring == 0 ? 8 : 12;
+        final path = Path();
+        for (var i = 0; i < sides; i++) {
+          final angle = (math.pi * 2 * i / sides) +
+              (ring.isEven ? 0 : math.pi / sides) +
+              (ring == 2 ? math.pi / 12 : 0);
+          final point = Offset(math.cos(angle) * radius,
+              math.sin(angle) * radius);
+          if (i == 0) {
+            path.moveTo(point.dx, point.dy);
+          } else {
+            path.lineTo(point.dx, point.dy);
+          }
+        }
+        path.close();
+        canvas.drawPath(path, motifPaint..color = palette.secondary.withOpacity(.10 + ring * .025));
+        canvas.drawCircle(Offset.zero, radius * .52,
+            motifPaint..color = palette.accent.withOpacity(.10));
+      }
+      canvas.restore();
+      return;
+    }
+
+    // Letter and Abjad scenes get measured, flowing geometric strokes rather
+    // than a substitute font or generated glyphs.
+    if (id.startsWith('letter_') ||
+        id.startsWith('abjad_')) {
+      final path = Path()
+        ..moveTo(size.width * .18, size.height * .57)
+        ..cubicTo(size.width * .30, size.height * .24,
+            size.width * .43, size.height * .78,
+            size.width * .55, size.height * .43)
+        ..cubicTo(size.width * .66, size.height * .16,
+            size.width * .75, size.height * .72,
+            size.width * .84, size.height * .38);
+      canvas.drawPath(path, motifPaint..strokeWidth = 2.0);
+      for (var i = 0; i < 5; i++) {
+        final x = size.width * (.22 + i * .14);
+        canvas.drawCircle(Offset(x, size.height * (.32 + (i.isEven ? .08 : -.04))),
+            2.0 + (i % 3), motifPaint..style = PaintingStyle.fill);
+      }
+      motifPaint.style = PaintingStyle.stroke;
+      return;
+    }
+
+    // Voice, chat and agent flows use a responsive waveform / signal rail.
+    if (id.startsWith('chat_') ||
+        id.startsWith('agent_') ||
+        id.startsWith('agents_') ||
+        id == 'ai_model_space' ||
+        id == 'nucleus_core') {
+      final wave = Path();
+      for (var i = 0; i <= 48; i++) {
+        final x = size.width * i / 48;
+        final envelope = math.sin(math.pi * i / 48).abs();
+        final y = center.dy +
+            math.sin(i * .72 + progress * math.pi * 2) *
+                shortSide * .075 * envelope;
+        if (i == 0) {
+          wave.moveTo(x, y);
+        } else {
+          wave.lineTo(x, y);
+        }
+      }
+      canvas.drawPath(wave, motifPaint..color = palette.secondary.withOpacity(.24)..strokeWidth = 1.8);
+      for (var i = 0; i < 7; i++) {
+        final x = size.width * (.16 + i * .113);
+        final pulse = .5 + .5 * math.sin(progress * math.pi * 2 + i * .8);
+        canvas.drawCircle(Offset(x, center.dy), 2 + pulse * 3,
+            Paint()..color = palette.accent.withOpacity(.20 + pulse * .28));
+      }
+      return;
+    }
+
+    // Elemental screens layer four distinct streams, not one generic liquid.
+    if (id == 'four_elements' || id == 'elemental_flow') {
+      const colors = [
+        Color(0xFFFFA45B),
+        Color(0xFF45C9F0),
+        Color(0xFF9AD6A0),
+        Color(0xFFE5D0A2),
+      ];
+      for (var band = 0; band < colors.length; band++) {
+        final path = Path();
+        final baseY = size.height * (.34 + band * .105);
+        for (var step = 0; step <= 40; step++) {
+          final x = size.width * step / 40;
+          final y = baseY +
+              math.sin(step * .24 + progress * math.pi * 2 + band * 1.35) *
+                  (5 + band * 2.2);
+          if (step == 0) {
+            path.moveTo(x, y);
+          } else {
+            path.lineTo(x, y);
+          }
+        }
+        canvas.drawPath(path, Paint()
+          ..color = colors[band].withOpacity(.26)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.6);
+      }
+      return;
+    }
+
+    // Numerical and comparison views use concentric measurement rings.
+    if (id.startsWith('number_') ||
+        id == 'comparison_links' ||
+        id == 'statistics_dashboard') {
+      for (var ring = 0; ring < 5; ring++) {
+        final radius = shortSide * (.09 + ring * .055);
+        final rect = Rect.fromCircle(center: center, radius: radius);
+        final start = progress * math.pi * 2 * (ring.isEven ? 1 : -1) + ring;
+        canvas.drawArc(rect, start, math.pi * (1.12 + ring * .08), false,
+            motifPaint..color = palette.secondary.withOpacity(.10 + ring * .025));
+        final marker = center + Offset(math.cos(start) * radius,
+            math.sin(start) * radius);
+        canvas.drawCircle(marker, 2.0 + ring * .35,
+            Paint()..color = palette.accent.withOpacity(.52));
+      }
+      return;
+    }
+
+    // Community and achievement scenes receive a gentle ascending trajectory.
+    if (id.startsWith('community_') ||
+        id.startsWith('challenge_') ||
+        id == 'leaderboard_ranks' ||
+        id == 'companion_progress') {
+      final path = Path()
+        ..moveTo(size.width * .12, size.height * .72)
+        ..cubicTo(size.width * .34, size.height * .62,
+            size.width * .43, size.height * .40,
+            size.width * .58, size.height * .48)
+        ..cubicTo(size.width * .72, size.height * .56,
+            size.width * .78, size.height * .27,
+            size.width * .90, size.height * .22);
+      canvas.drawPath(path, motifPaint..color = palette.accent.withOpacity(.22)..strokeWidth = 1.8);
+      for (var i = 0; i < 6; i++) {
+        final x = size.width * (.16 + i * .135);
+        final y = size.height * (.69 - i * .085);
+        canvas.drawCircle(Offset(x, y), 2.2 + (i % 2),
+            Paint()..color = palette.secondary.withOpacity(.42));
+      }
+      return;
+    }
+
+    // Device, AR and gaze templates use a calibrated scanning reticle.
+    if (id == 'ar_lens_space' || id == 'gaze_calibration') {
+      final radius = shortSide * .18;
+      canvas.drawCircle(center, radius, motifPaint);
+      canvas.drawCircle(center, radius * .72,
+          motifPaint..color = palette.secondary.withOpacity(.14));
+      canvas.drawLine(center - Offset(radius * 1.3, 0),
+          center + Offset(radius * 1.3, 0), motifPaint);
+      canvas.drawLine(center - Offset(0, radius * 1.3),
+          center + Offset(0, radius * 1.3), motifPaint);
+      final angle = progress * math.pi * 2;
+      final scan = center + Offset(math.cos(angle), math.sin(angle)) * radius;
+      canvas.drawCircle(scan, 3.2,
+          Paint()..color = palette.accent.withOpacity(.72));
+    }
+  }
+
   @override
   bool shouldRepaint(covariant _LumaNetworkPainter oldDelegate) =>
       oldDelegate.progress != progress ||
@@ -459,5 +646,6 @@ class _LumaNetworkPainter extends CustomPainter {
       oldDelegate.palette != palette ||
       oldDelegate.density != density ||
       oldDelegate.profile != profile ||
+      oldDelegate.templateId != templateId ||
       oldDelegate.parallax != parallax;
 }
