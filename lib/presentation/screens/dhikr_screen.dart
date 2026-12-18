@@ -99,7 +99,7 @@ class _DhikrScreenState extends State<DhikrScreen> {
       goals.putIfAbsent(item.id, () => item.target);
     }
     final oldGoal = prefs.getInt('dhikr.goal');
-    if (oldGoal != null && oldGoal > 0) goals[_items.first.id] = oldGoal;
+    if (oldGoal != null && oldGoal > 0 && encodedGoals == null) goals[_items.first.id] = oldGoal;
 
     final savedFavorites = prefs.getStringList(_favoritesKey);
     final favorites = <String>{};
@@ -125,6 +125,15 @@ class _DhikrScreenState extends State<DhikrScreen> {
       _selected = (prefs.getInt('dhikr.selected') ?? 0).clamp(0, _items.length - 1).toInt();
       _ready = true;
     });
+    final hasLegacyData = prefs.containsKey('dhikr.count') ||
+        prefs.containsKey('dhikr.goal') ||
+        prefs.containsKey('dhikr.favorites');
+    if (hasLegacyData) {
+      await _save();
+      await prefs.remove('dhikr.count');
+      await prefs.remove('dhikr.goal');
+      await prefs.remove('dhikr.favorites');
+    }
     if (_reminderEnabled) {
       try {
         await DhikrNotificationService.scheduleDaily(hour: _reminderTime.hour, minute: _reminderTime.minute);
@@ -192,7 +201,9 @@ class _DhikrScreenState extends State<DhikrScreen> {
   }
 
   Future<void> _resetToday() async {
-    setState(() => _history[_current.id]?.remove(_todayKey));
+    setState(() {
+      _history[_current.id]?.remove(_todayKey);
+    });
     await _save();
   }
 
