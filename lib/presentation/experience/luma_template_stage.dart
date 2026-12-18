@@ -83,7 +83,8 @@ class _LumaTemplateStageState extends State<LumaTemplateStage>
   Widget build(BuildContext context) {
     final reducedMotion = MediaQuery.of(context).disableAnimations ||
         widget.quality == LumaQualityTier.powerSave;
-    final accent = Theme.of(context).colorScheme.secondary;
+    final palette = _LumaCosmicPalette.forTemplate(widget.template);
+    final accent = palette.accent;
     final titleStyle = Theme.of(context).textTheme.headlineSmall?.copyWith(
           color: const Color(0xFFF4F6FF),
           fontWeight: FontWeight.w700,
@@ -115,9 +116,9 @@ class _LumaTemplateStageState extends State<LumaTemplateStage>
                 center: Alignment(0, -.28),
                 radius: 1.15,
                 colors: [
-                  Color(0xFF172B48),
-                  Color(0xFF0A1426),
-                  Color(0xFF050914),
+                  palette.nebula.withOpacity(.58),
+                  palette.deep,
+                  const Color(0xFF030611),
                 ],
               ),
             ),
@@ -130,6 +131,7 @@ class _LumaTemplateStageState extends State<LumaTemplateStage>
                   painter: _LumaNetworkPainter(
                     progress: reducedMotion ? 0 : _motion.value,
                     accent: accent,
+                    palette: palette,
                     density: switch (widget.quality) {
                       LumaQualityTier.high => 28,
                       LumaQualityTier.balanced => 18,
@@ -244,10 +246,53 @@ class _LumaTemplateStageState extends State<LumaTemplateStage>
   }
 }
 
+class _LumaCosmicPalette {
+  const _LumaCosmicPalette({
+    required this.deep,
+    required this.nebula,
+    required this.secondary,
+    required this.accent,
+  });
+  final Color deep;
+  final Color nebula;
+  final Color secondary;
+  final Color accent;
+
+  static _LumaCosmicPalette forTemplate(LumaTemplateDefinition template) {
+    final section = template.section;
+    if (section == 'الفلك' || section == 'أدوات الجهاز') {
+      return const _LumaCosmicPalette(deep: Color(0xFF07132D), nebula: Color(0xFF4356C8), secondary: Color(0xFF35C8E8), accent: Color(0xFF9CCBFF));
+    }
+    if (section == 'الأبراج') {
+      return const _LumaCosmicPalette(deep: Color(0xFF180D2B), nebula: Color(0xFF8148C7), secondary: Color(0xFFFF77C8), accent: Color(0xFFD8B7FF));
+    }
+    if (section == 'العناصر') {
+      return const _LumaCosmicPalette(deep: Color(0xFF101A2C), nebula: Color(0xFFB45A32), secondary: Color(0xFF31C6C2), accent: Color(0xFFFFC27A));
+    }
+    if (section == 'الجُمّل' || section == 'الحروف') {
+      return const _LumaCosmicPalette(deep: Color(0xFF171126), nebula: Color(0xFF7650B8), secondary: Color(0xFFE0A86B), accent: Color(0xFFC8B5FF));
+    }
+    if (section == 'الأعداد' || section == 'المعرفة' || section == 'العلوم') {
+      return const _LumaCosmicPalette(deep: Color(0xFF071A2A), nebula: Color(0xFF176B9A), secondary: Color(0xFF5CD6D0), accent: Color(0xFF8DDCFF));
+    }
+    if (section == 'الأسماء الحسنى' || section == 'القرآن والتدبر' || section == 'الرفيق الإسلامي') {
+      return const _LumaCosmicPalette(deep: Color(0xFF0B1B1B), nebula: Color(0xFF286B60), secondary: Color(0xFFC6A66A), accent: Color(0xFF9EDBC8));
+    }
+    if (section == 'المحادثة' || section == 'الذكاء الاصطناعي' || section == 'النواة' || section == 'الوكلاء') {
+      return const _LumaCosmicPalette(deep: Color(0xFF081329), nebula: Color(0xFF3656A8), secondary: Color(0xFF43D7E8), accent: Color(0xFFB2C8FF));
+    }
+    if (section == 'المجتمع' || section == 'الإنجازات' || section == 'التحديات') {
+      return const _LumaCosmicPalette(deep: Color(0xFF1B1026), nebula: Color(0xFF854A9D), secondary: Color(0xFFFF8EAA), accent: Color(0xFFE8B8FF));
+    }
+    return const _LumaCosmicPalette(deep: Color(0xFF10172A), nebula: Color(0xFF3E5790), secondary: Color(0xFF6FC9D8), accent: Color(0xFFB8D5FF));
+  }
+}
+
 class _LumaNetworkPainter extends CustomPainter {
   const _LumaNetworkPainter({
     required this.progress,
     required this.accent,
+    required this.palette,
     required this.density,
     required this.profile,
     required this.parallax,
@@ -255,6 +300,7 @@ class _LumaNetworkPainter extends CustomPainter {
 
   final double progress;
   final Color accent;
+  final _LumaCosmicPalette palette;
   final int density;
   final LumaPhysicsProfile profile;
   final Offset parallax;
@@ -262,6 +308,35 @@ class _LumaNetworkPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     if (size.isEmpty) return;
+    final nebulaPaint = Paint()
+      ..shader = RadialGradient(
+        colors: [palette.nebula.withOpacity(.24), palette.secondary.withOpacity(.10), Colors.transparent],
+        stops: const [0, .42, 1],
+      ).createShader(Rect.fromCircle(
+        center: Offset(size.width * (.22 + parallax.dx * .025), size.height * (.34 + parallax.dy * .025)),
+        radius: size.shortestSide * .72,
+      ));
+    canvas.drawRect(Offset.zero & size, nebulaPaint);
+    final secondNebula = Paint()
+      ..shader = RadialGradient(
+        colors: [palette.secondary.withOpacity(.13), Colors.transparent],
+      ).createShader(Rect.fromCircle(
+        center: Offset(size.width * .82, size.height * .68),
+        radius: size.shortestSide * .56,
+      ));
+    canvas.drawRect(Offset.zero & size, secondNebula);
+
+    final dustPaint = Paint()..style = PaintingStyle.fill;
+    for (var i = 0; i < density * 9; i++) {
+      final seed = i * 12.9898;
+      final x = (math.sin(seed * 78.233) * 43758.5453).abs() % 1;
+      final y = (math.sin(seed * 39.425 + 17) * 24634.6345).abs() % 1;
+      final twinkle = .35 + .65 * (.5 + .5 * math.sin(progress * math.pi * 2 + i * .91));
+      dustPaint.color = (i % 7 == 0 ? palette.secondary : Colors.white).withOpacity(.12 + twinkle * .38);
+      final drift = math.sin(progress * math.pi * 2 + i * .37) * (2 + i % 5);
+      canvas.drawCircle(Offset(x * size.width + parallax.dx * 9, (y * size.height + drift) % size.height + parallax.dy * 9), i % 11 == 0 ? 1.25 : .55 + twinkle * .45, dustPaint);
+    }
+
     final points = <Offset>[];
     for (var i = 0; i < density; i++) {
       final column = i % 5;
@@ -292,6 +367,11 @@ class _LumaNetworkPainter extends CustomPainter {
       final pulse = .5 + .5 * math.sin(progress * math.pi * 2 + i);
       nodePaint.color = accent.withOpacity(.30 + pulse * .48);
       canvas.drawCircle(points[i], 1.2 + pulse * 1.8, nodePaint);
+      if (i % 5 == 0) {
+        final sparkle = Paint()..color = palette.secondary.withOpacity(.12 + pulse * .20)..strokeWidth = .65;
+        canvas.drawLine(points[i] + const Offset(-4, 0), points[i] + const Offset(4, 0), sparkle);
+        canvas.drawLine(points[i] + const Offset(0, -4), points[i] + const Offset(0, 4), sparkle);
+      }
     }
 
     final horizon = Paint()
@@ -356,6 +436,7 @@ class _LumaNetworkPainter extends CustomPainter {
   bool shouldRepaint(covariant _LumaNetworkPainter oldDelegate) =>
       oldDelegate.progress != progress ||
       oldDelegate.accent != accent ||
+      oldDelegate.palette != palette ||
       oldDelegate.density != density ||
       oldDelegate.profile != profile ||
       oldDelegate.parallax != parallax;
