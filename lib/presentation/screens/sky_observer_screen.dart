@@ -4,6 +4,7 @@ import 'package:camera/camera.dart';
 import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:sensors_plus/sensors_plus.dart';
+import '../../core/astronomy/jpl_horizons_service.dart';
 
 /// Camera-backed sky overlay. It is an orientation aid, not a calibrated
 /// scientific instrument; magnetic interference and device alignment matter.
@@ -21,6 +22,8 @@ class _SkyObserverScreenState extends State<SkyObserverScreen> with WidgetsBindi
   double _gyroHeading=0;
   bool _gyroInitialized=false;
   Position? _position;
+  Map<String,JplObserverPosition> _bodies=<String,JplObserverPosition>{};
+  bool _ephemerisLoading=false;
   double _mx=0,_my=0,_mz=0,_ax=0,_ay=0,_az=9.8;
   double _heading=0,_pitch=0;
   bool _cameraLoading=true;
@@ -87,8 +90,22 @@ class _SkyObserverScreenState extends State<SkyObserverScreen> with WidgetsBindi
       if(permission==LocationPermission.denied)permission=await Geolocator.requestPermission();
       if(permission==LocationPermission.denied||permission==LocationPermission.deniedForever)throw Exception('إذن الموقع غير متاح.');
       final p=await Geolocator.getCurrentPosition(locationSettings:const LocationSettings(accuracy:LocationAccuracy.medium));
-      if(mounted)setState(()=>_position=p);
+      if(mounted){setState(()=>_position=p);_loadBodies(p);}
     }catch(e){_setMessage(e.toString().replaceFirst('Exception: ',''));}
+  }
+  Future<void> _loadBodies(Position site) async {
+    if(mounted)setState(()=>_ephemerisLoading=true);
+    try{
+      final values=await JplHorizonsService().fetch(
+        DateTime.now(),latitude:site.latitude,longitude:site.longitude,
+        altitudeMeters:site.altitude,
+      );
+      if(mounted)setState(()=>_bodies=values);
+    }catch(error){
+      _setMessage('تعذر تحميل مواقع الكواكب من JPL: '+error.toString());
+    }finally{
+      if(mounted)setState(()=>_ephemerisLoading=false);
+    }
   }
   void _setMessage(String s){if(mounted)setState(()=>_message=s);}
   Future<void> _initCamera() async {
@@ -134,7 +151,7 @@ class _SkyObserverScreenState extends State<SkyObserverScreen> with WidgetsBindi
         if(_position!=null)
           CustomPaint(painter:_ObserverPainter(
             stars:_stars,latitude:_position!.latitude,longitude:_position!.longitude,
-            heading:_heading,pitch:_pitch,date:DateTime.now(),
+            heading:_heading,pitch:_pitch,date:DateTime.now(),bodies:_bodies.values.toList(growable:false),
           )),
         SafeArea(child:Column(children:[
           Padding(padding:const EdgeInsets.all(12),child:Row(children:[
@@ -147,7 +164,7 @@ class _SkyObserverScreenState extends State<SkyObserverScreen> with WidgetsBindi
             child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
               Text(_position==null?'بانتظار تحديد الموقع':'وجّه الهاتف ببطء نحو السماء؛ أسماء النجوم تظهر تقريبياً قرب اتجاهها.',
                 textDirection:TextDirection.rtl,style:const TextStyle(color:Colors.white,fontSize:13,height:1.5)),
-              if(_cameraLoading)const LinearProgressIndicator(),
+              if(_cameraLoading||_ephemerisLoading)const LinearProgressIndicator(),
               if(_message!=null)Text(_message!,textDirection:TextDirection.rtl,style:const TextStyle(color:Colors.amber,fontSize:11)),
               const SizedBox(height:5),
               const Text('تنبيه: البوصلة تتأثر بالمغناطيس والمعادن. حرّك الجهاز على شكل رقم 8 للمعايرة. طبقة النجوم تقريبية وليست قياساً بصرياً معتمداً.',
@@ -164,8 +181,9 @@ class _SkyObserverScreenState extends State<SkyObserverScreen> with WidgetsBindi
 }
 class _Star{const _Star(this.name,this.ra,this.dec);final String name;final double ra,dec;}
 class _ObserverPainter extends CustomPainter{
-  const _ObserverPainter({required this.stars,required this.latitude,required this.longitude,required this.heading,required this.pitch,required this.date});
+  const _ObserverPainter({required this.stars,required this.latitude,required this.longitude,required this.heading,required this.pitch,required this.date,required this.bodies});
   final List<(_Star,String)> stars;final double latitude,longitude,heading,pitch;final DateTime date;
+  final List<JplObserverPosition> bodies;
   double _norm(double d)=>(d%360+360)%360;
   @override void paint(Canvas canvas,Size size){
     final jd=date.toUtc().millisecondsSinceEpoch/86400000+2440587.5;
@@ -189,6 +207,20 @@ class _ObserverPainter extends CustomPainter{
       final tp=TextPainter(text:TextSpan(text:item.$2,style:const TextStyle(color:Colors.white,fontSize:11,shadows:[Shadow(color:Colors.black,blurRadius:5)])),textDirection:TextDirection.rtl)..layout(maxWidth:100);
       tp.paint(canvas,Offset(x-tp.width/2,y+7));
     }
+    for(final body in bodies){
+      if(!body.azimuth.isFinite||!body.elevation.isFinite||body.elevation < -3)continue;
+      final delta=(body.azimuth-heading+540)%360-180;
+      if(delta.abs()>42)continue;
+      final x=size.width/2+delta/84*size.width;
+      final y=size.height*.56-(body.elevation-pitch)*size.height/100;
+      if(x<0||x>size.width||y<0||y>size.height)continue;
+      canvas.drawCircle(Offset(x,y),5,Paint()..color=const Color(0xFF8CC8FF));
+      final label=TextPainter(
+        text:TextSpan(text:body.name,style:const TextStyle(color:Color(0xFFBFE4FF),fontSize:10,fontWeight:FontWeight.bold,shadows:[Shadow(color:Colors.black,blurRadius:5)])),
+        textDirection:TextDirection.rtl,
+      )..layout(maxWidth:100);
+      label.paint(canvas,Offset(x-label.width/2,y+8));
+    }
   }
-  @override bool shouldRepaint(covariant _ObserverPainter old)=>old.heading!=heading||old.pitch!=pitch||old.latitude!=latitude||old.longitude!=longitude;
+  @override bool shouldRepaint(covariant _ObserverPainter old)=>old.heading!=heading||old.pitch!=pitch||old.latitude!=latitude||old.longitude!=longitude||old.bodies.length!=bodies.length;
 }
