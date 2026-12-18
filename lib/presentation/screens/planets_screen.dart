@@ -24,7 +24,23 @@ class PlanetsScreen extends StatelessWidget {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
 
-    return LumaScreenExperience(screenId: 'planets_screen', child: Scaffold(
+    return LumaScreenExperience(
+      screenId: 'planets_screen',
+      lumaContentBuilder: (context) => SizedBox.expand(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(AppDimensions.paddingMedium),
+          child: Column(
+            children: [
+              _buildPlanetsGrid(planets, context),
+              const SizedBox(height: AppDimensions.paddingLarge),
+              _buildInfluenceSection(context),
+              const SizedBox(height: AppDimensions.paddingLarge),
+              _buildDaysSection(planets, context),
+            ],
+          ),
+        ),
+      ),
+      child: Scaffold(
       backgroundColor: theme.scaffoldBackgroundColor,
       appBar: AppBar(
         backgroundColor: colors.surface,
