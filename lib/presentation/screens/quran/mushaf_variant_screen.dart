@@ -447,8 +447,6 @@ class _FixedMushafLine extends StatelessWidget {
       builder: (context, constraints) {
         final style = TextStyle(
           fontFamily: fontFamily,
-          fontFamilyFallback:
-              fontFamily == 'MudabbirOld' ? const ['Amiri'] : null,
           fontSize: 21,
           fontWeight: FontWeight.w700,
           color: gold,
