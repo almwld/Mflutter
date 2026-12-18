@@ -235,7 +235,7 @@ class _ZodiacAstronomyPanelState extends State<ZodiacAstronomyPanel> {
         SizedBox(height:250,child:LayoutBuilder(builder:(context,c){
           return GestureDetector(
             onScaleStart:(_){_mapStartScale=_zoom;_mapStartOffset=_pan;},
-            onScaleUpdate:(d)=>setState((){_zoom=(_mapStartScale*d.scale).clamp(.8,3.2);_pan=_mapStartOffset+d.focalPointDelta;}),
+            onScaleUpdate:(d)=>setState((){_zoom=(_mapStartScale*d.scale).clamp(.8,3.2);_pan+=d.focalPointDelta;}),
             onTapDown:(d){
               var best=.06;int? found;
               for(var i=0;i<_stars.length;i++){
