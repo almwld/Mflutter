@@ -52,9 +52,12 @@ complete data-driven adaptation.
 
 ## Screen and data boundaries
 
-The LUMA wrapper is added to the 60-template catalogue's supported screen
-routes. The primary Mushaf, QCF reader, Quran indexes, recitation and other
-canonical Quran reading surfaces remain outside the replacement mode. The
+The LUMA wrapper is added to the 41 screen paths represented by the 60-template
+catalogue. Screen-specific adapters cover the calculator and knowledge tools,
+chat and agent workspace, profile and local progress, settings, video storyboard,
+and AR/gaze camera experiences. Star Sky uses its native GPU scene inside the
+opaque LUMA stage. The primary Mushaf, QCF reader, Quran indexes, recitation and
+other canonical Quran reading surfaces remain outside the replacement mode. The
 Daily Verse and Great Verses card experiences must preserve their canonical
 source text exactly; motion may decorate their surroundings only and must not
 rewrite verse text, glyphs, line breaks, page geometry, or source data.
