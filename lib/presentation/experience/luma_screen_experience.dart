@@ -342,20 +342,20 @@ class _LumaScreenExperienceState extends State<LumaScreenExperience>
               child: stage,
             ),
           ),
-          if (template.physics != LumaPhysicsProfile.none)
+          if (template!.physics != LumaPhysicsProfile.none)
             Positioned.fill(
               child: IgnorePointer(
-                child: template.physics == LumaPhysicsProfile.fluid
+                child: template!.physics == LumaPhysicsProfile.fluid
                     ? LumaSoftBodyOverlay(
                         quality: quality,
                         accent: accent,
-                        seed: template.id.hashCode,
+                        seed: template!.id.hashCode,
                       )
                     : LumaJoltPhysicsOverlay(
-                        physics: template.physics,
+                        physics: template!.physics,
                         quality: quality,
                         accent: accent,
-                        seed: template.id.hashCode,
+                        seed: template!.id.hashCode,
                       ),
               ),
             ),
