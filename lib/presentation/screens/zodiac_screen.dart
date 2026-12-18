@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 
 import '../experience/luma_screen_experience.dart';
 import '../experience/luma_template_catalog.dart';
+import 'zodiac_astronomy_panel.dart';
 
 /// استكشاف دائرة الأبراج بوصفها تصنيفاً تاريخياً/تنجيمياً رمزياً.
 class ZodiacScreen extends StatefulWidget {
@@ -33,6 +34,10 @@ class _ZodiacScreenState extends State<ZodiacScreen> {
   static const List<String> _filters = <String>['الكل', 'النار', 'التراب', 'الهواء', 'الماء'];
   String _activeFilter = 'الكل';
   int _selectedIndex = 0;
+  double _wheelRotation = 0;
+  double _wheelScale = 1;
+  double _wheelStartRotation = 0;
+  double _wheelStartScale = 1;
 
   _ZodiacSign get _selectedSign => _signs[_selectedIndex];
 
@@ -42,10 +47,10 @@ class _ZodiacScreenState extends State<ZodiacScreen> {
 
   Color _elementColor(String element) {
     switch (element) {
-      case 'النار': return const Color(0xFFFF8A65);
-      case 'التراب': return const Color(0xFFBCA58A);
-      case 'الهواء': return const Color(0xFF8CC9D8);
-      case 'الماء': return const Color(0xFF78A9F5);
+      case 'النار': return Theme.of(context).colorScheme.error;
+      case 'التراب': return Theme.of(context).colorScheme.secondary;
+      case 'الهواء': return Theme.of(context).colorScheme.primary;
+      case 'الماء': return Theme.of(context).colorScheme.tertiary;
       default: return const Color(0xFFB9A7F5);
     }
   }
@@ -199,6 +204,9 @@ class _ZodiacScreenState extends State<ZodiacScreen> {
             _buildWheelSection(foreground, accent),
           ],
           const SizedBox(height: 20),
+          const SizedBox(height: 18),
+          ZodiacAstronomyPanel(isLuma: isLuma),
+          const SizedBox(height: 18),
           _buildScienceNote(foreground, muted, panel),
           const SizedBox(height: 14),
           OutlinedButton.icon(
@@ -224,16 +232,36 @@ class _ZodiacScreenState extends State<ZodiacScreen> {
             style: TextStyle(color: foreground, fontSize: 19, fontWeight: FontWeight.w700)),
         ),
         const SizedBox(height: 12),
-        Center(
-          child: _ZodiacWheel(
-            signs: _signs,
-            selectedIndex: _selectedIndex,
-            elementColor: _elementColor,
-            onSelected: _selectSign,
-            foreground: foreground,
-            accent: accent,
+        GestureDetector(
+          onScaleStart: (_) {
+            _wheelStartRotation = _wheelRotation;
+            _wheelStartScale = _wheelScale;
+          },
+          onScaleUpdate: (details) {
+            setState(() {
+              _wheelRotation = _wheelStartRotation + details.rotation;
+              _wheelScale = (_wheelStartScale * details.scale).clamp(.82, 1.55);
+            });
+          },
+          child: Transform.rotate(
+            angle: _wheelRotation,
+            child: Transform.scale(
+              scale: _wheelScale,
+              child: _ZodiacWheel(
+                signs: _signs,
+                selectedIndex: _selectedIndex,
+                elementColor: _elementColor,
+                onSelected: _selectSign,
+                foreground: foreground,
+                accent: accent,
+              ),
+            ),
           ),
         ),
+        const SizedBox(height: 7),
+        Text('اسحب بإصبعك للدوران، وبإصبعين للتكبير والتصغير.',
+          textDirection: TextDirection.rtl,
+          style: TextStyle(color: foreground.withOpacity(.58), fontSize: 10)),
       ],
     );
   }
