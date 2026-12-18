@@ -133,9 +133,14 @@ class _ZodiacAstronomyPanelState extends State<ZodiacAstronomyPanel> {
     final signLong=_sidereal?sid:sunLongitude;
     final sign=ZodiacEphemeris.signs[(signLong/30).floor()%12];
     final phase=ZodiacEphemeris.norm(_moon.longitude-_sun.longitude);
-    final illumination=(1-math.cos(phase*math.pi/180))/2;
-    final rs=_position==null?null:ZodiacEphemeris.riseSet(_date,_position!.latitude,_position!.longitude,_sun.ra,_sun.dec);
-    final moonRs=_position==null?null:ZodiacEphemeris.riseSet(_date,_position!.latitude,_position!.longitude,_moon.ra,_moon.dec);
+    final calculatedIllumination=(1-math.cos(phase*math.pi/180))/2;
+    final jplMoonIllumination=_jpl['القمر']?.illuminatedPercent;
+    final illumination=jplMoonIllumination!=null&&jplMoonIllumination.isFinite?jplMoonIllumination/100:calculatedIllumination;
+    final jplSun=_jpl['الشمس'],jplMoon=_jpl['القمر'];
+    final rs=_position==null?null:ZodiacEphemeris.riseSet(_date,_position!.latitude,_position!.longitude,
+      jplSun?.raDegrees??_sun.ra,jplSun?.declination??_sun.dec);
+    final moonRs=_position==null?null:ZodiacEphemeris.riseSet(_date,_position!.latitude,_position!.longitude,
+      jplMoon?.raDegrees??_moon.ra,jplMoon?.declination??_moon.dec);
     return Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
       _heading('الحاسبة الفلكية',Icons.calculate_outlined),
       _card(Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
@@ -173,7 +178,9 @@ class _ZodiacAstronomyPanelState extends State<ZodiacAstronomyPanel> {
         const Divider(),
         ..._planets.map((p){
           final state=p.elongation<8?'قرب الاقتران':(p.elongation>150?'قرب التقابل':'استطالة '+p.elongation.toStringAsFixed(1)+'°');
-          final times=_position==null?null:ZodiacEphemeris.riseSet(_date,_position!.latitude,_position!.longitude,p.ra,p.dec);
+          final observed=_jpl[p.name];
+          final times=_position==null?null:ZodiacEphemeris.riseSet(_date,_position!.latitude,_position!.longitude,
+            observed?.raDegrees??p.ra,observed?.declination??p.dec);
           return _body(p.name,p.symbol,'RA '+ZodiacEphemeris.hours(p.ra)+' • Dec '+p.dec.toStringAsFixed(1)+'°',
             p.au.toStringAsFixed(3)+' AU • '+state+' • '+(p.retrograde?'تراجع ظاهري':'حركة مباشرة')+_riseLabel(times));
         }),
