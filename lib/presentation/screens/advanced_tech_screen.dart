@@ -16,7 +16,109 @@ class _AdvancedTechScreenState extends State<AdvancedTechScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return LumaScreenExperience(screenId: 'advanced_tech_screen', child: Scaffold(
+    return LumaScreenExperience(
+      screenId: 'advanced_tech_screen',
+      lumaContentBuilder: (context) => ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          Card(
+            color: AppColors.surface,
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  const Text('كبسولة زمنية', style: TextStyle(color: AppColors.primaryGold, fontSize: 18, fontWeight: FontWeight.bold)),
+                  const SizedBox(height: 8),
+                  TextField(
+                    controller: _capsuleController,
+                    textDirection: TextDirection.rtl,
+                    style: const TextStyle(color: Colors.white),
+                    decoration: const InputDecoration(hintText: 'اكتب رسالة لنفسك في المستقبل...'),
+                  ),
+                  const SizedBox(height: 12),
+                  ElevatedButton(
+                    onPressed: () {
+                      TimeCapsuleService.sealCapsule(
+                        _capsuleController.text,
+                        DateTime.now().add(const Duration(days: 30)),
+                      );
+                      _capsuleController.clear();
+                      setState(() {});
+                    },
+                    child: const Text('ختم الكبسولة لمدة ٣٠ يوماً'),
+                  ),
+                  FutureBuilder<List<Map<String, dynamic>>>(
+                    future: TimeCapsuleService.getCapsules(),
+                    builder: (context, snapshot) {
+                      final capsules = snapshot.data ?? const <Map<String, dynamic>>[];
+                      return Column(
+                        children: capsules.map((capsule) {
+                          final content = (capsule['content'] ?? '').toString();
+                          final unlock = (capsule['unlockDate'] ?? '').toString();
+                          return ListTile(
+                            title: Text(content.length > 40 ? content.substring(0, 40) : content,
+                              style: const TextStyle(color: Colors.white54)),
+                            subtitle: Text(unlock.length > 16 ? unlock.substring(0, 16) : unlock,
+                              style: const TextStyle(color: Colors.white24)),
+                          );
+                        }).toList(),
+                      );
+                    },
+                  ),
+                ],
+              ),
+            ),
+          ),
+          Card(
+            color: AppColors.surface,
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  const Text('صوت ثنائي القناة', style: TextStyle(color: AppColors.primaryGold, fontSize: 18, fontWeight: FontWeight.bold)),
+                  const SizedBox(height: 8),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceAround,
+                    children: [
+                      _buildFreqButton('سكينة', BinauralEngineService.playTranquility),
+                      _buildFreqButton('تركيز', BinauralEngineService.playFocus),
+                      _buildFreqButton('تأمل', BinauralEngineService.playDeepMeditation),
+                      _buildFreqButton('إيقاف', BinauralEngineService.stop),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    BinauralEngineService.playing
+                        ? 'النمط الحالي: ${BinauralEngineService.currentMode}'
+                        : 'متوقف',
+                    style: const TextStyle(color: Colors.white54),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          Card(
+            color: AppColors.surface,
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  const Text('استنباط جغرافي', style: TextStyle(color: AppColors.primaryGold, fontSize: 18, fontWeight: FontWeight.bold)),
+                  const SizedBox(height: 8),
+                  Text('التضاريس: ${GeospatialInsightService.instance.getTopography()}',
+                    style: const TextStyle(color: Colors.white70)),
+                  Text('الارتفاع: ${GeospatialInsightService.instance.altitude}m',
+                    style: const TextStyle(color: Colors.white54)),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+      child: Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(title: Text('تقنيات متقدمة', style: TextStyle(color: AppColors.primaryGold)), backgroundColor: AppColors.primaryNavy),
       body: ListView(padding: EdgeInsets.all(16), children: [
