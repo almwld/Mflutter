@@ -76,7 +76,9 @@ class _MushafVariantScreenState extends State<MushafVariantScreen> {
       case MushafVariantMode.dotlessPlain:
         return TextTransformer.toDotless(text);
       case MushafVariantMode.kufi:
-        return TextTransformer.transform(text, 'kufi');
+        // The historic Old Kufi face is a dotless script: prepare its glyph
+        // sequence for that face, rather than rendering it through Amiri.
+        return TextTransformer.toDotless(text);
       case MushafVariantMode.hieroglyphic:
         return TextTransformer.toHieroglyphic(text);
     }
@@ -93,7 +95,7 @@ class _MushafVariantScreenState extends State<MushafVariantScreen> {
       case MushafVariantMode.dotlessPlain:
         return 'بدون نقاط أو تشكيل';
       case MushafVariantMode.kufi:
-        return 'كوفي';
+        return 'الكوفي القديم العتيق — بدون نقاط';
       case MushafVariantMode.hieroglyphic:
         return 'هيروغليفي';
     }
@@ -213,7 +215,7 @@ class _MushafVariantScreenState extends State<MushafVariantScreen> {
                 (MushafVariantMode.musnad, 'المسند', 'حروف المسند مع تثبيت مواضع السطور'),
                 (MushafVariantMode.dotless, 'بدون نقاط مع التشكيل', 'إزالة نقاط الحروف مع إبقاء علامات التشكيل'),
                 (MushafVariantMode.dotlessPlain, 'بدون نقاط أو تشكيل', 'إزالة نقاط الحروف وعلامات التشكيل من العرض فقط'),
-                (MushafVariantMode.kufi, 'كوفي تجريبي', 'عرض تقريبي؛ لا يتوفر ملف خط كوفي مستقل حالياً'),
+                (MushafVariantMode.kufi, 'الكوفي القديم العتيق — بدون نقاط', 'الخط العتيق الأصلي مع إزالة نقاط الحروف وعلامات التشكيل للعرض'),
                 (MushafVariantMode.hieroglyphic, 'هيروغليفي', 'رموز هيروغليفية داخل تخطيط السطور نفسه'),
               ])
                 ListTile(
@@ -292,7 +294,7 @@ class _VariantPage extends StatelessWidget {
       case MushafVariantMode.dotlessPlain:
         return 'Amiri';
       case MushafVariantMode.kufi:
-        return 'Amiri';
+        return 'MudabbirOld';
       case MushafVariantMode.hieroglyphic:
         return 'NotoSansEgyptianHieroglyphs';
     }
@@ -447,8 +449,8 @@ class _FixedMushafLine extends StatelessWidget {
       builder: (context, constraints) {
         final style = TextStyle(
           fontFamily: fontFamily,
-          fontSize: 21,
-          fontWeight: FontWeight.w700,
+          fontSize: mode == MushafVariantMode.kufi ? 23 : 21,
+          fontWeight: mode == MushafVariantMode.kufi ? FontWeight.normal : FontWeight.w700,
           color: gold,
           height: 1.0,
         );
