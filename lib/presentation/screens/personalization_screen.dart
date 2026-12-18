@@ -14,7 +14,88 @@ class PersonalizationScreen extends StatefulWidget {
 class _PersonalizationScreenState extends State<PersonalizationScreen> {
   @override
   Widget build(BuildContext context) {
-    return LumaScreenExperience(screenId: 'personalization_screen', child: Scaffold(
+    return LumaScreenExperience(
+      screenId: 'personalization_screen',
+      lumaContentBuilder: (context) => ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          Card(
+            color: AppColors.surface,
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  const Text('شخصية المساعد', style: TextStyle(color: AppColors.primaryGold, fontSize: 18, fontWeight: FontWeight.bold)),
+                  const SizedBox(height: 12),
+                  Wrap(
+                    spacing: 8,
+                    children: AIPersonalityService.personalityNames.map((name) {
+                      final config = AIPersonalityService.getPersonalityConfig(name);
+                      final active = AIPersonalityService.activePersonality == name;
+                      return ChoiceChip(
+                        label: Text('${config['name']} (${config['style']})'),
+                        selected: active,
+                        onSelected: (_) {
+                          AIPersonalityService.switchPersonality(name);
+                          setState(() {});
+                        },
+                      );
+                    }).toList(),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+          Card(
+            color: AppColors.surface,
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  const Text('ملخص السياق', style: TextStyle(color: AppColors.primaryGold, fontSize: 18, fontWeight: FontWeight.bold)),
+                  const SizedBox(height: 8),
+                  Text(ContextMemoryService.getContextSummary(), style: const TextStyle(color: Colors.white70)),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+          Card(
+            color: AppColors.surface,
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      const Text('إشعارات ذكية', style: TextStyle(color: AppColors.primaryGold, fontSize: 18, fontWeight: FontWeight.bold)),
+                      Switch(
+                        value: SmartNotificationsService.enabled,
+                        activeColor: AppColors.primaryGold,
+                        onChanged: (value) {
+                          SmartNotificationsService.toggle(value);
+                          setState(() {});
+                        },
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  Text('الآن: ${SmartNotificationsService.getCurrentInsight()['title']}',
+                    style: const TextStyle(color: Colors.white70)),
+                  Text(SmartNotificationsService.getCurrentInsight()['body'] ?? '',
+                    style: const TextStyle(color: Colors.white54)),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+      child: Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
         title: const Text('تخصيص', style: TextStyle(color: AppColors.primaryGold)),
