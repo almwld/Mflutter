@@ -10,7 +10,7 @@ class ZakatCalculatorScreen extends StatefulWidget {
 class _ZakatCalculatorScreenState extends State<ZakatCalculatorScreen> {
   final _cash = TextEditingController();
   final _trade = TextEditingController();
-  final _goldGrams = TextEditingController();
+  final _goldGrams = TextEditingController();\n  final _silverGrams = TextEditingController();
   final _goldGramPrice = TextEditingController();
   final _silverGramPrice = TextEditingController();
   final _debts = TextEditingController();
@@ -28,7 +28,7 @@ class _ZakatCalculatorScreenState extends State<ZakatCalculatorScreen> {
 
   @override
   void dispose() {
-    for (final c in [_cash, _trade, _goldGrams, _goldGramPrice, _silverGramPrice, _debts]) {
+    for (final c in [_cash, _trade, _goldGrams, _silverGrams, _goldGramPrice, _silverGramPrice, _debts]) {
       c.dispose();
     }
     super.dispose();
