@@ -231,12 +231,21 @@ window.LumaScene = {
   setQuality(nextQuality: string) {
     if (['high', 'balanced', 'low', 'powerSave'].includes(nextQuality)) {
       quality = nextQuality;
+      const container = document.getElementById('app');
+      container?.classList.toggle('quality-low', quality === 'low');
+      container?.classList.toggle('quality-power-save', quality === 'powerSave');
+      const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      container?.classList.toggle('motion-reduced', reduceMotion);
       const canvas = document.querySelector('canvas');
       if (canvas instanceof HTMLCanvasElement) {
         canvas.style.animationPlayState =
-          quality === 'powerSave' ? 'paused' : 'running';
+          quality === 'powerSave' || reduceMotion ? 'paused' : 'running';
       }
-      loop?.start();
+      if (quality === 'powerSave' || reduceMotion || document.hidden) {
+        loop?.stop();
+      } else {
+        loop?.start();
+      }
       send('quality_changed');
     }
   },
@@ -250,8 +259,12 @@ document.addEventListener('pointerdown', (event) => {
 });
 
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) loop?.stop();
-  else if (quality !== 'powerSave') loop?.start();
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (document.hidden || quality === 'powerSave' || reduceMotion) {
+    loop?.stop();
+  } else {
+    loop?.start();
+  }
 });
 
 window.addEventListener('resize', () => send('viewport_resized'));
