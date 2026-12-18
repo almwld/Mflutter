@@ -1,3 +1,4 @@
+import '../experience/luma_screen_experience.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../providers/chat_provider.dart';
@@ -30,7 +31,7 @@ class _ChatScreenState extends State<ChatScreen> {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
 
-    return Scaffold(
+    return LumaScreenExperience(screenId: 'chat_screen', child: Scaffold(
       appBar: AppBar(title: const Text('محادثة')),
       body: Column(
         children: [
@@ -114,6 +115,6 @@ class _ChatScreenState extends State<ChatScreen> {
           ),
         ],
       ),
-    );
+    ));
   }
 }
