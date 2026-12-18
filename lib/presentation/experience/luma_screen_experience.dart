@@ -32,6 +32,7 @@ class LumaScreenExperience extends StatefulWidget {
     this.enabled = true,
     this.showDisplayToggle = true,
     this.lumaContent,
+    this.lumaContentBuilder,
     super.key,
   });
 
@@ -39,6 +40,7 @@ class LumaScreenExperience extends StatefulWidget {
   final Widget child;
   /// Optional data-driven content composed specifically for the selected LUMA template.
   final Widget? lumaContent;
+  final WidgetBuilder? lumaContentBuilder;
   final LumaMotionPreset? preset;
   final String? screenId;
   final String? templateId;
@@ -147,14 +149,19 @@ class _LumaScreenExperienceState extends State<LumaScreenExperience> {
       final stage = LumaTemplateStage(
         template: template!,
         quality: quality,
-        content: widget.lumaContent,
+        content: widget.lumaContentBuilder?.call(context) ?? widget.lumaContent,
       );
       surface = Stack(
         fit: StackFit.expand,
         children: [
           // Keep the original screen state alive, but remove every fixed pixel
           // and hit target from the visible presentation while LUMA is active.
-          Offstage(offstage: true, child: widget.child),
+          TickerMode(
+            enabled: false,
+            child: ExcludeFocus(
+              child: Offstage(offstage: true, child: widget.child),
+            ),
+          ),
           Positioned.fill(
             child: _LumaTouchFeedback(
               profile: template!.interaction,
