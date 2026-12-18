@@ -15,7 +15,42 @@ class MiraclesScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return LumaScreenExperience(screenId: 'miracles_screen', child: Scaffold(
+    return LumaScreenExperience(
+      screenId: 'miracles_screen',
+      lumaContentBuilder: (context) => ListView.builder(
+        padding: const EdgeInsets.all(18),
+        itemCount: _miracles.length,
+        itemBuilder: (context, index) {
+          final item = _miracles[index];
+          return Card(
+            color: AppColors.surface,
+            margin: const EdgeInsets.only(bottom: 12),
+            child: Padding(
+              padding: const EdgeInsets.all(18),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Text(
+                    item['title']!,
+                    style: const TextStyle(
+                      color: AppColors.primaryGold,
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    item['desc']!,
+                    textDirection: TextDirection.rtl,
+                    style: const TextStyle(color: Colors.white70, fontSize: 16),
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+      child: Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
         title: Text('الإعجاز العددي', style: TextStyle(color: AppColors.primaryGold)),
