@@ -1,3 +1,4 @@
+import '../experience/luma_screen_experience.dart';
 import 'package:flutter/material.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_dimensions.dart';
@@ -24,7 +25,7 @@ class NumbersScreen extends StatelessWidget {
       {'number': '10', 'name': 'العشرة', 'meaning': 'العشرة والكمال', 'element': 'الروح'},
     ];
 
-    return Scaffold(
+    return LumaScreenExperience(screenId: 'numbers_screen', child: Scaffold(
       backgroundColor: AppColors.backgroundDark,
       appBar: AppBar(
         backgroundColor: AppColors.primaryNavy,
@@ -45,7 +46,7 @@ class NumbersScreen extends StatelessWidget {
           _buildSacredNumbersSection(),
         ],
       ),
-    );
+    ));
   }
 
   Widget _buildSymbolicDisclaimer(BuildContext context) {
