@@ -44,6 +44,7 @@ import 'community_screen.dart';
 import 'challenges_screen.dart';
 import 'leaderboard_screen.dart';
 import 'planets_screen.dart';
+import 'sky_atlas_screen.dart';
 import 'letters_screen.dart';
 import 'star_sky_screen.dart';
 import 'video_studio_screen.dart';
@@ -555,6 +556,7 @@ class _MoreScreenState extends State<MoreScreen> {
       ('المجتمع', Icons.groups_rounded, const CommunityScreen()),
       ('التحديات', Icons.flag_outlined, const ChallengesScreen()),
       ('لوحة المتصدرين', Icons.leaderboard_rounded, const LeaderboardScreen()),
+      ('مرصد السماء', Icons.nights_stay_rounded, const SkyAtlasScreen()),
       ('علم الكواكب', Icons.public_rounded, const PlanetsScreen()),
       ('قوالب LUMA - 60 تجربة', Icons.auto_awesome_motion_rounded, const LumaTemplateGalleryScreen()),
       ('Star Sky - سماء النجوم', Icons.nights_stay_rounded, const StarSkyScreen()),
