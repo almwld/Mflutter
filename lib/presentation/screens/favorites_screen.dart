@@ -167,7 +167,10 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
                 ),
               ),
             );
-          },
+                },
+              ),
+            ),
+          ],
         );
       },
       child: Scaffold(
