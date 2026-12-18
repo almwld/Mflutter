@@ -433,7 +433,7 @@ class _FixedMushafLine extends StatelessWidget {
               maxLines: 1,
               overflow: TextOverflow.clip,
               style: TextStyle(
-                fontFamily: 'Amiri',
+                fontFamily: mode == MushafVariantMode.raqq ? 'RaqqSura' : 'Amiri',
                 fontSize: 17,
                 fontWeight: FontWeight.w800,
                 color: gold,
