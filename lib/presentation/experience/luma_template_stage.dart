@@ -110,7 +110,7 @@ class _LumaTemplateStageState extends State<LumaTemplateStage>
         child: Stack(
         fit: StackFit.expand,
         children: [
-          const DecoratedBox(
+          DecoratedBox(
             decoration: BoxDecoration(
               gradient: RadialGradient(
                 center: Alignment(0, -.28),
