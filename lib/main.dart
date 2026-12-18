@@ -141,6 +141,7 @@ class MudabbirApp extends StatelessWidget {
               darkTheme: _applyPreferences(AppTheme.darkTheme, state, dark: true),
               home: LumaScreenExperience(
                 screenId: 'splash_screen',
+                showDisplayToggle: false,
                 child: const SplashScreen(),
               ),
             ),
