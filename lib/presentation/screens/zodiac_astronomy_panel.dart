@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
 import '../../core/astronomy/jpl_horizons_service.dart';
+import '../../core/astronomy/iau_constellation_boundary_service.dart';
 import 'sky_observer_screen.dart';
 import '../../core/astronomy/zodiac_ephemeris.dart';
 
@@ -19,6 +20,9 @@ class _ZodiacAstronomyPanelState extends State<ZodiacAstronomyPanel> {
   int _jplRequest=0;
   Map<String,JplObserverPosition> _jpl=<String,JplObserverPosition>{};
   String? _jplError;
+  List<List<Offset>> _boundaries=<List<Offset>>[];
+  bool _boundariesLoading=false;
+  String? _boundaryError;
   Position? _position;
   String? _locationError;
   int _starIndex=0;
@@ -65,7 +69,7 @@ class _ZodiacAstronomyPanelState extends State<ZodiacAstronomyPanel> {
   Color get panel=>widget.isLuma?const Color(0xFF14243A):Theme.of(context).colorScheme.surface;
   Color get accent=>widget.isLuma?const Color(0xFF91B8FF):Theme.of(context).colorScheme.primary;
   @override
-  void initState(){super.initState();_calculate();_loadJpl();}
+  void initState(){super.initState();_calculate();_loadJpl();_loadBoundaries();}
   void _calculate(){
     _sun=ZodiacEphemeris.sun(_date.toUtc());
     _moon=ZodiacEphemeris.moon(_date.toUtc());
@@ -79,6 +83,17 @@ class _ZodiacAstronomyPanelState extends State<ZodiacAstronomyPanel> {
     setState(()=>_date=DateTime(d.year,d.month,d.day,tm.hour,tm.minute));
     _calculate();
     _loadJpl();
+  }
+  Future<void> _loadBoundaries() async {
+    setState(()=>_boundariesLoading=true);
+    try{
+      final lines=await IauConstellationBoundaryService().load();
+      if(mounted)setState((){_boundaries=lines;_boundaryError=null;});
+    }catch(error){
+      if(mounted)setState(()=>_boundaryError=error.toString().replaceFirst('Exception: ',''));
+    }finally{
+      if(mounted)setState(()=>_boundariesLoading=false);
+    }
   }
   Future<void> _loadJpl() async {
     final request=++_jplRequest;
@@ -146,7 +161,7 @@ class _ZodiacAstronomyPanelState extends State<ZodiacAstronomyPanel> {
           textDirection:TextDirection.rtl,style:TextStyle(color:muted,fontSize:10,height:1.5)),
       ])),
       const SizedBox(height:12),
-      _heading('مواضع الشمس والقمر والكواكب',Icons.public),
+      _heading('النموذج المداري المحلي التقريبي',Icons.public),
       _card(Column(children:[
         _body('الشمس','☉','RA '+ZodiacEphemeris.hours(_sun.ra)+' • Dec '+_sun.dec.toStringAsFixed(1)+'°',
           'طول كسوفي '+_sun.longitude.toStringAsFixed(2)+'° • '+_sun.au.toStringAsFixed(3)+' AU'),
@@ -204,7 +219,7 @@ class _ZodiacAstronomyPanelState extends State<ZodiacAstronomyPanel> {
       const SizedBox(height:12),
       _heading('خريطة النجوم التفاعلية',Icons.star_outline),
       _card(Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
-        Text('مخطط إحداثيات سماوية تقريبي للنجوم اللامعة. اسحب للتنقل، واضغط للتحديد، واستخدم إصبعين للتكبير. هذا ليس رسم حدود IAU الرسمية.',
+        Text('خريطة نجوم مع حدود الكوكبات الرسمية وفق إحداثيات J2000. اسحب للتنقل، واضغط على نجم لتحديده، واستخدم إصبعين للتكبير. الخطوط حدود مناطق سماوية وليست أشكالاً مرسومة للنجوم.',
           textDirection:TextDirection.rtl,style:TextStyle(color:muted,fontSize:11,height:1.5)),
         const SizedBox(height:8),
         SizedBox(height:250,child:LayoutBuilder(builder:(context,c){
@@ -221,9 +236,11 @@ class _ZodiacAstronomyPanelState extends State<ZodiacAstronomyPanel> {
               if(found!=null)setState(()=>_starIndex=found!);
             },
             child:ClipRRect(borderRadius:BorderRadius.circular(12),child:CustomPaint(
-              painter:_SkyPainter(_stars,_starIndex,_zoom,_pan,accent),child:const SizedBox.expand())),
+              painter:_SkyPainter(_stars,_starIndex,_zoom,_pan,accent,_boundaries),child:const SizedBox.expand())),
           );
         })),
+        if(_boundariesLoading)const LinearProgressIndicator(),
+        if(_boundaryError!=null)Text('تعذر تحميل الحدود الرسمية: '+_boundaryError!,textDirection:TextDirection.rtl,style:TextStyle(color:muted,fontSize:10)),
         _starInfo(_stars[_starIndex]),
         const SizedBox(height:10),
         SizedBox(width:double.infinity,child:FilledButton.icon(
@@ -295,14 +312,22 @@ class _Star{
  final String name,ar,constellation,note;final double ra,dec,distance,mag;
 }
 class _SkyPainter extends CustomPainter{
- const _SkyPainter(this.stars,this.selected,this.zoom,this.pan,this.accent);
+ const _SkyPainter(this.stars,this.selected,this.zoom,this.pan,this.accent,this.boundaries);
  final List<_Star> stars;final int selected;final double zoom;final Offset pan;final Color accent;
+ final List<List<Offset>> boundaries;
  @override void paint(Canvas canvas,Size size){
   canvas.drawRect(Offset.zero&size,Paint()..color=const Color(0xFF071326));
   canvas.save();canvas.translate(pan.dx,pan.dy);canvas.scale(zoom);
   final grid=Paint()..color=const Color(0xFF54708D).withOpacity(.25)..strokeWidth=.7;
   for(var i=1;i<8;i++)canvas.drawLine(Offset(size.width*i/8,0),Offset(size.width*i/8,size.height),grid);
   for(var i=1;i<5;i++)canvas.drawLine(Offset(0,size.height*i/5),Offset(size.width,size.height*i/5),grid);
+  final borderPaint=Paint()..color=const Color(0xFF79A6D7).withOpacity(.34)..strokeWidth=.65..style=PaintingStyle.stroke;
+  for(final line in boundaries){
+   if(line.length<2)continue;
+   final path=Path()..moveTo(line.first.dx*size.width,line.first.dy*size.height);
+   for(final point in line.skip(1)){path.lineTo(point.dx*size.width,point.dy*size.height);}
+   canvas.drawPath(path,borderPaint);
+  }
   final links=Paint()..color=accent.withOpacity(.3)..strokeWidth=1;
   const pairs=<(int,int)>[(0,1),(2,3),(4,19),(7,23),(8,24),(9,25),(11,12),(13,14),(15,16),(17,18),(20,5),(21,22),(26,27),(28,29),(14,30)];
   for(final p in pairs){final a=stars[p.$1],b=stars[p.$2];canvas.drawLine(_point(a,size),_point(b,size),links);}
@@ -314,5 +339,5 @@ class _SkyPainter extends CustomPainter{
   canvas.restore();
  }
  Offset _point(_Star s,Size size)=>Offset(s.ra/24*size.width,(90-s.dec)/180*size.height);
- @override bool shouldRepaint(covariant _SkyPainter old)=>old.selected!=selected||old.zoom!=zoom||old.pan!=pan||old.accent!=accent;
+ @override bool shouldRepaint(covariant _SkyPainter old)=>old.selected!=selected||old.zoom!=zoom||old.pan!=pan||old.accent!=accent||old.boundaries.length!=boundaries.length;
 }
