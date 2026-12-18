@@ -1,3 +1,4 @@
+import '../../experience/luma_screen_experience.dart';
 import 'dart:async';
 import 'dart:math' as math;
 
@@ -316,7 +317,7 @@ class _GazeTrackingScreenState extends State<GazeTrackingScreen>
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return LumaScreenExperience(screenId: 'gaze_tracking_screen', preset: LumaMotionPreset.cosmos, child: Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
         title: const Text('GazeFusion — تتبع النظر'),
@@ -432,6 +433,6 @@ class _GazeTrackingScreenState extends State<GazeTrackingScreen>
                     ])),
                   ]);
                 }),
-    );
+    ));
   }
 }

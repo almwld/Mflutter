@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import '../experience/luma_screen_experience.dart';
+import '../experience/luma_content_motion.dart';
 import 'chat_screen.dart';
 import 'quran_screen.dart';
 import 'abjad_screen.dart';
@@ -17,6 +19,7 @@ import 'player_profile_screen.dart';
 import 'advanced_search_screen.dart';
 import 'favorites_screen.dart';
 import 'recitation_screen.dart';
+import 'islamic_hub_screen.dart';
 
 class MainNavigation extends StatefulWidget {
   const MainNavigation({super.key});
@@ -52,7 +55,7 @@ class _MainNavigationState extends State<MainNavigation> {
       case 0: return const ChatScreen();
       case 1: return const QuranScreen();
       case 2: return const AbjadCalculatorScreen();
-      case 3: return const MoreScreen();
+      case 3: return const LumaScreenExperience(screenId: 'more', child: MoreScreen());
       default: return const ChatScreen();
     }
   }
@@ -80,6 +83,7 @@ class MoreScreen extends StatelessWidget {
         _buildTile(context, 'بحث', Icons.search, const AdvancedSearchScreen()),
         _buildTile(context, 'مفضلة', Icons.favorite, const FavoritesScreen()),
         _buildTile(context, 'تلاوة', Icons.play_circle, const RecitationScreen()),
+        _buildTile(context, 'المنظومة الإسلامية', Icons.mosque, const IslamicHubScreen()),
         _buildTile(context, 'مساعدة', Icons.help, const HelpScreen()),
         _buildTile(context, 'حول', Icons.info, const AboutScreen()),
       ]),
@@ -87,15 +91,17 @@ class MoreScreen extends StatelessWidget {
   }
 
   Widget _buildTile(BuildContext context, String label, IconData icon, Widget screen) {
-    return Card(
-      color: Theme.of(context).colorScheme.surface,
-      child: InkWell(
-        onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => screen)),
-        child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-          Icon(icon, color: Theme.of(context).colorScheme.primary, size: 32),
-          const SizedBox(height: 8),
-          Text(label, style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Theme.of(context).colorScheme.onSurface, fontSize: 12)),
-        ]),
+    return LumaPressMotion(
+      child: Card(
+        color: Theme.of(context).colorScheme.surface,
+        child: InkWell(
+          onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => screen)),
+          child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+            Icon(icon, color: Theme.of(context).colorScheme.primary, size: 32),
+            const SizedBox(height: 8),
+            Text(label, style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Theme.of(context).colorScheme.onSurface, fontSize: 12)),
+          ]),
+        ),
       ),
     );
   }

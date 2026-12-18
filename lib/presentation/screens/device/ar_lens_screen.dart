@@ -1,3 +1,4 @@
+import '../../experience/luma_screen_experience.dart';
 import 'dart:io';
 
 import 'package:camera/camera.dart';
@@ -246,7 +247,7 @@ class _ARLensScreenState extends State<ARLensScreen> with WidgetsBindingObserver
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Scaffold(
+    return LumaScreenExperience(screenId: 'ar_lens_screen', preset: LumaMotionPreset.cosmos, child: Scaffold(
       backgroundColor: AppColors.backgroundDark,
       appBar: AppBar(
         title: const Text('العدسة الذكية'),
@@ -369,7 +370,7 @@ class _ARLensScreenState extends State<ARLensScreen> with WidgetsBindingObserver
           ],
         ),
       ),
-    );
+    ));
   }
 
   Widget _modeChip(_LensMode mode, String label, IconData icon) {

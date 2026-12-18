@@ -1,3 +1,4 @@
+import '../experience/luma_screen_experience.dart';
 import 'package:flutter/material.dart';
 
 import '../../services/bookmark_service.dart';
@@ -73,7 +74,7 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
 
-    return Scaffold(
+    return LumaScreenExperience(screenId: 'favorites_screen', preset: LumaMotionPreset.tool, child: Scaffold(
       backgroundColor: theme.scaffoldBackgroundColor,
       appBar: AppBar(
         title: const Text('المفضلة'),
@@ -175,6 +176,6 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
                         );
                       },
                     ),
-    );
+    ));
   }
 }

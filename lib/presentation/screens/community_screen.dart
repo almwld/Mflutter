@@ -1,3 +1,4 @@
+import '../experience/luma_screen_experience.dart';
 import 'package:flutter/material.dart';
 
 import '../../core/constants/app_colors.dart';
@@ -8,7 +9,7 @@ class CommunityScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return LumaScreenExperience(screenId: 'community_screen', preset: LumaMotionPreset.conversation, child: Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
         title: const Text('المجتمع والتدبر', style: TextStyle(color: AppColors.primaryGold)),
@@ -104,7 +105,7 @@ class CommunityScreen extends StatelessWidget {
           );
         },
       ),
-    );
+    ));
   }
 
   Widget _statCard(String title, String value) {

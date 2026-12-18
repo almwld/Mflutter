@@ -1,3 +1,4 @@
+import '../experience/luma_screen_experience.dart';
 import 'package:flutter/material.dart';
 import '../../core/constants/app_colors.dart';
 
@@ -13,7 +14,7 @@ class _CompareScreenState extends State<CompareScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return LumaScreenExperience(screenId: 'compare_screen', preset: LumaMotionPreset.tool, child: Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
         title: Text('مقارنة الآيات', style: TextStyle(color: AppColors.primaryGold)),
@@ -51,7 +52,7 @@ class _CompareScreenState extends State<CompareScreen> {
           ],
         ),
       ),
-    );
+    ));
   }
 
   Widget _buildVerseCard(String text, String ref, String jummal, String attrs, String sci) {

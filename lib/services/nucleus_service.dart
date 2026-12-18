@@ -238,11 +238,13 @@ class NucleusService extends ChangeNotifier {
     required String question,
     required String evidence,
     int maxTokens = 512,
+    void Function(String token)? onToken,
   }) =>
       _runtime.generateGroundedAnswer(
         question: question,
         evidence: evidence,
         maxTokens: maxTokens,
+        onToken: onToken,
       );
 
   void _onRuntimeChanged() => notifyListeners();

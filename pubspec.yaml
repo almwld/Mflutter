@@ -28,6 +28,16 @@ dependencies:
   share_plus: ^10.0.2
   pdf: ^3.11.3
   audioplayers: ^6.1.0
+  archive: ^3.6.1
+  crypto: ^3.0.3
+  flutter_whisper: ^0.2.0
+  sherpa_onnx: 1.13.3
+  flutter_tts: ^3.8.5
+  flutter_compass: ^0.8.1
+  flutter_local_notifications: ^18.0.1
+  flutter_timezone: ^4.1.1
+  home_widget: ^0.10.0
+  timezone: ^0.10.0
   geolocator: ^14.0.2
   local_auth: ^2.3.0
   nearby_connections: ^4.3.0
@@ -59,12 +69,17 @@ flutter:
     - assets/mushaf_layout.json
     - assets/fonts/
     - assets/images/
+    - assets/voice_models/ggml-base.bin.gz
+    - assets/voice_models/nabra-82m-arabic-int8.tar.bz2
   fonts:
     - family: Amiri
       fonts:
         - asset: assets/fonts/Amiri-Regular.ttf
         - asset: assets/fonts/Amiri-Bold.ttf
           weight: 700
+    - family: MudabbirOld
+      fonts:
+        - asset: assets/fonts/MudabbirOld.ttf
     - family: Musnad
       fonts:
         - asset: assets/fonts/MudabbirMusnad.ttf
