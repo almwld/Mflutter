@@ -324,7 +324,7 @@ class _ARLensScreenState extends State<ARLensScreen> with WidgetsBindingObserver
                 child: Container(
                   width: double.infinity,
                   color: Colors.black,
-                  child: _buildCameraView(includeSoftBody: !lumaEnabled),
+                  child: _buildCameraView(),
                 ),
               ),
             ),
@@ -450,7 +450,7 @@ class _ARLensScreenState extends State<ARLensScreen> with WidgetsBindingObserver
                   child: Container(
                     width: double.infinity,
                     color: Colors.black,
-                    child: _buildCameraView(),
+                    child: _buildCameraView(includeSoftBody: !lumaEnabled),
                   ),
                 ),
               ),
