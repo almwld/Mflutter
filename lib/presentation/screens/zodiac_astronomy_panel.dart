@@ -128,8 +128,9 @@ class _ZodiacAstronomyPanelState extends State<ZodiacAstronomyPanel> {
   }
   @override
   Widget build(BuildContext context){
-    final sid=ZodiacEphemeris.norm(_sun.longitude-ZodiacEphemeris.ayanamsa(_date));
-    final signLong=_sidereal?sid:_sun.longitude;
+    final sunLongitude=_sunEclipticLongitude;
+    final sid=ZodiacEphemeris.norm(sunLongitude-ZodiacEphemeris.ayanamsa(_date));
+    final signLong=_sidereal?sid:sunLongitude;
     final sign=ZodiacEphemeris.signs[(signLong/30).floor()%12];
     final phase=ZodiacEphemeris.norm(_moon.longitude-_sun.longitude);
     final illumination=(1-math.cos(phase*math.pi/180))/2;
@@ -148,7 +149,8 @@ class _ZodiacAstronomyPanelState extends State<ZodiacAstronomyPanel> {
         const SizedBox(height:10),
         _metric('البرج الشمسي المحسوب',sign,accent),
         Text('يُحدد الانتقال من موضع الشمس في اللحظة المختارة، لا من جدول تواريخ ثابت؛ لذلك يمكن أن يختلف اليوم عند حدود البرج بحسب السنة والوقت والمنطقة الزمنية.',textDirection:TextDirection.rtl,style:TextStyle(color:muted,fontSize:10,height:1.5)),
-        _metric('الطول الكسوفي الاستوائي',_sun.longitude.toStringAsFixed(3)+'°'),
+        _metric('الطول الكسوفي الاستوائي',sunLongitude.toStringAsFixed(3)+'°'),
+        _metric('مصدر موضع الشمس',_jpl.containsKey('الشمس')?'NASA/JPL Horizons':'نموذج محلي تقريبي'),
         _metric('الطول النجمي التقريبي',sid.toStringAsFixed(3)+'°'),
         _metric('المطلع المستقيم للشمس',ZodiacEphemeris.hours(_sun.ra)),
         _metric('الميل السماوي للشمس',_sun.dec.toStringAsFixed(3)+'°'),
@@ -164,7 +166,7 @@ class _ZodiacAstronomyPanelState extends State<ZodiacAstronomyPanel> {
       _heading('النموذج المداري المحلي التقريبي',Icons.public),
       _card(Column(children:[
         _body('الشمس','☉','RA '+ZodiacEphemeris.hours(_sun.ra)+' • Dec '+_sun.dec.toStringAsFixed(1)+'°',
-          'طول كسوفي '+_sun.longitude.toStringAsFixed(2)+'° • '+_sun.au.toStringAsFixed(3)+' AU'),
+          'طول كسوفي '+sunLongitude.toStringAsFixed(2)+'° • '+_sun.au.toStringAsFixed(3)+' AU'),
         const Divider(),
         _body('القمر','☾','إضاءة تقريبية '+(illumination*100).round().toString()+'%',
           _phase(phase)+' • RA '+ZodiacEphemeris.hours(_moon.ra)+' • Dec '+_moon.dec.toStringAsFixed(1)+'° • '+_moon.km.round().toString()+' كم'+_riseLabel(moonRs)),
@@ -272,6 +274,17 @@ class _ZodiacAstronomyPanelState extends State<ZodiacAstronomyPanel> {
       _card(Column(children:_stars.map(_starInfo).toList())),
     ]);
   }
+  double get _sunEclipticLongitude {
+    final observed=_jpl['الشمس'];
+    if(observed==null||!observed.raDegrees.isFinite||!observed.declination.isFinite)return _sun.longitude;
+    final jd=_date.toUtc().millisecondsSinceEpoch/86400000+2440587.5;
+    final centuries=(jd-2451545.0)/36525;
+    final epsilon=(23.439291-.0130042*centuries)*math.pi/180;
+    final ra=observed.raDegrees*math.pi/180;
+    final dec=observed.declination*math.pi/180;
+    final longitude=math.atan2(math.sin(ra)*math.cos(epsilon)+math.tan(dec)*math.sin(epsilon),math.cos(ra))*180/math.pi;
+    return (longitude%360+360)%360;
+  }
   String _phase(double p){
     if(p<22.5||p>337.5)return 'محاق';
     if(p<67.5)return 'هلال متزايد';
@@ -290,7 +303,8 @@ class _ZodiacAstronomyPanelState extends State<ZodiacAstronomyPanel> {
   String _num(double n,[int digits=2])=>n.isFinite?n.toStringAsFixed(digits):'—';
   Widget _jplTile(JplObserverPosition p){
     final isPlanet=!['الشمس','القمر'].contains(p.name);
-    final aspect=p.solarElongation<8?'قرب الاقتران':(p.solarElongation>170?'قرب التقابل':'استطالة');
+    final aspect=isPlanet?(p.solarElongation<8?'قرب الاقتران':(p.solarElongation>170?'قرب التقابل':'استطالة')):'';
+    final aspectText=isPlanet?' • '+aspect+' '+_num(p.solarElongation)+'°':'';
     final motion=isPlanet?(p.retrograde?' • تراجع ظاهري':' • حركة مباشرة'):'';
     return Padding(
     padding:const EdgeInsets.symmetric(vertical:6),
@@ -298,7 +312,7 @@ class _ZodiacAstronomyPanelState extends State<ZodiacAstronomyPanel> {
       Text(p.name,textDirection:TextDirection.rtl,style:TextStyle(color:fg,fontWeight:FontWeight.bold,fontSize:12)),
       Text('RA '+ZodiacEphemeris.hours(p.raDegrees)+' • Dec '+_num(p.declination)+'° • Az '+_num(p.azimuth)+'° • Alt '+_num(p.elevation)+'°',
         style:TextStyle(color:muted,fontSize:10)),
-      Text('المسافة '+_num(p.rangeAu,5)+' AU • '+aspect+' '+_num(p.solarElongation)+'° • طور '+_num(p.phaseAngle)+'°'+motion+' • '+p.constellation,
+      Text('المسافة '+_num(p.rangeAu,5)+' AU'+aspectText+' • طور '+_num(p.phaseAngle)+'°'+motion+' • '+p.constellation,
         textDirection:TextDirection.rtl,style:TextStyle(color:muted,fontSize:10)),
       if(p.magnitude.isFinite||p.illuminatedPercent.isFinite)
         Text('القدر الظاهري '+_num(p.magnitude)+' • الإضاءة '+_num(p.illuminatedPercent)+'%',
