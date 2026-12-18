@@ -34,7 +34,7 @@ class JplHorizonsService {
       'TLIST_TYPE':'CAL','TIME_TYPE':'UT','TIME_DIGITS':'SECONDS',
       'ANG_FORMAT':'DEG','RANGE_UNITS':'AU','CSV_FORMAT':'YES',
       'QUANTITIES':"'2,4,7,9,10,20,23,24,29'",
-      if(topocentric)'SITE_COORD':"'${longitude!.toStringAsFixed(6)},${latitude!.toStringAsFixed(6)},${(altitudeMeters/1000).toStringAsFixed(3)}'",
+      if(latitude!=null&&longitude!=null)'SITE_COORD':"'${longitude.toStringAsFixed(6)},${latitude.toStringAsFixed(6)},${(altitudeMeters/1000).toStringAsFixed(3)}'",
     };
     final uri=Uri.https('ssd.jpl.nasa.gov','/api/horizons.api',params);
     final response=await http.get(uri).timeout(const Duration(seconds:25));
