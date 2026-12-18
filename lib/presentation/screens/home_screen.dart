@@ -70,27 +70,15 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget build(BuildContext context) {
     final screens = [
       const _MushafHome(),
-      LumaScreenExperience(
-        screenId: 'advanced_search_screen',
-        enabled: _currentIndex == 1,
-        child: const AdvancedSearchScreen(),
-      ),
+      AdvancedSearchScreen(lumaEnabled: _currentIndex == 1),
       LumaScreenExperience(
         screenId: 'daily_verse_screen',
         enabled: _currentIndex == 2,
+        showDisplayToggle: false,
         child: const DailyVerseScreen(),
       ),
-      LumaScreenExperience(
-        screenId: 'chat_chat_screen',
-        preset: LumaMotionPreset.conversation,
-        enabled: _currentIndex == 3,
-        child: const ChatScreen(),
-      ),
-      LumaScreenExperience(
-        screenId: 'home_screen',
-        enabled: _currentIndex == 4,
-        child: const MoreScreen(),
-      ),
+      ChatScreen(lumaEnabled: _currentIndex == 3),
+      MoreScreen(lumaEnabled: _currentIndex == 4),
     ];
 
     return Scaffold(
@@ -500,7 +488,9 @@ class _ToolCard extends StatelessWidget {
 }
 
 class MoreScreen extends StatefulWidget {
-  const MoreScreen({super.key});
+  const MoreScreen({super.key, this.lumaEnabled = true});
+
+  final bool lumaEnabled;
 
   @override
   State<MoreScreen> createState() => _MoreScreenState();
@@ -566,7 +556,47 @@ class _MoreScreenState extends State<MoreScreen> {
         .where((item) => _normalizeSearchText(item.$1).contains(normalizedQuery))
         .toList(growable: false);
 
-    return Scaffold(
+    return LumaScreenExperience(
+      screenId: 'home_screen',
+      enabled: widget.lumaEnabled,
+      lumaContentBuilder: (context) => Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
+            child: TextField(
+              controller: _searchController,
+              textDirection: TextDirection.rtl,
+              decoration: const InputDecoration(
+                hintText: 'ابحث عن أداة أو شاشة...',
+                prefixIcon: Icon(Icons.search_rounded),
+                border: OutlineInputBorder(),
+              ),
+              onChanged: (value) => setState(() => _query = value),
+            ),
+          ),
+          Expanded(
+            child: ListView.builder(
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+              itemCount: filteredItems.length,
+              itemBuilder: (context, index) {
+                final item = filteredItems[index];
+                return Card(
+                  child: ListTile(
+                    leading: Icon(item.$2, color: Theme.of(context).colorScheme.primary),
+                    title: Text(item.$1, textDirection: TextDirection.rtl),
+                    trailing: const Icon(Icons.chevron_left_rounded),
+                    onTap: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (_) => _withLumaExperience(item.$3)),
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+        ],
+      ),
+      child: Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
         title: const Text('المزيد'),
@@ -674,7 +704,7 @@ class _MoreScreenState extends State<MoreScreen> {
           }),
         ],
       ),
-    );
+    ));
   }
 }
 
