@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../core/constants/app_colors.dart';
@@ -6,6 +7,11 @@ import '../widgets/quran_wave_text.dart';
 import '../../services/quran_source_corrections.dart';
 import '../../services/daily_streak_service.dart';
 import '../../services/nucleus_service.dart';
+
+const _parchmentBackground = Color(0xFFE7D6B5);
+const _parchmentSurface = Color(0xFFF1E4C9);
+const _parchmentText = Color(0xFF3B2B1C);
+const _parchmentAccent = Color(0xFF9B7846);
 
 /// 📄 شاشة تصفح المصحف — عرض الصفحات كاملة
 class QuranPageScreen extends StatefulWidget {
@@ -86,44 +92,34 @@ class _QuranPageScreenState extends State<QuranPageScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.backgroundDark,
+      backgroundColor: _parchmentBackground,
       appBar: AppBar(
         title: Text(
           widget.surahName,
-          style: const TextStyle(color: AppColors.gold, fontFamily: 'Amiri'),
+          style: const TextStyle(color: _parchmentAccent, fontFamily: 'Amiri'),
         ),
-        backgroundColor: AppColors.primaryNavy,
+        backgroundColor: _parchmentSurface,
         actions: [
           IconButton(
-            icon: const Icon(Icons.text_increase, color: AppColors.gold),
+            icon: const Icon(Icons.text_increase, color: _parchmentAccent),
             onPressed: () => setState(() => _fontSize = (_fontSize + 2).clamp(16, 32).toInt()),
           ),
           IconButton(
-            icon: const Icon(Icons.text_decrease, color: AppColors.gold),
+            icon: const Icon(Icons.text_decrease, color: _parchmentAccent),
             onPressed: () => setState(() => _fontSize = (_fontSize - 2).clamp(16, 32).toInt()),
           ),
         ],
       ),
       body: _loading
-          ? const Center(child: CircularProgressIndicator(color: AppColors.gold))
+          ? const Center(child: CircularProgressIndicator(color: _parchmentAccent))
           : _loadError != null
           ? Center(child: Padding(
               padding: const EdgeInsets.all(24),
               child: Text(_loadError!, textAlign: TextAlign.center, textDirection: TextDirection.rtl,
-                  style: const TextStyle(color: Colors.white70, fontFamily: 'Amiri')),
+                  style: const TextStyle(color: _parchmentText, fontFamily: 'Amiri')),
             ))
-          : Container(
-              decoration: const BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [
-                    AppColors.backgroundDark,
-                    AppColors.primaryNavy,
-                    AppColors.backgroundDark,
-                  ],
-                ),
-              ),
+          : CustomPaint(
+              painter: const ParchmentPagePainter(),
               child: ListView.builder(
                 controller: _scrollController,
                 padding: const EdgeInsets.all(20),
@@ -137,18 +133,11 @@ class _QuranPageScreenState extends State<QuranPageScreen> {
                     margin: const EdgeInsets.only(bottom: 16),
                     padding: const EdgeInsets.all(20),
                     decoration: BoxDecoration(
-                      color: Colors.white.withOpacity(0.03),
+                      color: _parchmentSurface,
                       borderRadius: BorderRadius.circular(20),
                       border: Border.all(
-                        color: AppColors.gold.withOpacity(0.15),
+                        color: _parchmentAccent.withOpacity(0.35),
                       ),
-                      boxShadow: [
-                        BoxShadow(
-                          color: AppColors.gold.withOpacity(0.05),
-                          blurRadius: 10,
-                          spreadRadius: 1,
-                        ),
-                      ],
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.end,
@@ -166,7 +155,7 @@ class _QuranPageScreenState extends State<QuranPageScreen> {
                             fontSize: _fontSize.toDouble(),
                             fontFamily: 'Amiri',
                             fontWeight: FontWeight.bold,
-                            color: const Color(0xFFFFECB3),
+                            color: _parchmentText,
                             height: 1.8,
                           ),
                           ),
@@ -177,14 +166,14 @@ class _QuranPageScreenState extends State<QuranPageScreen> {
                               horizontal: 16, vertical: 6),
                           decoration: BoxDecoration(
                             gradient: const LinearGradient(
-                              colors: [AppColors.gold, Color(0xFFB8860B)],
+                              colors: [_parchmentAccent, Color(0xFF80613B)],
                             ),
                             borderRadius: BorderRadius.circular(20),
                           ),
                           child: Text(
                             '﴿$ayahNum﴾',
                             style: const TextStyle(
-                              color: AppColors.primaryNavy,
+                              color: _parchmentSurface,
                               fontWeight: FontWeight.bold,
                               fontSize: 14,
                             ),
@@ -198,4 +187,79 @@ class _QuranPageScreenState extends State<QuranPageScreen> {
             ),
     );
   }
+}
+
+ 
+/// Subtle procedural parchment texture. It is painted behind the verse widgets,
+/// never over Quran glyphs, diacritics, or verse markers.
+class ParchmentPagePainter extends CustomPainter {
+  const ParchmentPagePainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (size.isEmpty) return;
+    final bounds = Offset.zero & size;
+    canvas.drawRect(bounds, Paint()..color = _parchmentBackground);
+
+    final wash = Paint()
+      ..shader = const LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: [
+          Color(0x20FFF8E8),
+          Color(0x00FFFFFF),
+          Color(0x1A80613B),
+        ],
+        stops: [0, .52, 1],
+      ).createShader(bounds);
+    canvas.drawRect(bounds, wash);
+
+    final edge = Paint()
+      ..shader = const RadialGradient(
+        center: Alignment.center,
+        radius: .88,
+        colors: [Color(0x00000000), Color(0x0D684A2B)],
+        stops: [.68, 1],
+      ).createShader(bounds);
+    canvas.drawRect(bounds, edge);
+
+    final random = math.Random(1337);
+    final specklePaint = Paint()..style = PaintingStyle.fill;
+    final speckleCount =
+        (size.width * size.height / 1800).clamp(120, 520).toInt();
+    for (var i = 0; i < speckleCount; i++) {
+      final x = random.nextDouble() * size.width;
+      final y = random.nextDouble() * size.height;
+      final radius = .22 + random.nextDouble() * .72;
+      final alpha = 4 + random.nextInt(11);
+      final tone = random.nextBool()
+          ? const Color(0xFF60452E)
+          : const Color(0xFF9B7952);
+      specklePaint.color = tone.withAlpha(alpha);
+      canvas.drawCircle(Offset(x, y), radius, specklePaint);
+    }
+
+    final fiberPaint = Paint()
+      ..color = const Color(0x126D5030)
+      ..strokeWidth = .45
+      ..strokeCap = StrokeCap.round;
+    final fiberCount =
+        (size.width * size.height / 5200).clamp(15, 260).toInt();
+    for (var i = 0; i < fiberCount; i++) {
+      final x = random.nextDouble() * size.width;
+      final y = random.nextDouble() * size.height;
+      final length = 3.0 + random.nextDouble() * 13.0;
+      final drift = (random.nextDouble() - .5) * 1.8;
+      fiberPaint.color =
+          const Color(0xFF70523A).withAlpha(5 + random.nextInt(9));
+      canvas.drawLine(
+        Offset(x, y),
+        Offset(x + length, y + drift),
+        fiberPaint,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant ParchmentPagePainter oldDelegate) => false;
 }
