@@ -9,7 +9,52 @@ class ChallengesScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return LumaScreenExperience(screenId: 'challenges_screen', child: Scaffold(
+    return LumaScreenExperience(
+      screenId: 'challenges_screen',
+      lumaContentBuilder: (context) => FutureBuilder<LocalActivitySummary>(
+        future: const LocalActivitySummaryService().load(),
+        builder: (context, snapshot) {
+          if (snapshot.connectionState != ConnectionState.done) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          if (snapshot.hasError || !snapshot.hasData) {
+            return const Center(
+              child: Padding(
+                padding: EdgeInsets.all(24),
+                child: Text(
+                  'تعذر تحميل تقدمك المحلي. أعد فتح الشاشة للمحاولة.',
+                  textAlign: TextAlign.center,
+                  textDirection: TextDirection.rtl,
+                  style: TextStyle(color: Colors.white70),
+                ),
+              ),
+            );
+          }
+          final activity = snapshot.data!;
+          final goals = <({String title, String description, int current, int target})>[
+            (title: 'زيارة 10 صفحات من المصحف', description: 'تُحتسب الصفحات التي فتحتها داخل التطبيق.', current: activity.pagesRead, target: 10),
+            (title: 'حفظ 5 آيات في المفضلة', description: 'تُحتسب الآيات المحفوظة محليًا.', current: activity.bookmarkCount, target: 5),
+            (title: 'القراءة في 7 أيام مختلفة', description: 'تُحتسب أيام القراءة المسجلة على هذا الجهاز.', current: activity.readingDays, target: 7),
+            (title: 'بناء سلسلة قراءة من 3 أيام', description: 'تُحتسب الأيام المتتالية حتى اليوم.', current: activity.currentStreak, target: 3),
+          ];
+          return ListView(
+            padding: const EdgeInsets.all(20),
+            children: [
+              const Text('أهداف شخصية مبنية على نشاطك الفعلي',
+                textDirection: TextDirection.rtl,
+                style: TextStyle(color: AppColors.primaryGold, fontSize: 20, fontWeight: FontWeight.bold)),
+              const SizedBox(height: 8),
+              const Text('لا توجد نقاط خبرة أو مكافآت مصطنعة. يتحدث التقدم من سجل القراءة والمفضلة المحلي.',
+                textDirection: TextDirection.rtl, style: TextStyle(color: Colors.white70)),
+              const SizedBox(height: 16),
+              for (final goal in goals)
+                _goalCard(title: goal.title, description: goal.description,
+                  current: goal.current, target: goal.target),
+            ],
+          );
+        },
+      ),
+      child: Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
         title: const Text('أهداف القراءة', style: TextStyle(color: AppColors.primaryGold)),
