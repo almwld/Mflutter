@@ -20,9 +20,9 @@ enum LumaMotionPreset {
   conversation,
 }
 
-/// One consistent entrance language, with a profile selected by each screen.
-/// Pass [enabled] only when the route/tab is visible. Never use this wrapper
-/// around the primary Mushaf, QCF reader, Quran indexes, or Quran page views.
+/// Owns the Fixed/LUMA display switch for one supported screen.
+/// Pass [enabled] only when the route/tab is visible. Keep canonical Mushaf and
+/// Quran reader surfaces outside this replacement wrapper.
 class LumaScreenExperience extends StatefulWidget {
   const LumaScreenExperience({
     required this.child,
@@ -200,9 +200,10 @@ class _LumaScreenExperienceState extends State<LumaScreenExperience> {
                   tooltip: lumaVisible
                       ? 'العودة إلى العرض الثابت'
                       : 'تفعيل عرض LUMA',
-                  onPressed: () => _lumaController?.toggleDisplayMode(
-                    widget.screenId!,
-                  ),
+                  onPressed: () {
+                    FocusManager.instance.primaryFocus?.unfocus();
+                    _lumaController?.toggleDisplayMode(widget.screenId!);
+                  },
                   color: Colors.white,
                   icon: Icon(
                     lumaVisible
