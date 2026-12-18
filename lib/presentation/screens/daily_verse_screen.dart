@@ -1,4 +1,4 @@
-import '../../presentation/experience/luma_screen_experience.dart';
+import '../experience/luma_screen_experience.dart';
 import 'package:flutter/material.dart';
 
 import '../../domain/entities/verse.dart';
