@@ -312,7 +312,7 @@ class _DhikrScreenState extends State<DhikrScreen> {
                 Wrap(spacing: 8, runSpacing: 8, children: [
                   ChoiceChip(label: const Text('الكل'), selected: _filter == 'الكل', onSelected: (_) => setState(() => _filter = 'الكل')),
                   ChoiceChip(label: Text('المفضلة (${_favorites.length})'), selected: _filter == 'المفضلة', onSelected: (_) => setState(() => _filter = 'المفضلة')),
-                  ...categories.map((category) => ChoiceChip(label: Text(category), selected: _filter == category, onSelected: (_) => setState(() => _filter = category)),
+                  ...categories.map((category) => ChoiceChip(label: Text(category), selected: _filter == category, onSelected: (_) => setState(() => _filter = category))),
                 ]),
                 const SizedBox(height: 8),
                 if (_visibleItems.isEmpty)
