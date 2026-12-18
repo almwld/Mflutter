@@ -6,7 +6,20 @@ class CosmicServicesScreen extends StatelessWidget {
   const CosmicServicesScreen({super.key});
   @override
   Widget build(BuildContext context) {
-    return LumaScreenExperience(screenId: 'cosmic_services_screen', child: Scaffold(
+    return LumaScreenExperience(
+      screenId: 'cosmic_services_screen',
+      lumaContentBuilder: (context) => ListView(
+        padding: const EdgeInsets.all(18),
+        children: [
+          _buildCard('🌙 مذكرات أحلام', 'سجل أحلامك واربطها بالرموز القرآنية'),
+          _buildCard('🔮 تشابك كمي', 'محاكاة التشابك الكمي للتأمل'),
+          _buildCard('🎵 إيقاع حيوي', 'ترددات صوتية للتركيز والتأمل'),
+          _buildCard('🌟 مزامنة فلكية', 'مواقيت فلكية للتدبر'),
+          _buildCard('⏳ كبسولة زمنية', 'رسالة لنفسك في المستقبل'),
+          _buildCard('👁️ تتبع العين', 'تأمل بصري تفاعلي'),
+        ],
+      ),
+      child: Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(title: const Text('الخدمات الكونية', style: TextStyle(color: AppColors.primaryGold)), backgroundColor: AppColors.primaryNavy),
       body: ListView(padding: const EdgeInsets.all(16), children: [
