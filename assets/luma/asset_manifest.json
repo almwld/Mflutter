@@ -635,7 +635,7 @@
   "notes": [
     "Only the self-contained JSON animations were imported; the floating action button animation was excluded because it references separate raster images.",
     "These three assets are reusable motion components, not three of the 60 full-screen template slots.",
-    "60 individually authored Lottie motion assets are bundled under assets/luma/templates and mapped one-to-one to the 60 LUMA template IDs. They are transparent screen-specific motion layers, not replacements for each screen's domain UI."
+    "60 individually authored Lottie motion assets are bundled under assets/luma/templates and mapped one-to-one to the 60 LUMA template IDs. Each composition is presented within an opaque full-screen LUMA stage; screen-specific live data and actions must be composed into that stage by the owning route."
   ],
   "packages": [
     {
