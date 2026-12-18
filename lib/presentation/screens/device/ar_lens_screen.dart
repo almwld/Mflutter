@@ -309,7 +309,120 @@ class _ARLensScreenState extends State<ARLensScreen> with WidgetsBindingObserver
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return LumaScreenExperience(screenId: 'ar_lens_screen', child: Scaffold(
+    return LumaScreenExperience(
+      screenId: 'ar_lens_screen',
+      lumaContentBuilder: (context) => Column(
+        children: [
+          Expanded(
+            flex: 5,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(12, 4, 12, 8),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(22),
+                child: Container(
+                  width: double.infinity,
+                  color: Colors.black,
+                  child: _buildCameraView(),
+                ),
+              ),
+            ),
+          ),
+          Expanded(
+            flex: 6,
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 18),
+              children: [
+                const Text(
+                  'اختر ما تريد أن تحلله',
+                  textDirection: TextDirection.rtl,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 16),
+                ),
+                const SizedBox(height: 10),
+                Wrap(
+                  alignment: WrapAlignment.center,
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    _modeChip(_LensMode.text, 'النصوص', Icons.text_fields_rounded),
+                    _modeChip(_LensMode.quran, 'القرآن', Icons.menu_book_rounded),
+                    _modeChip(_LensMode.objects, 'الأشياء', Icons.center_focus_strong_rounded),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    _LensControl(
+                      icon: _flashOn ? Icons.flash_on_rounded : Icons.flash_off_rounded,
+                      label: 'الإضاءة',
+                      onTap: _toggleFlash,
+                    ),
+                    const SizedBox(width: 8),
+                    _LensControl(
+                      icon: Icons.cameraswitch_rounded,
+                      label: 'تبديل',
+                      onTap: _switchCamera,
+                    ),
+                    const SizedBox(width: 8),
+                    FilledButton.icon(
+                      onPressed: _processing ? null : _captureAndAnalyze,
+                      icon: Icon(_mode == _LensMode.objects
+                          ? Icons.search_rounded
+                          : Icons.document_scanner_rounded),
+                      label: Text(_mode == _LensMode.objects ? 'حلّل الصورة' : 'التقط وحلّل'),
+                    ),
+                  ],
+                ),
+                if (_capturedPath != null) ...[
+                  const SizedBox(height: 8),
+                  Center(
+                    child: TextButton.icon(
+                      onPressed: _retake,
+                      icon: const Icon(Icons.camera_alt_rounded),
+                      label: const Text('التقاط صورة أخرى'),
+                    ),
+                  ),
+                ],
+                if (_processing) ...[
+                  const SizedBox(height: 10),
+                  const LinearProgressIndicator(color: Color(0xFF00BCD4)),
+                  const SizedBox(height: 6),
+                  const Text(
+                    'تجري المعالجة محليًا على الجهاز…',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: Colors.white70),
+                  ),
+                ],
+                if (_recognizedText != null) _buildTextResult(theme),
+                if (_translatedText != null)
+                  _buildInfoCard('الترجمة الإنجليزية', _translatedText!, Icons.translate_rounded),
+                if (_mode == _LensMode.text && (_recognizedText?.isNotEmpty ?? false))
+                  Align(
+                    alignment: Alignment.center,
+                    child: OutlinedButton.icon(
+                      onPressed: _processing ? null : _translateText,
+                      icon: const Icon(Icons.translate_rounded),
+                      label: const Text('ترجمة النص إلى الإنجليزية'),
+                    ),
+                  ),
+                if (_mode == _LensMode.quran && _matches.isNotEmpty) _buildQuranMatches(theme),
+                if (_mode == _LensMode.objects && _labels.isNotEmpty) _buildObjectLabels(theme),
+                if (_analysisError != null)
+                  _buildInfoCard('ملاحظة', _analysisError!, Icons.info_outline_rounded),
+                const SizedBox(height: 6),
+                const Text(
+                  'الخصوصية: لا تُرفع الصورة إلى خادم. نموذج OCR العربي والترجمة يُنزّلان عند الحاجة الأولى، ثم تتم المعالجة محليًا.',
+                  textDirection: TextDirection.rtl,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: Colors.white60, fontSize: 11, height: 1.5),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+      child: Scaffold(
       backgroundColor: AppColors.backgroundDark,
       appBar: AppBar(
         title: const Text('العدسة الذكية'),
