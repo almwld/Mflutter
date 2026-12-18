@@ -3,6 +3,8 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:lottie/lottie.dart';
 
+import 'luma_gpu_scene_view.dart';
+
 import 'luma_template_catalog.dart';
 
 /// Full-canvas LUMA presentation. The opaque scene replaces the fixed route
@@ -92,21 +94,46 @@ class _LumaTemplateStageState extends State<LumaTemplateStage>
                     progress: reducedMotion ? 0 : _motion.value,
                     accent: accent,
                     density: widget.quality == LumaQualityTier.high ? 22 : 14,
+                    profile: widget.template.physics,
                   ),
                 ),
               ),
             ),
           ),
-          if (widget.template.assetPath != null)
+          if (widget.template.renderer == LumaRenderer.lumaGl)
+            Positioned.fill(
+              child: IgnorePointer(
+                child: LumaGpuSceneView(
+                  sceneId: switch (widget.template.physics) {
+                    LumaPhysicsProfile.knowledgeGraph => 'knowledge-network',
+                    LumaPhysicsProfile.fluid => 'liquid-surface',
+                    _ => 'particle-space',
+                  },
+                  quality: widget.quality,
+                  enabled: !reducedMotion,
+                  fallback: widget.template.assetPath == null
+                      ? const SizedBox.expand()
+                      : Lottie.asset(
+                          widget.template.assetPath!,
+                          fit: BoxFit.cover,
+                          repeat: true,
+                          animate: !reducedMotion,
+                        ),
+                ),
+              ),
+            )
+          else if (widget.template.assetPath != null)
             Center(
-              child: RepaintBoundary(
-                child: Opacity(
-                  opacity: .94,
-                  child: Lottie.asset(
-                    widget.template.assetPath!,
-                    fit: BoxFit.contain,
-                    repeat: true,
-                    animate: !reducedMotion,
+              child: IgnorePointer(
+                child: RepaintBoundary(
+                  child: Opacity(
+                    opacity: .94,
+                    child: Lottie.asset(
+                      widget.template.assetPath!,
+                      fit: BoxFit.contain,
+                      repeat: true,
+                      animate: !reducedMotion,
+                    ),
                   ),
                 ),
               ),
@@ -178,11 +205,13 @@ class _LumaNetworkPainter extends CustomPainter {
     required this.progress,
     required this.accent,
     required this.density,
+    required this.profile,
   });
 
   final double progress;
   final Color accent;
   final int density;
+  final LumaPhysicsProfile profile;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -227,11 +256,60 @@ class _LumaNetworkPainter extends CustomPainter {
       Offset(size.width, size.height * .52),
       horizon,
     );
+
+    if (profile == LumaPhysicsProfile.orbital) {
+      final orbitPaint = Paint()
+        ..color = accent.withOpacity(.24)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1;
+      final center = Offset(size.width * .5, size.height * .49);
+      for (var i = 1; i <= 3; i++) {
+        final rect = Rect.fromCenter(
+          center: center,
+          width: size.width * (.20 + i * .18),
+          height: size.height * (.10 + i * .13),
+        );
+        canvas.drawOval(rect, orbitPaint);
+        final angle = progress * math.pi * 2 * (i.isEven ? -1 : 1) + i;
+        final planet = center +
+            Offset(math.cos(angle) * rect.width * .5,
+                math.sin(angle) * rect.height * .5);
+        canvas.drawCircle(
+          planet,
+          2.4 + i * .7,
+          Paint()..color = accent.withOpacity(.8),
+        );
+      }
+    } else if (profile == LumaPhysicsProfile.fluid) {
+      for (var band = 0; band < 4; band++) {
+        final path = Path();
+        final baseY = size.height * (.36 + band * .105);
+        for (var x = 0.0; x <= size.width; x += 8) {
+          final y = baseY +
+              math.sin(x / size.width * math.pi * 3 +
+                      progress * math.pi * 2 + band * .8) *
+                  (7 + band * 2);
+          if (x == 0) {
+            path.moveTo(x, y);
+          } else {
+            path.lineTo(x, y);
+          }
+        }
+        canvas.drawPath(
+          path,
+          Paint()
+            ..color = accent.withOpacity(.10 + band * .025)
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 1.1,
+        );
+      }
+    }
   }
 
   @override
   bool shouldRepaint(covariant _LumaNetworkPainter oldDelegate) =>
       oldDelegate.progress != progress ||
       oldDelegate.accent != accent ||
-      oldDelegate.density != density;
+      oldDelegate.density != density ||
+      oldDelegate.profile != profile;
 }
