@@ -63,10 +63,10 @@ class LumaTemplateDefinition {
 }
 
 /// 60 LUMA template slots mapped to existing Mudabbir screens.
-/// Each entry points to a bundled Lottie motion layer. These are shared visual
-/// overlays for existing screens, not 60 completed bespoke screen designs.
-/// The renderer field selects the visual scene renderer. Physics profiles
-/// dispatch to native Jolt or the native XPBD/FEM fluid body, with Dart fallback.
+/// Each entry selects a screen-specific opaque LUMA presentation preset and
+/// its bundled motion composition. These are 60 reusable presentation systems,
+/// not 60 new navigation routes. The renderer selects the visual scene backend;
+/// physics profiles dispatch to native Jolt or XPBD/FEM, with Dart fallback.
 abstract final class LumaTemplateCatalog {
   static const List<LumaTemplateDefinition> all = [
     // 1–10: astronomy, zodiac, elements and cosmic exploration.
