@@ -92,33 +92,16 @@ jobs:
               properties.write_text(s)
 
           manifest = Path("android/app/src/main/AndroidManifest.xml")
-          text = manifest.read_text()
-          marker = "<manifest xmlns:android=\"http://schemas.android.com/apk/res/android\">"
-          permissions = """
-          <uses-permission android:name="android.permission.INTERNET" />\n          <uses-permission android:name="android.permission.CAMERA" />\n          <uses-permission android:name="android.permission.USE_BIOMETRIC" />
-          <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
-          <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
-          <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
-          <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" android:maxSdkVersion="30" />
-          <uses-permission android:name="android.permission.BLUETOOTH_SCAN" android:usesPermissionFlags="neverForLocation" />
-          <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
-          <uses-permission android:name="android.permission.BLUETOOTH_ADVERTISE" />
-          <uses-feature android:name="android.hardware.camera.ar" android:required="false" />
-          """
-          if "android.permission.CAMERA" not in text:
-              text = text.replace(marker, marker + permissions)
-          manifest.write_text(text)
+          manifest_text = manifest.read_text()
+          permission_template = Path("tool/android/device_permissions.xml").read_text()
+          if "android.permission.CAMERA" not in manifest_text:
+              manifest_text = manifest_text.replace("<application", permission_template + chr(10) + "    <application", 1)
+          manifest.write_text(manifest_text)
 
+          activity_template = Path("tool/android/MainActivity.kt.template")
           activity = Path("android/app/src/main/kotlin/com/mudabbir/mudabbir_al_asrar/MainActivity.kt")
-          if activity.exists():
-              text = activity.read_text().replace("FlutterActivity", "FlutterFragmentActivity")
-              if "FlutterFragmentActivity" not in text:
-                  text = "import io.flutter.embedding.android.FlutterFragmentActivity\n\n" + text
-              activity.write_text(text)
-          else:
-              for candidate in Path("android/app/src/main/kotlin").rglob("MainActivity.kt"):
-                  text = candidate.read_text().replace("FlutterActivity", "FlutterFragmentActivity")
-                  candidate.write_text(text)
+          activity.parent.mkdir(parents=True, exist_ok=True)
+          activity.write_text(activity_template.read_text())
 
           PY
 
