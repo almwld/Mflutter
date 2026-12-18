@@ -10,7 +10,8 @@ class ZakatCalculatorScreen extends StatefulWidget {
 class _ZakatCalculatorScreenState extends State<ZakatCalculatorScreen> {
   final _cash = TextEditingController();
   final _trade = TextEditingController();
-  final _goldGrams = TextEditingController();\n  final _silverGrams = TextEditingController();
+  final _goldGrams = TextEditingController();
+  final _silverGrams = TextEditingController();
   final _goldGramPrice = TextEditingController();
   final _silverGramPrice = TextEditingController();
   final _debts = TextEditingController();
