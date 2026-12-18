@@ -44,7 +44,7 @@ class JplHorizonsService {
     final signature=payload['signature'];
     if(signature is! Map||signature['version']==null)throw Exception('استجابة JPL لا تحتوي توقيع إصدار صالحاً.');
     final text=payload['result']?.toString()??'';
-    final start=text.indexOf('$$SOE'),end=text.indexOf('$$EOE');
+    final start=text.indexOf(r'$SOE'),end=text.indexOf(r'$EOE');
     if(start<0||end<=start)throw Exception('JPL لم يُرجع صف الرصد لـ '+name);
     final rows=text.substring(start+5,end).trim().split(RegExp(r'\r?\n')).where((s)=>s.trim().isNotEmpty).toList();
     if(rows.length<2)throw Exception('JPL لم يُرجع موضعين زمنيين لحساب الحركة لـ '+name);
