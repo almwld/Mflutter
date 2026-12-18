@@ -14,12 +14,9 @@ class AgentConsoleScreen extends StatelessWidget {
   const AgentConsoleScreen({super.key});
 
   @override
-  Widget build(BuildContext context) => LumaScreenExperience(
-        screenId: 'agent_console_screen',
-        child: ChangeNotifierProvider(
-          create: (_) => AgentChatProvider()..initialize(),
-          child: const _AgentConsoleView(),
-        ),
+  Widget build(BuildContext context) => ChangeNotifierProvider(
+        create: (_) => AgentChatProvider()..initialize(),
+        child: const _AgentConsoleView(),
       );
 }
 
@@ -66,7 +63,114 @@ class _AgentConsoleViewState extends State<_AgentConsoleView> {
 
     return Directionality(
       textDirection: TextDirection.rtl,
-      child: Scaffold(
+      child: LumaScreenExperience(
+        screenId: 'agent_console_screen',
+        lumaContentBuilder: (context) => Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(14, 6, 14, 8),
+              child: Row(
+                children: [
+                  const Expanded(
+                    child: Text(
+                      'مساحة الوكلاء الفائقين',
+                      style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+                    ),
+                  ),
+                  Text('${AgentRegistry.all.length} وكيل',
+                    style: const TextStyle(color: AppColors.primaryGold)),
+                  IconButton(
+                    tooltip: 'استيراد أصول OCR / ML Kit والنماذج المحلية',
+                    onPressed: _importOptionalAssets,
+                    icon: const Icon(Icons.folder_open_outlined, color: Colors.white70),
+                  ),
+                ],
+              ),
+            ),
+            _WorkspaceHero(
+              documentCount: provider.indexedDocumentCount,
+              sourceCount: provider.loadedKnowledgeSources.length,
+              initialized: provider.loadedKnowledgeSources.isNotEmpty,
+            ),
+            SizedBox(
+              height: 42,
+              child: ListView(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.symmetric(horizontal: 14),
+                children: [
+                  PopupMenuButton<String>(
+                    onSelected: (value) => setState(() => _layer = value),
+                    itemBuilder: (_) => layers.map((value) => PopupMenuItem(
+                      value: value,
+                      child: Text(value == 'الكل' ? 'كل المجالات' : value),
+                    )).toList(),
+                    child: Container(
+                      margin: const EdgeInsetsDirectional.only(end: 8),
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                      decoration: BoxDecoration(
+                        color: AppColors.primaryGold.withOpacity(.12),
+                        borderRadius: BorderRadius.circular(22),
+                        border: Border.all(color: AppColors.primaryGold.withOpacity(.4)),
+                      ),
+                      child: Row(children: const [
+                        Icon(Icons.tune_rounded, size: 16, color: AppColors.primaryGold),
+                        SizedBox(width: 5),
+                        Text('المجالات', style: TextStyle(color: AppColors.primaryGold, fontSize: 12)),
+                        Icon(Icons.expand_more, size: 16, color: AppColors.primaryGold),
+                      ]),
+                    ),
+                  ),
+                  ...agents.map((agent) {
+                    final selected = provider.selectedAgent == agent.id;
+                    return Padding(
+                      padding: const EdgeInsetsDirectional.only(end: 7),
+                      child: ChoiceChip(
+                        label: Text(agent.name),
+                        selected: selected,
+                        showCheckmark: false,
+                        onSelected: (_) => provider.selectAgent(selected ? null : agent.id),
+                        selectedColor: AppColors.primaryGold,
+                        backgroundColor: AppColors.surface,
+                        labelStyle: TextStyle(
+                          color: selected ? AppColors.primaryNavy : Colors.white,
+                          fontSize: 12,
+                        ),
+                        side: BorderSide(color: selected ? AppColors.primaryGold : Colors.white12),
+                        visualDensity: VisualDensity.compact,
+                      ),
+                    );
+                  }),
+                ],
+              ),
+            ),
+            if (task == null)
+              _QuickPrompts(onChoose: (value) {
+                _controller.text = value;
+                _controller.selection = TextSelection.collapsed(offset: value.length);
+              }),
+            const _LocalModelPanel(),
+            if (task != null) _TaskProgress(task: task, provider: provider),
+            Expanded(
+              child: _Transcript(
+                task: task,
+                messages: provider.messages,
+                loadingKnowledge: provider.loadedKnowledgeSources.isEmpty,
+              ),
+            ),
+            _Composer(
+              controller: _controller,
+              running: task?.status == TaskStatus.running || task?.status == TaskStatus.paused,
+              onSend: () {
+                final query = _controller.text.trim();
+                if (query.isEmpty) return;
+                _controller.clear();
+                FocusScope.of(context).unfocus();
+                provider.executeTask(query);
+              },
+            ),
+          ],
+        ),
+        child: Scaffold(
         backgroundColor: AppColors.background,
         appBar: AppBar(
           backgroundColor: AppColors.primaryNavy,
