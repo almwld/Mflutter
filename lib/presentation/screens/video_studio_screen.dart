@@ -37,7 +37,98 @@ class _VideoStudioScreenState extends State<VideoStudioScreen> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
-    return LumaScreenExperience(screenId: 'video_studio_screen', preset: LumaMotionPreset.tool, child: Scaffold(
+    return LumaScreenExperience(
+      screenId: 'video_studio_screen',
+      preset: LumaMotionPreset.tool,
+      lumaContent: SizedBox.expand(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(18),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                'مختبر صناعة المشهد',
+                textAlign: TextAlign.center,
+                style: theme.textTheme.titleLarge?.copyWith(
+                  color: colors.secondary,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: 16),
+              TextField(
+                controller: _promptController,
+                minLines: 3,
+                maxLines: 6,
+                maxLength: 6000,
+                textDirection: TextDirection.rtl,
+                decoration: const InputDecoration(
+                  hintText: 'صف الموضوع والمكان والحركة والإضاءة...',
+                  border: OutlineInputBorder(),
+                ),
+                onChanged: (_) {
+                  if (_storyboardReady) setState(() => _storyboardReady = false);
+                },
+              ),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Expanded(child: _choiceField(
+                    label: 'الأبعاد',
+                    value: _aspectRatio,
+                    values: const ['16:9', '9:16', '1:1', '4:3', '3:4', '21:9'],
+                    onChanged: (value) => setState(() => _aspectRatio = value),
+                  )),
+                  const SizedBox(width: 10),
+                  Expanded(child: _choiceField(
+                    label: 'المدة',
+                    value: _duration,
+                    values: const ['5s', '10s'],
+                    onChanged: (value) => setState(() => _duration = value),
+                  )),
+                ],
+              ),
+              const SizedBox(height: 10),
+              _choiceField(
+                label: 'الدقة',
+                value: _resolution,
+                values: const ['720p', '1080p', '540p', '360p'],
+                onChanged: (value) => setState(() => _resolution = value),
+              ),
+              const SizedBox(height: 14),
+              FilledButton.icon(
+                onPressed: _buildStoryboard,
+                icon: const Icon(Icons.play_circle_outline_rounded),
+                label: const Text('بناء تسلسل المشاهد'),
+              ),
+              if (_storyboardReady) ...[
+                const SizedBox(height: 18),
+                _shotCard(context, '01', 'التأسيس', 'تقديم الموضوع وبناء التكوين البصري.', Icons.landscape_outlined),
+                _shotCard(context, '02', 'الحركة', 'انتقال الكاميرا والعناصر مع استمرارية المشهد.', Icons.motion_photos_on_outlined),
+                _shotCard(context, '03', 'الخاتمة', 'تثبيت الفكرة في تكوين ختامي واضح.', Icons.flag_outlined),
+                Card(
+                  color: colors.surface.withOpacity(.88),
+                  child: Padding(
+                    padding: const EdgeInsets.all(14),
+                    child: Text(
+                      'Ray 3.2 • $_duration • $_resolution • $_aspectRatio',
+                      textAlign: TextAlign.center,
+                    ),
+                  ),
+                ),
+              ],
+              const SizedBox(height: 12),
+              Text(
+                'المخطط محلي للمراجعة؛ لا يوجد توليد سحابي أو رفع للملفات.',
+                textAlign: TextAlign.center,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: colors.onSurfaceVariant,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+      child: Scaffold(
       appBar: AppBar(title: const Text('استوديو الفيديو الذكي')),
       body: ListView(
         padding: const EdgeInsets.all(16),
