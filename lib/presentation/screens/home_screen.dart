@@ -71,12 +71,7 @@ class _HomeScreenState extends State<HomeScreen> {
     final screens = [
       const _MushafHome(),
       AdvancedSearchScreen(lumaEnabled: _currentIndex == 1),
-      LumaScreenExperience(
-        screenId: 'daily_verse_screen',
-        enabled: _currentIndex == 2,
-        showDisplayToggle: false,
-        child: const DailyVerseScreen(),
-      ),
+      DailyVerseScreen(lumaEnabled: _currentIndex == 2),
       ChatScreen(lumaEnabled: _currentIndex == 3),
       MoreScreen(lumaEnabled: _currentIndex == 4),
     ];
@@ -764,6 +759,8 @@ bool _hasOwnLumaExperience(Widget page) =>
     page is LettersScreen ||
     page is HelpScreen ||
     page is AboutScreen ||
+    page is DailyVerseScreen ||
+    page is GreatVersesScreen ||
     page is SettingsScreen ||
     page is ChangeNotifierProvider<AbjadProvider> ||
     page is ChangeNotifierProvider<TrainingProvider> ||
@@ -780,6 +777,4 @@ bool _isQuranReader(Widget page) =>
     page is QuranIndexScreen ||
     page is QuranWordExplorerScreen ||
     page is RecitationScreen ||
-    page is SurahIndexScreen ||
-    page is DailyVerseScreen ||
-    page is GreatVersesScreen;
+    page is SurahIndexScreen;
