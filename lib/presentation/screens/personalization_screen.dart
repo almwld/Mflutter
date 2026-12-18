@@ -1,3 +1,4 @@
+import '../experience/luma_screen_experience.dart';
 import 'package:flutter/material.dart';
 import '../../core/constants/app_colors.dart';
 import '../../services/ai_personality_service.dart';
@@ -13,7 +14,7 @@ class PersonalizationScreen extends StatefulWidget {
 class _PersonalizationScreenState extends State<PersonalizationScreen> {
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return LumaScreenExperience(screenId: 'personalization_screen', child: Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
         title: const Text('تخصيص', style: TextStyle(color: AppColors.primaryGold)),
@@ -110,7 +111,7 @@ class _PersonalizationScreenState extends State<PersonalizationScreen> {
           ),
         ],
       ),
-    );
+    ));
   }
 }
 
