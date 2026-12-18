@@ -41,6 +41,8 @@ class JplHorizonsService {
     if(response.statusCode!=200)throw Exception('JPL HTTP ${response.statusCode}');
     final payload=jsonDecode(response.body) as Map<String,dynamic>;
     if(payload['error']!=null)throw Exception(payload['error'].toString());
+    final signature=payload['signature'];
+    if(signature is! Map||signature['version']==null)throw Exception('استجابة JPL لا تحتوي توقيع إصدار صالحاً.');
     final text=payload['result']?.toString()??'';
     final start=text.indexOf('$$SOE'),end=text.indexOf('$$EOE');
     if(start<0||end<=start)throw Exception('JPL لم يُرجع صف الرصد لـ '+name);
