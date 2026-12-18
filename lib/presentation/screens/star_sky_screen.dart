@@ -101,7 +101,23 @@ class _StarSkyScreenState extends State<StarSkyScreen>
     final quality = lumaController?.quality ?? LumaQualityTier.low;
     final lumaEnabled =
         lumaController?.isLumaEnabledForScreen('star_sky_screen') ?? false;
-    return LumaScreenExperience(screenId: 'star_sky_screen', preset: LumaMotionPreset.cosmos, child: Scaffold(
+    return LumaScreenExperience(
+      screenId: 'star_sky_screen',
+      preset: LumaMotionPreset.cosmos,
+      lumaContentBuilder: (context) => Align(
+        alignment: Alignment.topRight,
+        child: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.only(top: 4, right: 4),
+            child: IconButton.filledTonal(
+              tooltip: 'إغلاق مشهد السماء',
+              onPressed: () => Navigator.of(context).maybePop(),
+              icon: const Icon(Icons.close_rounded),
+            ),
+          ),
+        ),
+      ),
+      child: Scaffold(
       backgroundColor: const Color(0xFF030712),
       body: SizedBox.expand(
         child: Stack(
