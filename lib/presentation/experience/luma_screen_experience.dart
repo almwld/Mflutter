@@ -2,12 +2,10 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:lottie/lottie.dart';
 
 import 'luma_template_catalog.dart';
 import 'luma_jolt_physics_overlay.dart';
 import 'luma_soft_body_overlay.dart';
-import 'luma_gpu_scene_view.dart';
 import 'luma_template_stage.dart';
 
 /// Shared motion runtime for non-Mushaf screens in Mudabbir.
@@ -83,7 +81,7 @@ LumaMotionProfile _motionProfileFor(
               : template.renderer == LumaRenderer.lumaGl ||
                       template.physics == LumaPhysicsProfile.particles ||
                       template.physics == LumaPhysicsProfile.orbital ||
-                      template.physics == LumaPhysicsProfile.fluid
+                      template!.physics == LumaPhysicsProfile.fluid
                   ? LumaMotionPreset.cosmos
                   : template.motionRenderer == LumaRenderer.lottie ||
                           template.interaction ==
@@ -327,7 +325,7 @@ class _LumaScreenExperienceState extends State<LumaScreenExperience>
     Widget surface = widget.child;
     if (lumaVisible) {
       final stage = LumaTemplateStage(
-        template: template,
+        template: template!,
         quality: quality,
         content: widget.lumaContent,
       );
@@ -338,7 +336,7 @@ class _LumaScreenExperienceState extends State<LumaScreenExperience>
           // and hit target from the visible presentation while LUMA is active.
           Offstage(offstage: true, child: widget.child),
           Positioned.fill(
-            child: template.physics == LumaPhysicsProfile.none
+            child: template!.physics == LumaPhysicsProfile.none
                 ? stage
                 : Stack(
                     fit: StackFit.expand,
@@ -349,10 +347,10 @@ class _LumaScreenExperienceState extends State<LumaScreenExperience>
                             ? LumaSoftBodyOverlay(
                                 quality: quality,
                                 accent: accent,
-                                seed: template.id.hashCode,
+                                seed: template!.id.hashCode,
                               )
                             : LumaJoltPhysicsOverlay(
-                                physics: template.physics,
+                                physics: template!.physics,
                                 quality: quality,
                                 accent: accent,
                                 seed: template.id.hashCode,
