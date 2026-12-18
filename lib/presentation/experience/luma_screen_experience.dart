@@ -8,6 +8,7 @@ import 'luma_template_catalog.dart';
 import 'luma_jolt_physics_overlay.dart';
 import 'luma_soft_body_overlay.dart';
 import 'luma_gpu_scene_view.dart';
+import 'luma_template_stage.dart';
 
 /// Shared motion runtime for non-Mushaf screens in Mudabbir.
 ///
@@ -131,14 +132,20 @@ class LumaScreenExperience extends StatefulWidget {
     this.screenId,
     this.templateId,
     this.enabled = true,
+    this.showDisplayToggle = true,
+    this.lumaContent,
     super.key,
   });
 
+  /// The original route is retained offstage while LUMA owns the visible canvas.
   final Widget child;
+  /// Optional data-driven content composed specifically for the selected LUMA template.
+  final Widget? lumaContent;
   final LumaMotionPreset? preset;
   final String? screenId;
   final String? templateId;
   final bool enabled;
+  final bool showDisplayToggle;
 
   @override
   State<LumaScreenExperience> createState() => _LumaScreenExperienceState();
@@ -258,6 +265,11 @@ class _LumaScreenExperienceState extends State<LumaScreenExperience>
       _lumaController?.templateForScreen(widget.screenId) ??
       LumaTemplateCatalog.defaultTemplateIdForScreen(widget.screenId);
 
+  bool get _lumaModeEnabled =>
+      widget.showDisplayToggle &&
+      widget.screenId != null &&
+      (_lumaController?.isLumaEnabledForScreen(widget.screenId) ?? false);
+
   void _syncTemplateController() {
     final nextController =
         Provider.of<LumaController?>(context, listen: false);
@@ -270,7 +282,11 @@ class _LumaScreenExperienceState extends State<LumaScreenExperience>
     if (previousController == nextController &&
         previousTemplateId == nextTemplateId) {
       if (nextController != null && nextTemplateId != null) {
-        nextController.setVisible(widget.enabled, owner: _controllerOwner, notify: false);
+        nextController.setVisible(
+          widget.enabled && _lumaModeEnabled,
+          owner: _controllerOwner,
+          notify: false,
+        );
       }
       return;
     }
@@ -283,6 +299,7 @@ class _LumaScreenExperienceState extends State<LumaScreenExperience>
     _activeTemplateId = null;
 
     if (widget.enabled &&
+        _lumaModeEnabled &&
         nextController != null &&
         nextTemplateId != null) {
       nextController.activate(nextTemplateId, owner: _controllerOwner, notify: false);
@@ -299,89 +316,91 @@ class _LumaScreenExperienceState extends State<LumaScreenExperience>
 
   @override
   Widget build(BuildContext context) {
-    // Respect the OS accessibility preference without changing the screen's
-    // layout, semantics, hit testing, or source content.
-    final motionDisabled =
-        _reduceMotion || MediaQuery.of(context).disableAnimations;
-    final template = _activeTemplateId == null
+    final templateId = _resolvedTemplateId;
+    final template = templateId == null
         ? null
-        : LumaTemplateCatalog.byId[_activeTemplateId];
-    final content = !widget.enabled || motionDisabled
-        ? widget.child
-        : RepaintBoundary(
-            child: FadeTransition(
-              opacity: _opacity,
-              child: SlideTransition(
-                position: _position,
-                child: ScaleTransition(
-                  scale: _scale,
-                  alignment: Alignment.center,
-                  child: widget.child,
-                ),
-              ),
+        : LumaTemplateCatalog.byId[templateId];
+    final lumaVisible = widget.enabled && _lumaModeEnabled && template != null;
+    final quality = _activeQuality ?? template?.quality ?? LumaQualityTier.balanced;
+    final accent = Theme.of(context).colorScheme.secondary;
+
+    Widget surface = widget.child;
+    if (lumaVisible) {
+      final stage = LumaTemplateStage(
+        template: template,
+        quality: quality,
+        content: widget.lumaContent,
+      );
+      surface = Stack(
+        fit: StackFit.expand,
+        children: [
+          // Keep the original screen state alive, but remove every fixed pixel
+          // and hit target from the visible presentation while LUMA is active.
+          Offstage(offstage: true, child: widget.child),
+          Positioned.fill(
+            child: template.physics == LumaPhysicsProfile.none
+                ? stage
+                : Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      stage,
+                      Positioned.fill(
+                        child: template.physics == LumaPhysicsProfile.fluid
+                            ? LumaSoftBodyOverlay(
+                                quality: quality,
+                                accent: accent,
+                                seed: template.id.hashCode,
+                              )
+                            : LumaJoltPhysicsOverlay(
+                                physics: template.physics,
+                                quality: quality,
+                                accent: accent,
+                                seed: template.id.hashCode,
+                              ),
+                      ),
+                    ],
+                  ),
+          ),
+          Positioned.fill(
+            child: _LumaTouchFeedback(
+              profile: template.interaction,
+              accent: accent,
+              child: const SizedBox.expand(),
             ),
-          );
-    final interactiveContent =
-        widget.enabled && template != null && !motionDisabled
-            ? _LumaTouchFeedback(
-                profile: template.interaction,
-                accent: Theme.of(context).colorScheme.secondary,
-                child: content,
-              )
-            : content;
+          ),
+        ],
+      );
+    }
 
     return Stack(
       fit: StackFit.expand,
       children: [
-        if (widget.enabled && template != null)
-          Positioned.fill(
-            child: IgnorePointer(
-              child: Opacity(
-                opacity: .14,
-                child: RepaintBoundary(
-                  child: template.renderer == LumaRenderer.lumaGl
-                      ? LumaGpuSceneView(
-                          sceneId: _gpuSceneFor(template.physics),
-                          quality: _activeQuality ?? template.quality,
-                          enabled: !motionDisabled,
-                          fallback: template.assetPath == null
-                              ? const SizedBox.expand()
-                              : Lottie.asset(
-                                  template.assetPath!,
-                                  fit: BoxFit.cover,
-                                  repeat: true,
-                                  animate: !motionDisabled,
-                                ),
-                        )
-                      : template.assetPath == null
-                          ? const SizedBox.expand()
-                          : Lottie.asset(
-                              template.assetPath!,
-                              fit: BoxFit.cover,
-                              repeat: true,
-                              animate: !motionDisabled,
-                            ),
+        Positioned.fill(child: surface),
+        if (widget.showDisplayToggle && widget.screenId != null)
+          Positioned(
+            left: 14,
+            bottom: 18,
+            child: SafeArea(
+              child: Material(
+                color: const Color(0xE619263A),
+                shape: const StadiumBorder(),
+                elevation: 8,
+                child: IconButton(
+                  tooltip: lumaVisible
+                      ? 'العودة إلى العرض الثابت'
+                      : 'تفعيل عرض LUMA',
+                  onPressed: () => _lumaController?.toggleDisplayMode(
+                    widget.screenId!,
+                  ),
+                  color: Colors.white,
+                  icon: Icon(
+                    lumaVisible
+                        ? Icons.close_fullscreen_rounded
+                        : Icons.auto_awesome_rounded,
+                  ),
                 ),
               ),
             ),
-          ),
-        interactiveContent,
-        if (widget.enabled &&
-            template != null &&
-            template.physics != LumaPhysicsProfile.none)
-          Positioned.fill(
-            child: template.physics == LumaPhysicsProfile.fluid
-                ? LumaSoftBodyOverlay(
-                    quality: _activeQuality ?? template.quality,
-                    accent: Theme.of(context).colorScheme.primary,
-                    seed: template.id.hashCode,
-                  )
-                : LumaJoltPhysicsOverlay(
-                    physics: template.physics,
-                    quality: _activeQuality ?? template.quality,
-                    accent: Theme.of(context).colorScheme.primary,
-                    seed: template.id.hashCode,
-                  ),
           ),
       ],
     );
