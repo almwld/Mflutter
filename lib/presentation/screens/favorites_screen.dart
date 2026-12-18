@@ -103,15 +103,41 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
           );
         }
         if (_bookmarks.isEmpty) {
-          return const Center(
-            child: Text('لا توجد آيات محفوظة بعد', textDirection: TextDirection.rtl),
+          return Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              IconButton.filledTonal(
+                tooltip: 'تحديث المفضلة',
+                onPressed: () {
+                  setState(() => _loading = true);
+                  _loadBookmarks();
+                },
+                icon: const Icon(Icons.refresh_rounded),
+              ),
+              const SizedBox(height: 8),
+              const Text('لا توجد آيات محفوظة بعد', textDirection: TextDirection.rtl),
+            ],
           );
         }
-        return ListView.separated(
-          padding: const EdgeInsets.all(16),
-          itemCount: _bookmarks.length,
-          separatorBuilder: (_, __) => const SizedBox(height: 10),
-          itemBuilder: (context, index) {
+        return Column(
+          children: [
+            Align(
+              alignment: AlignmentDirectional.centerEnd,
+              child: IconButton.filledTonal(
+                tooltip: 'تحديث المفضلة',
+                onPressed: _loading ? null : () {
+                  setState(() => _loading = true);
+                  _loadBookmarks();
+                },
+                icon: const Icon(Icons.refresh_rounded),
+              ),
+            ),
+            Expanded(
+              child: ListView.separated(
+                padding: const EdgeInsets.all(16),
+                itemCount: _bookmarks.length,
+                separatorBuilder: (_, __) => const SizedBox(height: 10),
+                itemBuilder: (context, index) {
             final bookmark = _bookmarks[index];
             final surah = (bookmark['surah'] as num).toInt();
             final ayah = (bookmark['ayah'] as num).toInt();
