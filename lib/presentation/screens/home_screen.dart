@@ -46,6 +46,7 @@ import 'prayer_times_screen.dart';
 import 'dhikr_screen.dart';
 import 'zakat_calculator_screen.dart';
 import 'qibla_screen.dart';
+import 'islamic_calendar_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -342,6 +343,7 @@ class _MushafHome extends StatelessWidget {
       ('الأذكار والمسبحة', Icons.fingerprint_rounded, const DhikrScreen()),
       ('حاسبة الزكاة', Icons.calculate_outlined, const ZakatCalculatorScreen()),
       ('اتجاه القبلة', Icons.explore_outlined, const QiblaScreen()),
+      ('التقويم الهجري والمناسبات', Icons.calendar_month_outlined, const IslamicCalendarScreen()),
       ('الآيات العظيمة', Icons.star_outline_rounded, const GreatVersesScreen()),
       ('الوكلاء', Icons.psychology_alt_rounded, const AgentsScreen()),
       ('مستكشف المعرفة', Icons.auto_stories_rounded, const OccultExplorerScreen()),
