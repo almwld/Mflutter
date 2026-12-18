@@ -44,7 +44,7 @@ class JplHorizonsService {
     final rows=text.substring(start+5,end).trim().split(RegExp(r'\r?\n')).where((s)=>s.trim().isNotEmpty);
     if(rows.isEmpty)throw Exception('لا توجد بيانات رصد لـ '+name);
     final fields=rows.first.split(',').map((s)=>s.trim().replaceAll('"','')).toList();
-    if(fields.length<16)throw Exception('تنسيق CSV غير مكتمل لـ '+name+' ('+fields.length.toString()+')');
+    if(fields.length<15)throw Exception('تنسيق CSV غير مكتمل لـ '+name+' ('+fields.length.toString()+')');
     double number(int i){
       final value=fields[i].replaceAll('*','').trim();
       return double.tryParse(value)??double.nan;
@@ -53,8 +53,8 @@ class JplHorizonsService {
       name:name,raDegrees:number(1),declination:number(2),
       azimuth:number(3),elevation:number(4),magnitude:number(6),
       illuminatedPercent:number(8),rangeAu:number(9),
-      solarElongation:number(12),phaseAngle:number(14),
-      constellation:fields[15],epochUtc:utc,topocentric:topocentric,
+      solarElongation:number(11),phaseAngle:number(13),
+      constellation:fields[14],epochUtc:utc,topocentric:topocentric,
     );
   }
 }
