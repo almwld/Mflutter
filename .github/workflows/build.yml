@@ -112,7 +112,7 @@ jobs:
               # Keep the patch idempotent and ensure both canonical Maven
               # repositories are present in the included build's plugin scope.
               import re
-              match = re.search(r"pluginManagement\\s*\\{[\\s\\S]*?repositories\\s*\\{([^}]*)\\}", flutter_settings_text)
+              match = re.search(r"pluginManagement\s*\{[\s\S]*?repositories\s*\{([^}]*)\}", flutter_settings_text)
               if match is None:
                   raise SystemExit("Flutter Gradle pluginManagement repositories block was not found")
               repositories = match.group(1)
