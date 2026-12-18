@@ -65,6 +65,66 @@ class LumaTemplateGalleryScreen extends StatelessWidget {
 
     return LumaScreenExperience(
       screenId: 'luma_template_gallery_screen',
+      lumaContentBuilder: (context) => Consumer<LumaController>(
+        builder: (context, controller, _) => ListView(
+          padding: const EdgeInsets.fromLTRB(14, 8, 14, 28),
+          children: [
+            _GalleryIntro(
+              selectedCount: _selectedCount(controller),
+              quality: controller.quality,
+              onQualityChanged: controller.setQuality,
+            ),
+            const SizedBox(height: 18),
+            for (final section in sections) ...[
+              Padding(
+                padding: const EdgeInsets.fromLTRB(4, 12, 4, 9),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        section,
+                        style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ),
+                    Text(
+                      '${grouped[section]!.length} قوالب',
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              GridView.builder(
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                itemCount: grouped[section]!.length,
+                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: 2,
+                  mainAxisSpacing: 10,
+                  crossAxisSpacing: 10,
+                  mainAxisExtent: 190,
+                ),
+                itemBuilder: (context, index) {
+                  final template = grouped[section]![index];
+                  final screenId = _screenId(template);
+                  final selected = controller.templateForScreen(screenId) == template.id;
+                  return _TemplateCard(
+                    template: template,
+                    selected: selected,
+                    onTap: () => controller.selectTemplateForScreen(
+                      screenId: screenId,
+                      templateId: template.id,
+                    ),
+                  );
+                },
+              ),
+            ],
+          ],
+        ),
+      ),
       child: Scaffold(
       appBar: AppBar(
         title: const Text('قوالب LUMA · 60'),
