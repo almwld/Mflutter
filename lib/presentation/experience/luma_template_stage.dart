@@ -184,59 +184,74 @@ class _LumaTemplateStageState extends State<LumaTemplateStage>
                 ),
               ),
             ),
-          SafeArea(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(24, 28, 24, 30),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  const Spacer(flex: 2),
-                  Text(
-                    widget.template.section.toUpperCase(),
-                    textAlign: TextAlign.center,
-                    style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                          color: accent.withOpacity(.9),
-                          letterSpacing: 3.2,
-                          fontWeight: FontWeight.w600,
-                        ),
-                  ),
-                  const SizedBox(height: 12),
-                  Text(
-                    widget.template.title,
-                    textAlign: TextAlign.center,
-                    style: titleStyle,
-                  ),
-                  if (widget.content != null) ...[
-                    const SizedBox(height: 28),
-                    Expanded(
-                      flex: 3,
-                      child: Center(
-                        child: Theme(
-                          data: Theme.of(context).copyWith(
-                            brightness: Brightness.dark,
-                            scaffoldBackgroundColor: Colors.transparent,
-                            colorScheme: Theme.of(context).colorScheme.copyWith(
-                                  brightness: Brightness.dark,
-                                  surface: const Color(0xCC101D31),
-                                  onSurface: const Color(0xFFF4F6FF),
-                                ),
-                          ),
-                          child: widget.content!,
-                        ),
+          if (widget.content != null)
+            Positioned.fill(
+              child: SafeArea(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 104, 12, 54),
+                  child: Theme(
+                    data: Theme.of(context).copyWith(
+                      brightness: Brightness.dark,
+                      scaffoldBackgroundColor: Colors.transparent,
+                      colorScheme: Theme.of(context).colorScheme.copyWith(
+                        brightness: Brightness.dark,
+                        surface: const Color(0xFF14243A),
+                        onSurface: const Color(0xFFF4F6FF),
                       ),
                     ),
-                  ] else
-                    const Spacer(flex: 3),
-                  Text(
-                    'L U M A',
-                    textAlign: TextAlign.center,
-                    style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                          color: Colors.white.withOpacity(.48),
-                          letterSpacing: 7,
-                          fontWeight: FontWeight.w500,
-                        ),
+                    child: widget.content!,
                   ),
-                ],
+                ),
+              ),
+            ),
+          Positioned(
+            top: 0,
+            left: 24,
+            right: 24,
+            child: SafeArea(
+              bottom: false,
+              child: Padding(
+                padding: const EdgeInsets.only(top: 14),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      widget.template.section.toUpperCase(),
+                      textAlign: TextAlign.center,
+                      style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                        color: accent.withOpacity(.9),
+                        letterSpacing: 3.2,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      widget.template.title,
+                      textAlign: TextAlign.center,
+                      style: titleStyle,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            child: SafeArea(
+              top: false,
+              child: Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: Text(
+                  'L U M A',
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                    color: Colors.white.withOpacity(.48),
+                    letterSpacing: 7,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
               ),
             ),
           ),
