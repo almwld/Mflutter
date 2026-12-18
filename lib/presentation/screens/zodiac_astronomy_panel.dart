@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
+import '../../core/astronomy/jpl_horizons_service.dart';
 import 'sky_observer_screen.dart';
 import '../../core/astronomy/zodiac_ephemeris.dart';
 
@@ -14,7 +15,10 @@ class ZodiacAstronomyPanel extends StatefulWidget {
 }
 class _ZodiacAstronomyPanelState extends State<ZodiacAstronomyPanel> {
   DateTime _date=DateTime.now();
-  bool _sidereal=false, _locating=false;
+  bool _sidereal=false, _locating=false, _jplLoading=false;
+  int _jplRequest=0;
+  Map<String,JplObserverPosition> _jpl=<String,JplObserverPosition>{};
+  String? _jplError;
   Position? _position;
   String? _locationError;
   int _starIndex=0;
@@ -61,7 +65,7 @@ class _ZodiacAstronomyPanelState extends State<ZodiacAstronomyPanel> {
   Color get panel=>widget.isLuma?const Color(0xFF14243A):Theme.of(context).colorScheme.surface;
   Color get accent=>widget.isLuma?const Color(0xFF91B8FF):Theme.of(context).colorScheme.primary;
   @override
-  void initState(){super.initState();_calculate();}
+  void initState(){super.initState();_calculate();_loadJpl();}
   void _calculate(){
     _sun=ZodiacEphemeris.sun(_date.toUtc());
     _moon=ZodiacEphemeris.moon(_date.toUtc());
@@ -74,6 +78,26 @@ class _ZodiacAstronomyPanelState extends State<ZodiacAstronomyPanel> {
     if(tm==null||!mounted)return;
     setState(()=>_date=DateTime(d.year,d.month,d.day,tm.hour,tm.minute));
     _calculate();
+    _loadJpl();
+  }
+  Future<void> _loadJpl() async {
+    final request=++_jplRequest;
+    setState(()=>_jplLoading=true);
+    try{
+      final data=await JplHorizonsService().fetch(
+        _date,
+        latitude:_position?.latitude,
+        longitude:_position?.longitude,
+        altitudeMeters:_position?.altitude??0,
+      );
+      if(!mounted||request!=_jplRequest)return;
+      setState((){_jpl=data;_jplError=null;});
+    }catch(error){
+      if(!mounted||request!=_jplRequest)return;
+      setState(()=>_jplError=error.toString().replaceFirst('Exception: ',''));
+    }finally{
+      if(mounted&&request==_jplRequest)setState(()=>_jplLoading=false);
+    }
   }
   Future<void> _locate() async {
     setState(()=>_locating=true);
@@ -83,7 +107,7 @@ class _ZodiacAstronomyPanelState extends State<ZodiacAstronomyPanel> {
       if(p==LocationPermission.denied)p=await Geolocator.requestPermission();
       if(p==LocationPermission.denied||p==LocationPermission.deniedForever)throw Exception('لم يُمنح إذن الموقع.');
       final v=await Geolocator.getCurrentPosition(locationSettings:const LocationSettings(accuracy:LocationAccuracy.medium));
-      if(mounted)setState(()=>_position=v);
+      if(mounted){setState(()=>_position=v);_loadJpl();}
     }catch(e){if(mounted)setState(()=>_locationError=e.toString().replaceFirst('Exception: ',''));
     }finally{if(mounted)setState(()=>_locating=false);}
   }
@@ -137,6 +161,24 @@ class _ZodiacAstronomyPanelState extends State<ZodiacAstronomyPanel> {
             p.au.toStringAsFixed(3)+' AU • '+state+' • '+(p.retrograde?'تراجع ظاهري':'حركة مباشرة')+_riseLabel(times));
         }),
         Text('حُسب التراجع بمقارنة الطول الكسوفي بيوم سابق. الكواكب محسوبة بعناصر مدارية متوسطة؛ النتائج تقريبية ولا تشمل كل الاضطرابات والكميات الظاهرية.',
+          textDirection:TextDirection.rtl,style:TextStyle(color:muted,fontSize:10,height:1.5)),
+      ])),
+      const SizedBox(height:12),
+      _heading('الرصد الدقيق من NASA / JPL Horizons',Icons.satellite_alt),
+      _card(Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+        Row(children:[
+          Expanded(child:Text(_jpl.isEmpty?'بانتظار بيانات المرصد':(_position==null?'إحداثيات مركز الأرض':'إحداثيات من موقعك الجغرافي'),
+            style:TextStyle(color:muted,fontSize:11))),
+          IconButton(onPressed:_jplLoading?null:_loadJpl,icon:Icon(Icons.refresh,color:accent),tooltip:'تحديث من JPL'),
+        ]),
+        if(_jplLoading)const LinearProgressIndicator(),
+        if(_jplError!=null)Text('تعذر جلب بيانات JPL: '+_jplError!,textDirection:TextDirection.rtl,
+          style:const TextStyle(color:Colors.amber,fontSize:11,height:1.5)),
+        if(_jpl.isEmpty&&!_jplLoading&&_jplError==null)
+          Text('يلزم اتصال بالإنترنت للحصول على المواضع الفلكية المحسوبة من JPL Horizons.',
+            textDirection:TextDirection.rtl,style:TextStyle(color:muted,fontSize:11)),
+        ..._jpl.values.map((p)=>_jplTile(p)),
+        Text('المصدر: NASA/JPL Horizons Observer Ephemeris. الإحداثيات مرتبطة بوقت UTC المختار. عند تفعيل الموقع تصبح الرؤية Topocentric، وإلا تُعرض من مركز الأرض.',
           textDirection:TextDirection.rtl,style:TextStyle(color:muted,fontSize:10,height:1.5)),
       ])),
       const SizedBox(height:12),
@@ -227,6 +269,21 @@ class _ZodiacAstronomyPanelState extends State<ZodiacAstronomyPanel> {
     if(times==null)return '';
     return ' • طلوع '+(times.$1==null?'—':_time(times.$1!))+' / غروب '+(times.$2==null?'—':_time(times.$2!));
   }
+  String _num(double n,[int digits=2])=>n.isFinite?n.toStringAsFixed(digits):'—';
+  Widget _jplTile(JplObserverPosition p)=>Padding(
+    padding:const EdgeInsets.symmetric(vertical:6),
+    child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+      Text(p.name,textDirection:TextDirection.rtl,style:TextStyle(color:fg,fontWeight:FontWeight.bold,fontSize:12)),
+      Text('RA '+ZodiacEphemeris.hours(p.raDegrees)+' • Dec '+_num(p.declination)+'° • Az '+_num(p.azimuth)+'° • Alt '+_num(p.elevation)+'°',
+        style:TextStyle(color:muted,fontSize:10)),
+      Text('المسافة '+_num(p.rangeAu,5)+' AU • استطالة '+_num(p.solarElongation)+'° • طور '+_num(p.phaseAngle)+'° • '+p.constellation,
+        textDirection:TextDirection.rtl,style:TextStyle(color:muted,fontSize:10)),
+      if(p.magnitude.isFinite||p.illuminatedPercent.isFinite)
+        Text('القدر الظاهري '+_num(p.magnitude)+' • الإضاءة '+_num(p.illuminatedPercent)+'%',
+          textDirection:TextDirection.rtl,style:TextStyle(color:muted,fontSize:10)),
+      const Divider(height:12),
+    ]),
+  );
   Widget _heading(String s,IconData i)=>Row(children:[Icon(i,color:accent,size:19),const SizedBox(width:8),Expanded(child:Text(s,textDirection:TextDirection.rtl,style:TextStyle(color:fg,fontSize:16,fontWeight:FontWeight.w800)))]);
   Widget _card(Widget child)=>Container(padding:const EdgeInsets.all(13),decoration:BoxDecoration(color:panel,borderRadius:BorderRadius.circular(16),border:Border.all(color:accent.withOpacity(.2))),child:child);
   Widget _metric(String a,String b,[Color? c])=>Padding(padding:const EdgeInsets.symmetric(vertical:4),child:Row(children:[Expanded(child:Text(a,textDirection:TextDirection.rtl,style:TextStyle(color:muted,fontSize:11))),Flexible(child:Text(b,textAlign:TextAlign.end,style:TextStyle(color:c??fg,fontSize:11,fontWeight:FontWeight.w700)))]));
