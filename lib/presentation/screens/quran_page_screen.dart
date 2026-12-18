@@ -2,6 +2,8 @@ import 'dart:convert';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import '../../core/themes/font_manager.dart';
 import '../widgets/quran_wave_text.dart';
 import '../../services/quran_source_corrections.dart';
 import '../../services/daily_streak_service.dart';
@@ -32,14 +34,37 @@ class _QuranPageScreenState extends State<QuranPageScreen> {
   bool _loading = true;
   String? _loadError;
   int _fontSize = 22;
+  MudabbirFont _selectedFont = MudabbirFont.amiri;
+  String get _verseFontFamily => FontManager.getFamily(_selectedFont);
   final ScrollController _scrollController = ScrollController();
 
   @override
   void initState() {
     super.initState();
     _loadSurah();
+    _restoreFontPreference();
   }
 
+  Future<void> _restoreFontPreference() async {
+    try {
+      final preferences = await SharedPreferences.getInstance();
+      final saved = preferences.getString('mudabbir_quran_page_font_family');
+      final font = saved == 'MudabbirOld' ? MudabbirFont.kufi : MudabbirFont.amiri;
+      if (mounted) setState(() => _selectedFont = font);
+    } catch (error) {
+      debugPrint('Could not restore Quran font preference: $error');
+    }
+  }
+
+  Future<void> _selectFont(MudabbirFont font) async {
+    setState(() => _selectedFont = font);
+    try {
+      final preferences = await SharedPreferences.getInstance();
+      await preferences.setString('mudabbir_quran_page_font_family', FontManager.getFamily(font));
+    } catch (error) {
+      debugPrint('Could not save Quran font preference: $error');
+    }
+  }
   Future<void> _loadSurah() async {
     try {
       final jsonStr = await rootBundle.loadString('assets/unified_quran.json');
@@ -95,10 +120,23 @@ class _QuranPageScreenState extends State<QuranPageScreen> {
       appBar: AppBar(
         title: Text(
           widget.surahName,
-          style: const TextStyle(color: _parchmentAccent, fontFamily: 'Amiri'),
+          style: TextStyle(color: _parchmentAccent, fontFamily: _verseFontFamily),
         ),
         backgroundColor: _parchmentSurface,
         actions: [
+          PopupMenuButton<MudabbirFont>(
+            tooltip: 'اختيار خط المصحف',
+            initialValue: _selectedFont,
+            onSelected: _selectFont,
+            itemBuilder: (context) => const [
+              PopupMenuItem(value: MudabbirFont.amiri, child: Text('خط أميري')),
+              PopupMenuItem(
+                value: MudabbirFont.kufi,
+                child: Text('الكوفي العتيق', style: TextStyle(fontFamily: 'MudabbirOld')),
+              ),
+            ],
+            icon: const Icon(Icons.font_download_outlined, color: _parchmentAccent),
+          ),
           IconButton(
             icon: const Icon(Icons.text_increase, color: _parchmentAccent),
             onPressed: () => setState(() => _fontSize = (_fontSize + 2).clamp(16, 32).toInt()),
@@ -152,8 +190,8 @@ class _QuranPageScreenState extends State<QuranPageScreen> {
                           text: text,
                           style: TextStyle(
                             fontSize: _fontSize.toDouble(),
-                            fontFamily: 'Amiri',
-                            fontWeight: FontWeight.bold,
+                            fontFamily: _verseFontFamily,
+                            fontWeight: _selectedFont == MudabbirFont.kufi ? FontWeight.normal : FontWeight.bold,
                             color: _parchmentText,
                             height: 1.8,
                           ),
