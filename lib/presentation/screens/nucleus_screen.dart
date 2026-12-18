@@ -1,3 +1,4 @@
+import '../experience/luma_screen_experience.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import '../../core/constants/app_colors.dart';
@@ -56,7 +57,7 @@ class _NucleusScreenState extends State<NucleusScreen> with SingleTickerProvider
   @override
   Widget build(BuildContext context) {
     final sciences = _core.getSciences();
-    return Scaffold(
+    return LumaScreenExperience(screenId: 'nucleus_screen', child: Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(title: const Text('النواة المركزية'), backgroundColor: AppColors.primaryNavy),
       body: ListView(padding: const EdgeInsets.all(16), children: [
@@ -88,7 +89,7 @@ class _NucleusScreenState extends State<NucleusScreen> with SingleTickerProvider
         const SizedBox(height: 16),
         const Text('وجود تعريف لوكيل لا يعني أنه يعمل باستمرار. التدريب والمستشعرات لا تُعرض كميزات نشطة إلا بعد توفر تنفيذ فعلي وصلاحيات لازمة.', textDirection: TextDirection.rtl, style: TextStyle(color: Colors.white60, height: 1.6, fontSize: 12)),
       ]),
-    );
+    ));
   }
 
   Widget _status(String title, String value, String detail) => Card(
