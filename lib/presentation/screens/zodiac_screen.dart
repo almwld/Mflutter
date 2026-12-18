@@ -1,3 +1,4 @@
+import '../experience/luma_screen_experience.dart';
 import 'package:flutter/material.dart';
 import '../../core/constants/app_dimensions.dart';
 
@@ -28,7 +29,7 @@ class ZodiacScreen extends StatelessWidget {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
 
-    return Scaffold(
+    return LumaScreenExperience(screenId: 'zodiac_screen', child: Scaffold(
       backgroundColor: theme.scaffoldBackgroundColor,
       appBar: AppBar(
         backgroundColor: colors.surface,
@@ -47,7 +48,7 @@ class ZodiacScreen extends StatelessWidget {
           _buildSignsGrid(signs, context),
         ],
       ),
-    );
+    ));
   }
 
   Widget _buildElementsLegend(BuildContext context) {
