@@ -1,3 +1,4 @@
+import '../experience/luma_screen_experience.dart';
 import 'package:flutter/material.dart';
 import '../../core/constants/app_colors.dart';
 import '../../services/time_capsule_service.dart';
@@ -15,7 +16,7 @@ class _AdvancedTechScreenState extends State<AdvancedTechScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return LumaScreenExperience(screenId: 'advanced_tech_screen', child: Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(title: Text('تقنيات متقدمة', style: TextStyle(color: AppColors.primaryGold)), backgroundColor: AppColors.primaryNavy),
       body: ListView(padding: EdgeInsets.all(16), children: [
@@ -65,7 +66,7 @@ class _AdvancedTechScreenState extends State<AdvancedTechScreen> {
 
         ]))),
       ]),
-    );
+    ));
   }
 
   Widget _buildFreqButton(String label, VoidCallback onTap) {
