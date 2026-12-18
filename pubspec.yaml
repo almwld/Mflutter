@@ -75,6 +75,15 @@ flutter:
     - family: MudabbirOld
       fonts:
         - asset: assets/fonts/MudabbirOld.ttf
+    - family: Qahiri
+      fonts:
+        - asset: assets/fonts/Qahiri-Regular.ttf
+    - family: Raqq
+      fonts:
+        - asset: assets/fonts/Raqq.ttf
+    - family: RaqqSura
+      fonts:
+        - asset: assets/fonts/RaqqSura.ttf
     - family: NotoSansEgyptianHieroglyphs
       fonts:
         - asset: assets/fonts/NotoSansEgyptianHieroglyphs-Regular.ttf

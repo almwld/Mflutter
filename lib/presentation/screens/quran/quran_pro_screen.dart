@@ -8,7 +8,7 @@ import '../../../services/musnad_quran_service.dart';
 import '../../../services/hieroglyphic_quran_service.dart';
 import '../../../services/quran_source_corrections.dart';
 
-enum QuranDisplayMode { uthmaniGold, musnadAncient, dotless, kufi, hieroglyphic }
+enum QuranDisplayMode { uthmaniGold, musnadAncient, dotless, kufi, qahiri, raqq, hieroglyphic }
 
 /// 📖 شاشة القرآن الاحترافية — 5 أنماط عرض
 class QuranProScreen extends StatefulWidget {
@@ -101,7 +101,13 @@ class _QuranProScreenState extends State<QuranProScreen>
     });
   }
 
-  String _transform(String text) => TextTransformer.transform(text, switch (_mode) { QuranDisplayMode.musnadAncient => 'musnad', QuranDisplayMode.dotless => 'dotless', QuranDisplayMode.kufi => 'dotless', QuranDisplayMode.hieroglyphic => 'hieroglyphic', _ => 'uthmani', });
+  String _transform(String text) => switch (_mode) {
+    QuranDisplayMode.musnadAncient => TextTransformer.toMusnad(text),
+    QuranDisplayMode.dotless || QuranDisplayMode.kufi => TextTransformer.toDotless(text),
+    QuranDisplayMode.qahiri => TextTransformer.toDotlessPreservingMarks(text),
+    QuranDisplayMode.raqq || QuranDisplayMode.uthmaniGold => text,
+    QuranDisplayMode.hieroglyphic => TextTransformer.toHieroglyphic(text),
+  };
 
   TextStyle _textStyle() {
     return TextStyle(
@@ -112,10 +118,15 @@ class _QuranProScreenState extends State<QuranProScreen>
               ? 'NotoSansEgyptianHieroglyphs'
               : _mode == QuranDisplayMode.kufi
                   ? 'MudabbirOld'
-                  : 'Amiri',
-      fontWeight: _mode == QuranDisplayMode.kufi
+                  : _mode == QuranDisplayMode.qahiri
+                      ? 'Qahiri'
+                      : _mode == QuranDisplayMode.raqq
+                          ? 'Raqq'
+                          : 'Amiri',
+      fontWeight: _mode == QuranDisplayMode.kufi || _mode == QuranDisplayMode.qahiri || _mode == QuranDisplayMode.raqq
           ? FontWeight.normal
           : FontWeight.bold,
+      fontFeatures: _mode == QuranDisplayMode.raqq ? const [FontFeature.enable('ss01')] : null,
       color: _mode == QuranDisplayMode.uthmaniGold
           ? const Color(0xFFFFD700)
           : _mode == QuranDisplayMode.musnadAncient
@@ -227,7 +238,9 @@ class _QuranProScreenState extends State<QuranProScreen>
             _modeButton('عثماني', QuranDisplayMode.uthmaniGold, '🕌'),
             _modeButton('المسند', QuranDisplayMode.musnadAncient, '𐩱'),
             _modeButton('بدون نقاط', QuranDisplayMode.dotless, 'ٮ'),
-            _modeButton('الكوفي القديم العتيق', QuranDisplayMode.kufi, '│'),
+            _modeButton('كوفي مُدبّر', QuranDisplayMode.kufi, '│'),
+            _modeButton('قاهري', QuranDisplayMode.qahiri, 'ق'),
+            _modeButton('رَقّ', QuranDisplayMode.raqq, 'ر'),
             _modeButton('هيلوغريفية', QuranDisplayMode.hieroglyphic, '𓂝'),
             const SizedBox(width: 16),
             // أزرار التحكم

@@ -8,7 +8,7 @@ import '../../../services/quran_page_theme_service.dart';
 import '../../../services/text_transformer.dart';
 import '../../widgets/quran_wave_text.dart';
 
-enum MushafVariantMode { uthmani, musnad, dotless, dotlessPlain, kufi, hieroglyphic }
+enum MushafVariantMode { uthmani, musnad, dotless, dotlessPlain, qahiri, raqq, kufi, hieroglyphic }
 
 class MushafVariantScreen extends StatefulWidget {
   const MushafVariantScreen({super.key, required this.initialPage});
@@ -75,9 +75,13 @@ class _MushafVariantScreenState extends State<MushafVariantScreen> {
         return TextTransformer.toDotlessPreservingMarks(text);
       case MushafVariantMode.dotlessPlain:
         return TextTransformer.toDotless(text);
+      case MushafVariantMode.qahiri:
+        return TextTransformer.toDotlessPreservingMarks(text);
+      case MushafVariantMode.raqq:
+        // Raqq uses OpenType ss01 for its documented dotless manuscript forms.
+        // Keep canonical letters so the font can shape them.
+        return text;
       case MushafVariantMode.kufi:
-        // The historic Old Kufi face is a dotless script: prepare its glyph
-        // sequence for that face, rather than rendering it through Amiri.
         return TextTransformer.toDotless(text);
       case MushafVariantMode.hieroglyphic:
         return TextTransformer.toHieroglyphic(text);
@@ -94,8 +98,12 @@ class _MushafVariantScreenState extends State<MushafVariantScreen> {
         return 'بدون نقاط مع التشكيل';
       case MushafVariantMode.dotlessPlain:
         return 'بدون نقاط أو تشكيل';
+      case MushafVariantMode.qahiri:
+        return 'قاهري — كوفي مخطوط';
+      case MushafVariantMode.raqq:
+        return 'رَقّ — كوفي مصحفي مبكر';
       case MushafVariantMode.kufi:
-        return 'الكوفي القديم العتيق — بدون نقاط';
+        return 'كوفي مُدبّر المخصص — بدون نقاط';
       case MushafVariantMode.hieroglyphic:
         return 'هيروغليفي';
     }
@@ -215,7 +223,9 @@ class _MushafVariantScreenState extends State<MushafVariantScreen> {
                 (MushafVariantMode.musnad, 'المسند', 'حروف المسند مع تثبيت مواضع السطور'),
                 (MushafVariantMode.dotless, 'بدون نقاط مع التشكيل', 'إزالة نقاط الحروف مع إبقاء علامات التشكيل'),
                 (MushafVariantMode.dotlessPlain, 'بدون نقاط أو تشكيل', 'إزالة نقاط الحروف وعلامات التشكيل من العرض فقط'),
-                (MushafVariantMode.kufi, 'الكوفي القديم العتيق — بدون نقاط', 'الخط العتيق الأصلي مع إزالة نقاط الحروف وعلامات التشكيل للعرض'),
+                (MushafVariantMode.qahiri, 'قاهري — كوفي مخطوط', 'خط قاهري المستوحى من الكوفي المخطوط؛ إزالة النقاط في طبقة العرض مع إبقاء التشكيل'),
+                (MushafVariantMode.raqq, 'رَقّ — كوفي مصحفي مبكر', 'محاكاة مصاحف القرن الثالث الهجري، مع تفعيل ss01 لإهمال نقاط الإعجام'),
+                (MushafVariantMode.kufi, 'كوفي مُدبّر المخصص — بدون نقاط', 'الخط المخصص المضمّن في مُدبّر'),
                 (MushafVariantMode.hieroglyphic, 'هيروغليفي', 'رموز هيروغليفية داخل تخطيط السطور نفسه'),
               ])
                 ListTile(
@@ -293,6 +303,10 @@ class _VariantPage extends StatelessWidget {
       case MushafVariantMode.dotless:
       case MushafVariantMode.dotlessPlain:
         return 'Amiri';
+      case MushafVariantMode.qahiri:
+        return 'Qahiri';
+      case MushafVariantMode.raqq:
+        return 'Raqq';
       case MushafVariantMode.kufi:
         return 'MudabbirOld';
       case MushafVariantMode.hieroglyphic:
@@ -352,6 +366,7 @@ class _VariantPage extends StatelessWidget {
                                 line: lines[lineIndex],
                                 transform: transform,
                                 fontFamily: _fontFamily,
+                                mode: mode,
                                 gold: gold,
                                 sequenceWordCount: sequenceWordCount,
                                 sequenceWordOffset: lines.take(lineIndex).fold<int>(
@@ -376,6 +391,7 @@ class _FixedMushafLine extends StatelessWidget {
     required this.line,
     required this.transform,
     required this.fontFamily,
+    required this.mode,
     required this.gold,
     required this.sequenceWordCount,
     required this.sequenceWordOffset,
@@ -384,6 +400,7 @@ class _FixedMushafLine extends StatelessWidget {
   final MushafVariantLine line;
   final String Function(String) transform;
   final String fontFamily;
+  final MushafVariantMode mode;
   final Color gold;
   final int sequenceWordCount;
   final int sequenceWordOffset;
@@ -450,7 +467,8 @@ class _FixedMushafLine extends StatelessWidget {
         final style = TextStyle(
           fontFamily: fontFamily,
           fontSize: mode == MushafVariantMode.kufi ? 23 : 21,
-          fontWeight: mode == MushafVariantMode.kufi ? FontWeight.normal : FontWeight.w700,
+          fontWeight: mode == MushafVariantMode.kufi || mode == MushafVariantMode.raqq || mode == MushafVariantMode.qahiri ? FontWeight.normal : FontWeight.w700,
+          fontFeatures: mode == MushafVariantMode.raqq ? const [FontFeature.enable('ss01')] : null,
           color: gold,
           height: 1.0,
         );

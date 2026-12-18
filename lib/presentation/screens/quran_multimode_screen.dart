@@ -5,7 +5,7 @@ import '../../services/text_transformer.dart';
 import '../../services/quran_source_corrections.dart';
 
 /// 📖 شاشة المصحف — ٤ خطوط × ٣ خلفيات
-enum QuranMode { musnad, oldArabic, uthmaniGold, hieroglyphic }
+enum QuranMode { musnad, oldArabic, qahiri, raqq, uthmaniGold, hieroglyphic }
 enum QuranBackground { navy, brown, black }
 
 class QuranMultiModeScreen extends StatefulWidget {
@@ -34,7 +34,9 @@ class _QuranMultiModeScreenState extends State<QuranMultiModeScreen> {
   // ═══════════════════════════════════════
   static const Map<QuranMode, String> modeNames = {
     QuranMode.musnad: 'المسند 𐩱',
-    QuranMode.oldArabic: 'الكوفي القديم العتيق — بدون نقاط',
+    QuranMode.oldArabic: 'كوفي مُدبّر المخصص',
+    QuranMode.qahiri: 'قاهري — كوفي مخطوط',
+    QuranMode.raqq: 'رَقّ — كوفي مصحفي مبكر',
     QuranMode.uthmaniGold: 'عثماني',
     QuranMode.hieroglyphic: 'هيلوغريفي 𓀀',
   };
@@ -42,6 +44,8 @@ class _QuranMultiModeScreenState extends State<QuranMultiModeScreen> {
   static const Map<QuranMode, IconData> modeIcons = {
     QuranMode.musnad: Icons.history,
     QuranMode.oldArabic: Icons.text_fields,
+    QuranMode.qahiri: Icons.draw_rounded,
+    QuranMode.raqq: Icons.menu_book_rounded,
     QuranMode.uthmaniGold: Icons.auto_awesome,
     QuranMode.hieroglyphic: Icons.museum,
   };
@@ -49,6 +53,8 @@ class _QuranMultiModeScreenState extends State<QuranMultiModeScreen> {
   static const Map<QuranMode, String> modeFonts = {
     QuranMode.musnad: 'Musnad',
     QuranMode.oldArabic: 'MudabbirOld',
+    QuranMode.qahiri: 'Qahiri',
+    QuranMode.raqq: 'Raqq',
     QuranMode.uthmaniGold: 'Amiri',
     QuranMode.hieroglyphic: 'NotoSansEgyptianHieroglyphs',
   };
@@ -59,6 +65,8 @@ class _QuranMultiModeScreenState extends State<QuranMultiModeScreen> {
   static const Map<QuranMode, Color> modeColors = {
     QuranMode.musnad: Color(0xFFDAA520),       // ذهبي برونزي
     QuranMode.oldArabic: Color(0xFFFFD700),    // ذهبي صافي
+    QuranMode.qahiri: Color(0xFFD6B56D),
+    QuranMode.raqq: Color(0xFFD6B56D),
     QuranMode.uthmaniGold: Color(0xFFFFEC8B),  // ذهبي فاتح
     QuranMode.hieroglyphic: Color(0xFFFFB347), // ذهبي فرعوني
   };
@@ -124,6 +132,10 @@ class _QuranMultiModeScreenState extends State<QuranMultiModeScreen> {
         return TextTransformer.toMusnad(text);
       case QuranMode.oldArabic:
         return TextTransformer.toDotless(text);
+      case QuranMode.qahiri:
+        return TextTransformer.toDotlessPreservingMarks(text);
+      case QuranMode.raqq:
+        return text;
       case QuranMode.hieroglyphic:
         return _toHiero(text);
       case QuranMode.uthmaniGold:
@@ -135,14 +147,17 @@ class _QuranMultiModeScreenState extends State<QuranMultiModeScreen> {
   TextStyle _getTextStyle() {
     return TextStyle(
       fontSize: _currentMode == QuranMode.musnad ? 28 :
-                _currentMode == QuranMode.hieroglyphic ? 30 : 22,
+                _currentMode == QuranMode.hieroglyphic ? 30 :
+                _currentMode == QuranMode.raqq ? 25 : 22,
       fontFamily: modeFonts[_currentMode],
+      fontFeatures: _currentMode == QuranMode.raqq ? const [FontFeature.enable('ss01')] : null,
       fontWeight: _currentMode == QuranMode.uthmaniGold ? FontWeight.bold : FontWeight.normal,
       color: modeColors[_currentMode],
       height: 2.2,
       letterSpacing: _currentMode == QuranMode.musnad ? 4 :
                      _currentMode == QuranMode.hieroglyphic ? 6 :
-                     _currentMode == QuranMode.oldArabic ? 0.5 : 1.5,
+                     _currentMode == QuranMode.oldArabic ? 0.5 :
+                     _currentMode == QuranMode.raqq ? 0.0 : 1.5,
     );
   }
 
