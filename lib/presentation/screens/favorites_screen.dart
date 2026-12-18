@@ -76,7 +76,75 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
 
-    return LumaScreenExperience(screenId: 'favorites_screen', child: Scaffold(
+    return LumaScreenExperience(
+      screenId: 'favorites_screen',
+      lumaContentBuilder: (context) {
+        if (_loading) return const Center(child: CircularProgressIndicator());
+        if (_error != null) {
+          return Center(
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(_error!, textAlign: TextAlign.center, textDirection: TextDirection.rtl),
+                  const SizedBox(height: 12),
+                  FilledButton.icon(
+                    onPressed: () {
+                      setState(() => _loading = true);
+                      _loadBookmarks();
+                    },
+                    icon: const Icon(Icons.refresh),
+                    label: const Text('إعادة المحاولة'),
+                  ),
+                ],
+              ),
+            ),
+          );
+        }
+        if (_bookmarks.isEmpty) {
+          return const Center(
+            child: Text('لا توجد آيات محفوظة بعد', textDirection: TextDirection.rtl),
+          );
+        }
+        return ListView.separated(
+          padding: const EdgeInsets.all(16),
+          itemCount: _bookmarks.length,
+          separatorBuilder: (_, __) => const SizedBox(height: 10),
+          itemBuilder: (context, index) {
+            final bookmark = _bookmarks[index];
+            final surah = (bookmark['surah'] as num).toInt();
+            final ayah = (bookmark['ayah'] as num).toInt();
+            return Card(
+              color: colors.surface.withOpacity(.88),
+              child: ListTile(
+                onTap: () => _openBookmark(bookmark),
+                title: Text(
+                  (bookmark['text'] as String?) ?? '',
+                  style: theme.textTheme.bodyLarge?.copyWith(
+                    fontFamily: 'Amiri',
+                    height: 1.8,
+                  ),
+                  textDirection: TextDirection.rtl,
+                  maxLines: 3,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                subtitle: Text(
+                  'سورة $surah • الآية $ayah • صفحة ${MushafSource.pageForVerse(surah, ayah)}',
+                  textDirection: TextDirection.rtl,
+                  style: TextStyle(color: colors.primary),
+                ),
+                trailing: IconButton(
+                  tooltip: 'حذف من المفضلة',
+                  icon: Icon(Icons.delete_outline_rounded, color: colors.error),
+                  onPressed: () => _removeBookmark(bookmark),
+                ),
+              ),
+            );
+          },
+        );
+      },
+      child: Scaffold(
       backgroundColor: theme.scaffoldBackgroundColor,
       appBar: AppBar(
         title: const Text('المفضلة'),
