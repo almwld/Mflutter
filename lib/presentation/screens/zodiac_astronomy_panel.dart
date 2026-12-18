@@ -62,7 +62,8 @@ class _ZodiacAstronomyPanelState extends State<ZodiacAstronomyPanel> {
     _Star('Dabih','دَبِيح','الجدي',20.3502,-14.7814,328,3.05,'نظام نجمي متعدد في الجدي.'),
     _Star('Sadalsuud','سعد السعود','الدلو',21.5259,-5.5712,540,2.90,'اسم عربي تقليدي في كوكبة الدلو.'),
     _Star('Sadalmelik','سعد الملك','الدلو',22.0964,-0.3198,520,2.96,'اسم عربي تقليدي يعني حظ الملك.'), 
-    _Star('Alrescha','الرِشاء','الحوت',2.0341,2.7638,139,3.82,'يربط خيطَي سمكتي الحوت في الرسم التقليدي.')
+    _Star('Alrescha','الرِشاء','الحوت',2.0341,2.7638,139,3.82,'يربط خيطَي سمكتي الحوت في الرسم التقليدي.'),
+    _Star('Alpherg','الفَرغ','الحوت',1.524,15.345,294,3.62,'نجم عملاق في كوكبة الحوت، ويعرف أيضاً بإيتا الحوت.')
   ];
   Color get fg=>widget.isLuma?const Color(0xFFF2F5FC):Theme.of(context).colorScheme.onSurface;
   Color get muted=>fg.withOpacity(.68);
@@ -356,7 +357,7 @@ class _SkyPainter extends CustomPainter{
    canvas.drawPath(path,borderPaint);
   }
   final links=Paint()..color=accent.withOpacity(.3)..strokeWidth=1;
-  const pairs=<(int,int)>[(0,1),(2,3),(4,19),(7,23),(8,24),(9,25),(11,12),(13,14),(15,16),(17,18),(20,5),(21,22),(26,27),(28,29),(14,30)];
+  const pairs=<(int,int)>[(0,1),(2,3),(4,19),(7,23),(8,24),(9,25),(15,16),(17,18),(20,5),(21,22),(26,27),(28,29),(30,31)];
   for(final p in pairs){final a=stars[p.$1],b=stars[p.$2];canvas.drawLine(_point(a,size),_point(b,size),links);}
   for(var i=0;i<stars.length;i++){
    final s=stars[i],pt=_point(s,size),r=(3.5-s.mag.clamp(-.5,3)*.6).clamp(1.2,4.5);
