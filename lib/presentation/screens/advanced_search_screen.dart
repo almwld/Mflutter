@@ -1,3 +1,4 @@
+import '../experience/luma_screen_experience.dart';
 import 'package:flutter/material.dart';
 import '../../services/quran_loader_service.dart';
 import '../../services/mushaf_source.dart';
@@ -95,7 +96,7 @@ class _AdvancedSearchScreenState extends State<AdvancedSearchScreen> {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
 
-    return Scaffold(
+    return LumaScreenExperience(screenId: 'advanced_search_screen', child: Scaffold(
       appBar: AppBar(title: const Text('بحث في القرآن')),
       body: Column(
         children: [
@@ -181,6 +182,6 @@ class _AdvancedSearchScreenState extends State<AdvancedSearchScreen> {
           ),
         ],
       ),
-    );
+    ));
   }
 }
