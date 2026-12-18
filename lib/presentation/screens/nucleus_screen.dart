@@ -57,7 +57,70 @@ class _NucleusScreenState extends State<NucleusScreen> with SingleTickerProvider
   @override
   Widget build(BuildContext context) {
     final sciences = _core.getSciences();
-    return LumaScreenExperience(screenId: 'nucleus_screen', child: Scaffold(
+    return LumaScreenExperience(
+      screenId: 'nucleus_screen',
+      lumaContentBuilder: (context) => SizedBox.expand(
+        child: ListView(
+          padding: const EdgeInsets.all(18),
+          children: [
+            Container(
+              padding: const EdgeInsets.all(20),
+              decoration: BoxDecoration(
+                color: AppColors.primaryNavy,
+                borderRadius: BorderRadius.circular(24),
+                border: Border.all(color: AppColors.primaryGold.withOpacity(.35)),
+              ),
+              child: Column(
+                children: [
+                  AnimatedBuilder(
+                    animation: _pulse,
+                    builder: (_, __) => Transform.scale(
+                      scale: .94 + _pulse.value * .08,
+                      child: const Icon(Icons.psychology_alt_rounded, size: 82, color: AppColors.primaryGold),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  const Text('مُدَبِّر Visual Core', style: TextStyle(color: AppColors.primaryGold, fontSize: 21, fontWeight: FontWeight.bold)),
+                  const SizedBox(height: 8),
+                  Text(
+                    _core.isInitializing ? 'جارٍ تجهيز النواة…' :
+                        (_core.isInitialized ? 'النواة مهيأة · ${_core.source}' : 'لم تكتمل التهيئة'),
+                    textAlign: TextAlign.center,
+                    textDirection: TextDirection.rtl,
+                    style: const TextStyle(color: Colors.white70),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 12),
+            _status('سجل الوكلاء', '${_core.uniqueAgentCount} وكيلًا معرّفًا', 'تعريفات السجل ليست عدد الوكلاء النشطين أثناء التنفيذ.'),
+            _status('المعرفة المحلية', _core.knowledgeReady ? 'جاهزة' : 'لم تجهز بالكامل',
+                '${_core.indexedDocumentCount} مستندًا · ${_core.loadedKnowledgeSources.length} مصادر محمّلة'),
+            _status('النموذج المحلي', _core.isModelLoaded ? 'محمّل وجاهز' : 'غير محمّل', _core.modelStatus),
+            FilledButton.icon(
+              onPressed: _working || _core.isModelLoaded ? null : _importAndLoad,
+              icon: const Icon(Icons.file_open_rounded),
+              label: const Text('استيراد نموذج GGUF وتشغيله'),
+            ),
+            const SizedBox(height: 8),
+            OutlinedButton.icon(
+              onPressed: _working || _core.isModelLoaded ? null : _loadExisting,
+              icon: const Icon(Icons.play_circle_outline_rounded),
+              label: const Text('تشغيل النموذج المستورد سابقًا'),
+            ),
+            if (_core.error != null) _status('تنبيه تشخيصي', 'تحتاج إلى مراجعة', _core.error!),
+            const SizedBox(height: 12),
+            Text('المجالات المسجلة', style: Theme.of(context).textTheme.titleMedium),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: _core.getSciences().map((item) =>
+                Chip(label: Text((item['name'] ?? item['id'] ?? 'مجال').toString()))).toList(),
+            ),
+          ],
+        ),
+      ),
+      child: Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(title: const Text('النواة المركزية'), backgroundColor: AppColors.primaryNavy),
       body: ListView(padding: const EdgeInsets.all(16), children: [
