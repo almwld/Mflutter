@@ -80,6 +80,32 @@ class _ChatScreenState extends State<ChatScreen> {
         animation: _chat,
         builder: (context, _) => Column(
           children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(10, 4, 10, 0),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.end,
+                children: [
+                  IconButton(
+                    tooltip: 'فحص النموذج المحلي',
+                    onPressed: _checkingModel ? null : _checkModel,
+                    icon: _checkingModel
+                        ? const SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : Icon(_chat.hasActiveLocalModel
+                            ? Icons.cloud_done
+                            : Icons.cloud_off),
+                  ),
+                  IconButton(
+                    tooltip: 'مسح المحادثة',
+                    onPressed: _chat.loading ? null : _chat.clearChat,
+                    icon: const Icon(Icons.delete_outline),
+                  ),
+                ],
+              ),
+            ),
             _modelBanner(),
             Expanded(
               child: _chat.messages.isEmpty
