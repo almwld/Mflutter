@@ -329,8 +329,8 @@ class _LumaNetworkPainter extends CustomPainter {
     final dustPaint = Paint()..style = PaintingStyle.fill;
     for (var i = 0; i < density * 9; i++) {
       final seed = i * 12.9898;
-      final x = (math.sin(seed * 78.233) * 43758.5453).abs() % 1;
-      final y = (math.sin(seed * 39.425 + 17) * 24634.6345).abs() % 1;
+      final x = ((math.sin(seed * 78.233) * 43758.5453).abs() % 1).toDouble();
+      final y = ((math.sin(seed * 39.425 + 17) * 24634.6345).abs() % 1).toDouble();
       final twinkle = .35 + .65 * (.5 + .5 * math.sin(progress * math.pi * 2 + i * .91));
       dustPaint.color = (i % 7 == 0 ? palette.secondary : Colors.white).withOpacity(.12 + twinkle * .38);
       final drift = math.sin(progress * math.pi * 2 + i * .37) * (2 + i % 5);
@@ -405,6 +405,26 @@ class _LumaNetworkPainter extends CustomPainter {
           2.4 + i * .7,
           Paint()..color = accent.withOpacity(.8),
         );
+      }
+    } else if (profile == LumaPhysicsProfile.knowledgeGraph) {
+      final constellationPaint = Paint()
+        ..color = palette.secondary.withOpacity(.18)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = .8;
+      final center = Offset(size.width * .5, size.height * .48);
+      for (var ring = 0; ring < 3; ring++) {
+        final rect = Rect.fromCenter(
+          center: center,
+          width: size.width * (.24 + ring * .20),
+          height: size.height * (.12 + ring * .12),
+        );
+        canvas.drawArc(rect, progress * math.pi * 2 + ring, math.pi * 1.35,
+            false, constellationPaint);
+        final angle = progress * math.pi * 2 * (ring.isEven ? 1 : -1) + ring * 1.7;
+        final node = center + Offset(math.cos(angle) * rect.width * .5,
+            math.sin(angle) * rect.height * .5);
+        canvas.drawCircle(node, 2.2 + ring * .6,
+            Paint()..color = palette.accent.withOpacity(.82));
       }
     } else if (profile == LumaPhysicsProfile.fluid) {
       for (var band = 0; band < 4; band++) {
