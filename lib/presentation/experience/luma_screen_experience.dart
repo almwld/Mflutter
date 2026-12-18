@@ -336,36 +336,29 @@ class _LumaScreenExperienceState extends State<LumaScreenExperience>
           // and hit target from the visible presentation while LUMA is active.
           Offstage(offstage: true, child: widget.child),
           Positioned.fill(
-            child: template!.physics == LumaPhysicsProfile.none
-                ? stage
-                : Stack(
-                    fit: StackFit.expand,
-                    children: [
-                      stage,
-                      Positioned.fill(
-                        child: template.physics == LumaPhysicsProfile.fluid
-                            ? LumaSoftBodyOverlay(
-                                quality: quality,
-                                accent: accent,
-                                seed: template!.id.hashCode,
-                              )
-                            : LumaJoltPhysicsOverlay(
-                                physics: template!.physics,
-                                quality: quality,
-                                accent: accent,
-                                seed: template.id.hashCode,
-                              ),
-                      ),
-                    ],
-                  ),
-          ),
-          Positioned.fill(
             child: _LumaTouchFeedback(
-              profile: template.interaction,
+              profile: template!.interaction,
               accent: accent,
-              child: const SizedBox.expand(),
+              child: stage,
             ),
           ),
+          if (template.physics != LumaPhysicsProfile.none)
+            Positioned.fill(
+              child: IgnorePointer(
+                child: template.physics == LumaPhysicsProfile.fluid
+                    ? LumaSoftBodyOverlay(
+                        quality: quality,
+                        accent: accent,
+                        seed: template.id.hashCode,
+                      )
+                    : LumaJoltPhysicsOverlay(
+                        physics: template.physics,
+                        quality: quality,
+                        accent: accent,
+                        seed: template.id.hashCode,
+                      ),
+              ),
+            ),
         ],
       );
     }
