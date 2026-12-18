@@ -25,7 +25,25 @@ class NumbersScreen extends StatelessWidget {
       {'number': '10', 'name': 'العشرة', 'meaning': 'العشرة والكمال', 'element': 'الروح'},
     ];
 
-    return LumaScreenExperience(screenId: 'numbers_screen', child: Scaffold(
+    return LumaScreenExperience(
+      screenId: 'numbers_screen',
+      lumaContentBuilder: (context) => SizedBox.expand(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(AppDimensions.paddingMedium),
+          child: Column(
+            children: [
+              _buildSymbolicDisclaimer(context),
+              const SizedBox(height: AppDimensions.paddingMedium),
+              _buildNumbersChart(numbers),
+              const SizedBox(height: AppDimensions.paddingLarge),
+              _buildSignificanceSection(),
+              const SizedBox(height: AppDimensions.paddingLarge),
+              _buildSacredNumbersSection(),
+            ],
+          ),
+        ),
+      ),
+      child: Scaffold(
       backgroundColor: AppColors.backgroundDark,
       appBar: AppBar(
         backgroundColor: AppColors.primaryNavy,
