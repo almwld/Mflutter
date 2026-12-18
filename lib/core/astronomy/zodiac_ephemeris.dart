@@ -91,13 +91,29 @@ class ZodiacEphemeris {
     }).toList(growable:false);
   }
   static (DateTime?,DateTime?) sunrise(DateTime day,double lat,double lon,double dec) {
-    final hc=-math.tan(rad(lat))*math.tan(rad(dec));
-    if(hc < -1 || hc > 1) return (null,null);
-    final h=deg(math.acos(hc));
-    final noon=DateTime.utc(day.year,day.month,day.day,12).subtract(Duration(
-      minutes:(4*lon+sun(DateTime.utc(day.year,day.month,day.day,12)).equationOfTime).round()));
-    final half=Duration(minutes:(4*h).round());
-    return (noon.subtract(half).toLocal(),noon.add(half).toLocal());
+    final s=sun(day.toUtc());
+    return riseSet(day,lat,lon,s.ra,s.dec);
+  }
+
+  /// Approximate geometric rise/set for any equatorial position.
+  /// Uses a standard horizon of -0.566 degrees and mean sidereal rotation.
+  static (DateTime?,DateTime?) riseSet(DateTime day,double lat,double lon,double ra,double dec) {
+    final latitude=rad(lat), declination=rad(dec), horizon=rad(-.566);
+    final denominator=math.cos(latitude)*math.cos(declination);
+    if(denominator.abs()<1e-9)return (null,null);
+    final hourCos=(math.sin(horizon)-math.sin(latitude)*math.sin(declination))/denominator;
+    if(hourCos < -1 || hourCos > 1)return (null,null);
+    final hourAngle=deg(math.acos(hourCos));
+    final midnight=DateTime.utc(day.year,day.month,day.day);
+    final dayNumber=jd(midnight)-2451545.0;
+    final t=dayNumber/36525;
+    final gmst=norm(280.46061837+360.98564736629*dayNumber+
+      .000387933*t*t-t*t*t/38710000);
+    final localSidereal=norm(gmst+lon);
+    final transitHours=norm(ra-localSidereal)/15.0410686;
+    final transit=midnight.add(Duration(seconds:(transitHours*3600).round()));
+    final half=Duration(seconds:(hourAngle/15.0410686*3600).round());
+    return (transit.subtract(half).toLocal(),transit.add(half).toLocal());
   }
   static String hours(double degrees) {
     final m=(norm(degrees)/15*60).round()%(24*60);
