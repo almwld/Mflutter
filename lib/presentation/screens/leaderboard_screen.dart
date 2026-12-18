@@ -9,7 +9,52 @@ class LeaderboardScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return LumaScreenExperience(screenId: 'leaderboard_screen', child: Scaffold(
+    return LumaScreenExperience(
+      screenId: 'leaderboard_screen',
+      lumaContentBuilder: (context) => FutureBuilder<LocalActivitySummary>(
+        future: const LocalActivitySummaryService().load(),
+        builder: (context, snapshot) {
+          if (snapshot.connectionState != ConnectionState.done) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          if (snapshot.hasError || !snapshot.hasData) {
+            return const Center(
+              child: Padding(
+                padding: EdgeInsets.all(24),
+                child: Text(
+                  'تعذر تحميل إنجازاتك المحلية.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: Colors.white70),
+                ),
+              ),
+            );
+          }
+          final activity = snapshot.data!;
+          return ListView(
+            padding: const EdgeInsets.all(20),
+            children: [
+              const Text(
+                'لا توجد لوحة متصدرين جماعية؛ هذه بيانات الجهاز فقط.',
+                textDirection: TextDirection.rtl,
+                textAlign: TextAlign.center,
+                style: TextStyle(color: AppColors.primaryGold),
+              ),
+              const SizedBox(height: 18),
+              _stat('الصفحات التي زرتها', '${activity.pagesRead}'),
+              _stat('الآيات المحفوظة', '${activity.bookmarkCount}'),
+              _stat('أيام القراءة', '${activity.readingDays}'),
+              _stat('سلسلة القراءة الحالية', '${activity.currentStreak} يوم'),
+              const SizedBox(height: 12),
+              const Text(
+                'هذه الإحصاءات محلية ولا تُرسل إلى أي جهة.',
+                textDirection: TextDirection.rtl,
+                style: TextStyle(color: Colors.white54),
+              ),
+            ],
+          );
+        },
+      ),
+      child: Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
         title: const Text('التصدر والإنجاز', style: TextStyle(color: AppColors.primaryGold)),
