@@ -3,6 +3,9 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../../services/prayer_notification_service.dart';
 
 import '../../services/hijri_service.dart';
 
@@ -33,6 +36,9 @@ class _PrayerTimesScreenState extends State<PrayerTimesScreen> {
   PrayerMethod _method = PrayerMethod.muslimWorldLeague;
   String? _locationError;
   bool _loading = false;
+  bool _remindersEnabled = false;
+  bool _hanafiAsr = false;
+  bool _reminderBusy = false;
   DateTime _now = DateTime.now();
   Timer? _clock;
 
@@ -45,6 +51,7 @@ class _PrayerTimesScreenState extends State<PrayerTimesScreen> {
       if (!mounted) return;
       setState(() => _now = DateTime.now());
     });
+    _loadPrayerPreferences();
     _locate();
   }
 
@@ -73,12 +80,97 @@ class _PrayerTimesScreenState extends State<PrayerTimesScreen> {
       );
       if (!mounted) return;
       setState(() { _position = position; _times = _calculate(position.latitude, position.longitude, DateTime.now(), _method); });
+      if (_remindersEnabled) await _schedulePrayerReminders();
     } catch (error) {
       if (!mounted) return;
       setState(() => _locationError = error.toString().replaceFirst('Exception: ', ''));
     } finally {
       if (mounted) setState(() => _loading = false);
     }
+  }
+
+  Future<void> _loadPrayerPreferences() async {
+    final prefs = await SharedPreferences.getInstance();
+    if (!mounted) return;
+    setState(() {
+      _remindersEnabled = prefs.getBool('prayer_reminders_enabled') ?? false;
+      _hanafiAsr = prefs.getBool('prayer_asr_hanafi') ?? false;
+    });
+  }
+
+  Future<void> _setRemindersEnabled(bool enabled) async {
+    if (_reminderBusy) return;
+    setState(() => _reminderBusy = true);
+    try {
+      if (enabled) {
+        final granted = await PrayerNotificationService.requestPermission();
+        if (!granted) {
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(content: Text('لم يُسمح للتطبيق بإرسال الإشعارات.')),
+            );
+          }
+          return;
+        }
+      }
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool('prayer_reminders_enabled', enabled);
+      if (mounted) setState(() => _remindersEnabled = enabled);
+      if (enabled) {
+        await _schedulePrayerReminders();
+      } else {
+        await PrayerNotificationService.cancelPrayerReminders();
+      }
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('تعذر تحديث التنبيهات: $error')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _reminderBusy = false);
+    }
+  }
+
+  Future<void> _schedulePrayerReminders() async {
+    final position = _position;
+    if (position == null || !_remindersEnabled) return;
+    await PrayerNotificationService.cancelPrayerReminders();
+    final now = DateTime.now();
+    for (var day = 0; day < 30; day++) {
+      final date = DateTime(now.year, now.month, now.day + day);
+      final calculated = _calculate(
+        position.latitude,
+        position.longitude,
+        date,
+        _method,
+      );
+      final daily = _prayers
+          .where((name) => name != 'الشروق')
+          .map((name) => MapEntry(name, calculated[name]!))
+          .toList();
+      await PrayerNotificationService.schedule(
+        prayerTimes: daily,
+        dayIndex: day,
+      );
+    }
+  }
+
+  Future<void> _setAsrMethod(bool hanafi) async {
+    setState(() {
+      _hanafiAsr = hanafi;
+      if (_position != null) {
+        _times = _calculate(
+          _position!.latitude,
+          _position!.longitude,
+          _now,
+          _method,
+        );
+      }
+    });
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool('prayer_asr_hanafi', hanafi);
+    if (_remindersEnabled) await _schedulePrayerReminders();
   }
 
   double _radians(double value) => value * math.pi / 180.0;
@@ -122,7 +214,7 @@ class _PrayerTimesScreenState extends State<PrayerTimesScreen> {
     final isha = method.ishaMinutes != null
         ? sunset + method.ishaMinutes! / 60
         : noon + hourAngle(-method.ishaAngle!);
-    final asrFactor = 1.0;
+    final asrFactor = _hanafiAsr ? 2.0 : 1.0;
     final asrAltitude = _degrees(math.atan(1 / (asrFactor + math.tan((_radians(latitude) - decl).abs()))));
     final asr = noon + hourAngle(asrAltitude);
     final values = <String, double>{
@@ -207,7 +299,39 @@ class _PrayerTimesScreenState extends State<PrayerTimesScreen> {
                   _method = method;
                   if (_position != null) _times = _calculate(_position!.latitude, _position!.longitude, _now, method);
                 });
+                if (_remindersEnabled) _schedulePrayerReminders();
               },
+            ),
+            const SizedBox(height: 10),
+            DropdownButtonFormField<bool>(
+              value: _hanafiAsr,
+              decoration: const InputDecoration(
+                labelText: 'طريقة حساب العصر',
+                border: OutlineInputBorder(),
+              ),
+              items: const [
+                DropdownMenuItem(value: false, child: Text('الجمهور (ظلّ مثل الشيء)')),
+                DropdownMenuItem(value: true, child: Text('الحنفي (ظلّ مثلي الشيء)')),
+              ],
+              onChanged: (value) {
+                if (value != null) _setAsrMethod(value);
+              },
+            ),
+            const SizedBox(height: 10),
+            Card(
+              child: SwitchListTile(
+                secondary: const Icon(Icons.notifications_active_outlined),
+                title: const Text('تنبيهات دخول أوقات الصلاة'),
+                subtitle: Text(
+                  _reminderBusy
+                      ? 'جارٍ تحديث التنبيهات…'
+                      : _remindersEnabled
+                          ? 'مفعّلة — تُجدول المواقيت للأيام الثلاثين القادمة'
+                          : 'متوقفة',
+                ),
+                value: _remindersEnabled,
+                onChanged: _reminderBusy ? null : _setRemindersEnabled,
+              ),
             ),
             const SizedBox(height: 14),
             if (next != null)
@@ -238,7 +362,7 @@ class _PrayerTimesScreenState extends State<PrayerTimesScreen> {
             const SizedBox(height: 12),
             Text('الحساب تقريبي فلكياً وفق الطريقة المختارة. قد تختلف المواقيت الرسمية دقائق بحسب تقويم الجهة المحلية وارتفاع الموقع والاحتياطات المعتمدة.', style: Theme.of(context).textTheme.bodySmall),
             const SizedBox(height: 12),
-            const Text('تنبيهات الأذان والإقامة غير مفعّلة في هذه المرحلة؛ لن يعرض التطبيق أنها مفعّلة قبل إضافة جدولة الإشعارات والصوت والأذونات اللازمة.'),
+            const Text('التنبيهات الحالية إشعارات دخول وقت الصلاة بصوت الإشعار الافتراضي للهاتف. تشغيل ملف أذان كامل وجدولة الإقامة يحتاجان إعدادات صوتية مستقلة، ولا يُدّعى أنهما مفعّلان هنا.'),
           ],
         ),
       ),
