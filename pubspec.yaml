@@ -68,6 +68,9 @@ flutter:
     - family: Musnad
       fonts:
         - asset: assets/fonts/MudabbirMusnad.ttf
+    - family: MudabbirOld
+      fonts:
+        - asset: assets/fonts/MudabbirOld.ttf
     - family: NotoSansEgyptianHieroglyphs
       fonts:
         - asset: assets/fonts/NotoSansEgyptianHieroglyphs-Regular.ttf
