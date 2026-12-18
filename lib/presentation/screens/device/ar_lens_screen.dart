@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:camera/camera.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:provider/provider.dart';
 
 import '../../../core/constants/app_colors.dart';
 import '../../../services/smart_lens_service.dart';
@@ -309,6 +310,7 @@ class _ARLensScreenState extends State<ARLensScreen> with WidgetsBindingObserver
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final lumaEnabled = Provider.of<LumaController?>(context)?.isLumaEnabledForScreen('ar_lens_screen') ?? false;
     return LumaScreenExperience(
       screenId: 'ar_lens_screen',
       lumaContentBuilder: (context) => Column(
@@ -322,7 +324,7 @@ class _ARLensScreenState extends State<ARLensScreen> with WidgetsBindingObserver
                 child: Container(
                   width: double.infinity,
                   color: Colors.black,
-                  child: _buildCameraView(),
+                  child: _buildCameraView(includeSoftBody: !lumaEnabled),
                 ),
               ),
             ),
@@ -562,7 +564,7 @@ class _ARLensScreenState extends State<ARLensScreen> with WidgetsBindingObserver
     );
   }
 
-  Widget _buildCameraView() {
+  Widget _buildCameraView({bool includeSoftBody = true}) {
     final controller = _controller;
     if (_capturedPath != null) {
       return Image.file(File(_capturedPath!), fit: BoxFit.contain);
@@ -606,17 +608,18 @@ class _ARLensScreenState extends State<ARLensScreen> with WidgetsBindingObserver
               fit: StackFit.expand,
               children: [
                 CameraPreview(controller),
-                LumaSoftBodyOverlay(
-                  quality: LumaQualityTier.balanced,
-                  accent: const Color(0xFF00BCD4),
-                  seed: 0x4C554D41,
-                  handCameraFrames: _handCameraFrames.stream,
-                  handSensorOrientation:
-                      _cameras[_cameraIndex].sensorOrientation,
-                  handMirrorHorizontally:
-                      _cameras[_cameraIndex].lensDirection ==
-                          CameraLensDirection.front,
-                ),
+                if (includeSoftBody)
+                  LumaSoftBodyOverlay(
+                    quality: LumaQualityTier.balanced,
+                    accent: const Color(0xFF00BCD4),
+                    seed: 0x4C554D41,
+                    handCameraFrames: _handCameraFrames.stream,
+                    handSensorOrientation:
+                        _cameras[_cameraIndex].sensorOrientation,
+                    handMirrorHorizontally:
+                        _cameras[_cameraIndex].lensDirection ==
+                            CameraLensDirection.front,
+                  ),
               ],
             ),
           ),
