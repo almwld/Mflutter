@@ -1,3 +1,4 @@
+import '../../experience/luma_screen_experience.dart';
 import 'package:flutter/material.dart';
 import '../../providers/chat_provider.dart';
 
@@ -70,7 +71,7 @@ class _ChatScreenState extends State<ChatScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return AnimatedBuilder(
+    return LumaScreenExperience(screenId: 'chat_chat_screen', child: 
       animation: _chat,
       builder: (context, _) => Scaffold(
         backgroundColor: const Color(0xFF0B1117),
@@ -117,7 +118,7 @@ class _ChatScreenState extends State<ChatScreen> {
           ],
         ),
       ),
-    );
+    ));
   }
   Widget _modelBanner() {
     final text = _checkingModel
