@@ -101,7 +101,7 @@ class _QuranProScreenState extends State<QuranProScreen>
     });
   }
 
-  String _transform(String text) => TextTransformer.transform(text, switch (_mode) { QuranDisplayMode.musnadAncient => 'musnad', QuranDisplayMode.dotless => 'dotless', QuranDisplayMode.kufi => 'kufi', QuranDisplayMode.hieroglyphic => 'hieroglyphic', _ => 'uthmani', });
+  String _transform(String text) => TextTransformer.transform(text, switch (_mode) { QuranDisplayMode.musnadAncient => 'musnad', QuranDisplayMode.dotless => 'dotless', QuranDisplayMode.kufi => 'dotless', QuranDisplayMode.hieroglyphic => 'hieroglyphic', _ => 'uthmani', });
 
   TextStyle _textStyle() {
     return TextStyle(
@@ -113,7 +113,9 @@ class _QuranProScreenState extends State<QuranProScreen>
               : _mode == QuranDisplayMode.kufi
                   ? 'MudabbirOld'
                   : 'Amiri',
-      fontWeight: FontWeight.bold,
+      fontWeight: _mode == QuranDisplayMode.kufi
+          ? FontWeight.normal
+          : FontWeight.bold,
       color: _mode == QuranDisplayMode.uthmaniGold
           ? const Color(0xFFFFD700)
           : _mode == QuranDisplayMode.musnadAncient
