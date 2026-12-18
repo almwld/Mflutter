@@ -147,8 +147,9 @@ class _LumaScreenExperienceState extends State<LumaScreenExperience> {
 
     Widget surface = widget.child;
     if (lumaVisible) {
+      final activeTemplate = template!;
       final stage = LumaTemplateStage(
-        template: template!,
+        template: activeTemplate,
         quality: quality,
         content: widget.lumaContentBuilder?.call(context) ?? widget.lumaContent,
       );
@@ -165,22 +166,22 @@ class _LumaScreenExperienceState extends State<LumaScreenExperience> {
           ),
           Positioned.fill(
             child: _LumaTouchFeedback(
-              profile: template!.interaction,
+              profile: activeTemplate.interaction,
               accent: accent,
               child: stage,
             ),
           ),
-          if (template!.physics != LumaPhysicsProfile.none)
+          if (activeTemplate.physics != LumaPhysicsProfile.none)
             Positioned.fill(
               child: IgnorePointer(
-                child: template!.physics == LumaPhysicsProfile.fluid
+                child: activeTemplate.physics == LumaPhysicsProfile.fluid
                     ? LumaSoftBodyOverlay(
                         quality: quality,
                         accent: accent,
-                        seed: template!.id.hashCode,
+                        seed: activeTemplate.id.hashCode,
                       )
                     : LumaJoltPhysicsOverlay(
-                        physics: template!.physics,
+                        physics: activeTemplate.physics,
                         quality: quality,
                         accent: accent,
                         seed: template!.id.hashCode,
