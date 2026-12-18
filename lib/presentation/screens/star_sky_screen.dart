@@ -82,12 +82,6 @@ class _StarSkyScreenState extends State<StarSkyScreen>
   }
 
   @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    _syncAnimation();
-  }
-
-  @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _controller.dispose();
