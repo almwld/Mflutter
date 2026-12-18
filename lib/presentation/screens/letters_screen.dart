@@ -12,7 +12,16 @@ class LettersScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return LumaScreenExperience(screenId: 'letters_screen', child: Scaffold(
+    return LumaScreenExperience(
+      screenId: 'letters_screen',
+      lumaContentBuilder: (context) => Column(
+        children: [
+          _buildAbjadTable(),
+          const SizedBox(height: AppDimensions.paddingLarge),
+          Expanded(child: _buildLettersGrid()),
+        ],
+      ),
+      child: Scaffold(
       backgroundColor: AppColors.backgroundDark,
       appBar: AppBar(
         backgroundColor: AppColors.primaryNavy,
