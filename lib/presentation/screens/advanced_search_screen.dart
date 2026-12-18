@@ -6,7 +6,9 @@ import '../../domain/entities/verse.dart';
 import 'quran/mushaf_screen.dart';
 
 class AdvancedSearchScreen extends StatefulWidget {
-  const AdvancedSearchScreen({super.key});
+  const AdvancedSearchScreen({super.key, this.lumaEnabled = true});
+
+  final bool lumaEnabled;
 
   @override
   State<AdvancedSearchScreen> createState() => _AdvancedSearchScreenState();
@@ -98,6 +100,7 @@ class _AdvancedSearchScreenState extends State<AdvancedSearchScreen> {
 
     return LumaScreenExperience(
       screenId: 'advanced_search_screen',
+      enabled: widget.lumaEnabled,
       lumaContentBuilder: (context) => Column(
         children: [
           Padding(
