@@ -94,7 +94,8 @@ class _ZodiacAstronomyPanelState extends State<ZodiacAstronomyPanel> {
     final sign=ZodiacEphemeris.signs[(signLong/30).floor()%12];
     final phase=ZodiacEphemeris.norm(_moon.longitude-_sun.longitude);
     final illumination=(1-math.cos(phase*math.pi/180))/2;
-    final rs=_position==null?null:ZodiacEphemeris.sunrise(_date,_position!.latitude,_position!.longitude,_sun.dec);
+    final rs=_position==null?null:ZodiacEphemeris.riseSet(_date,_position!.latitude,_position!.longitude,_sun.ra,_sun.dec);
+    final moonRs=_position==null?null:ZodiacEphemeris.riseSet(_date,_position!.latitude,_position!.longitude,_moon.ra,_moon.dec);
     return Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
       _heading('الحاسبة الفلكية',Icons.calculate_outlined),
       _card(Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
@@ -107,6 +108,7 @@ class _ZodiacAstronomyPanelState extends State<ZodiacAstronomyPanel> {
           selected:{_sidereal},onSelectionChanged:(v)=>setState(()=>_sidereal=v.first),showSelectedIcon:false),
         const SizedBox(height:10),
         _metric('البرج الشمسي المحسوب',sign,accent),
+        Text('يُحدد الانتقال من موضع الشمس في اللحظة المختارة، لا من جدول تواريخ ثابت؛ لذلك يمكن أن يختلف اليوم عند حدود البرج بحسب السنة والوقت والمنطقة الزمنية.',textDirection:TextDirection.rtl,style:TextStyle(color:muted,fontSize:10,height:1.5)),
         _metric('الطول الكسوفي الاستوائي',_sun.longitude.toStringAsFixed(3)+'°'),
         _metric('الطول النجمي التقريبي',sid.toStringAsFixed(3)+'°'),
         _metric('المطلع المستقيم للشمس',ZodiacEphemeris.hours(_sun.ra)),
@@ -126,12 +128,13 @@ class _ZodiacAstronomyPanelState extends State<ZodiacAstronomyPanel> {
           'طول كسوفي '+_sun.longitude.toStringAsFixed(2)+'° • '+_sun.au.toStringAsFixed(3)+' AU'),
         const Divider(),
         _body('القمر','☾','إضاءة تقريبية '+(illumination*100).round().toString()+'%',
-          _phase(phase)+' • RA '+ZodiacEphemeris.hours(_moon.ra)+' • Dec '+_moon.dec.toStringAsFixed(1)+'° • '+_moon.km.round().toString()+' كم'),
+          _phase(phase)+' • RA '+ZodiacEphemeris.hours(_moon.ra)+' • Dec '+_moon.dec.toStringAsFixed(1)+'° • '+_moon.km.round().toString()+' كم'+_riseLabel(moonRs)),
         const Divider(),
         ..._planets.map((p){
           final state=p.elongation<8?'قرب الاقتران':(p.elongation>150?'قرب التقابل':'استطالة '+p.elongation.toStringAsFixed(1)+'°');
+          final times=_position==null?null:ZodiacEphemeris.riseSet(_date,_position!.latitude,_position!.longitude,p.ra,p.dec);
           return _body(p.name,p.symbol,'RA '+ZodiacEphemeris.hours(p.ra)+' • Dec '+p.dec.toStringAsFixed(1)+'°',
-            p.au.toStringAsFixed(3)+' AU • '+state+' • '+(p.retrograde?'تراجع ظاهري':'حركة مباشرة'));
+            p.au.toStringAsFixed(3)+' AU • '+state+' • '+(p.retrograde?'تراجع ظاهري':'حركة مباشرة')+_riseLabel(times));
         }),
         Text('حُسب التراجع بمقارنة الطول الكسوفي بيوم سابق. الكواكب محسوبة بعناصر مدارية متوسطة؛ النتائج تقريبية ولا تشمل كل الاضطرابات والكميات الظاهرية.',
           textDirection:TextDirection.rtl,style:TextStyle(color:muted,fontSize:10,height:1.5)),
@@ -169,8 +172,7 @@ class _ZodiacAstronomyPanelState extends State<ZodiacAstronomyPanel> {
               var best=.06;int? found;
               for(var i=0;i<_stars.length;i++){
                 final s=_stars[i];
-                final pt=Offset(s.ra/24*c.maxWidth,s.dec);
-                final px=Offset((_pan.dx+pt.dx*_zoom),_pan.dy+(90-s.dec)/180*c.maxHeight*_zoom);
+                final px=Offset(_pan.dx+(s.ra/24*c.maxWidth)*_zoom,_pan.dy+((90-s.dec)/180*c.maxHeight)*_zoom);
                 final distance=(px-d.localPosition).distance/c.maxWidth;
                 if(distance<best){best=distance;found=i;}
               }
@@ -221,6 +223,10 @@ class _ZodiacAstronomyPanelState extends State<ZodiacAstronomyPanel> {
     return 'هلال متناقص';
   }
   String _time(DateTime d)=>d.hour.toString().padLeft(2,'0')+':'+d.minute.toString().padLeft(2,'0');
+  String _riseLabel((DateTime?,DateTime?)? times){
+    if(times==null)return '';
+    return ' • طلوع '+(times.$1==null?'—':_time(times.$1!))+' / غروب '+(times.$2==null?'—':_time(times.$2!));
+  }
   Widget _heading(String s,IconData i)=>Row(children:[Icon(i,color:accent,size:19),const SizedBox(width:8),Expanded(child:Text(s,textDirection:TextDirection.rtl,style:TextStyle(color:fg,fontSize:16,fontWeight:FontWeight.w800)))]);
   Widget _card(Widget child)=>Container(padding:const EdgeInsets.all(13),decoration:BoxDecoration(color:panel,borderRadius:BorderRadius.circular(16),border:Border.all(color:accent.withOpacity(.2))),child:child);
   Widget _metric(String a,String b,[Color? c])=>Padding(padding:const EdgeInsets.symmetric(vertical:4),child:Row(children:[Expanded(child:Text(a,textDirection:TextDirection.rtl,style:TextStyle(color:muted,fontSize:11))),Flexible(child:Text(b,textAlign:TextAlign.end,style:TextStyle(color:c??fg,fontSize:11,fontWeight:FontWeight.w700)))]));
@@ -241,7 +247,7 @@ class _SkyPainter extends CustomPainter{
   for(var i=1;i<8;i++)canvas.drawLine(Offset(size.width*i/8,0),Offset(size.width*i/8,size.height),grid);
   for(var i=1;i<5;i++)canvas.drawLine(Offset(0,size.height*i/5),Offset(size.width,size.height*i/5),grid);
   final links=Paint()..color=accent.withOpacity(.3)..strokeWidth=1;
-  const pairs=<(int,int)>[(0,1),(2,3),(4,5),(7,8),(9,10),(11,12),(13,14),(15,16),(17,18),(20,21),(23,24)];
+  const pairs=<(int,int)>[(0,1),(2,3),(4,19),(7,23),(8,24),(9,25),(11,12),(13,14),(15,16),(17,18),(20,5),(21,22),(26,27),(28,29),(14,30)];
   for(final p in pairs){final a=stars[p.$1],b=stars[p.$2];canvas.drawLine(_point(a,size),_point(b,size),links);}
   for(var i=0;i<stars.length;i++){
    final s=stars[i],pt=_point(s,size),r=(3.5-s.mag.clamp(-.5,3)*.6).clamp(1.2,4.5);
