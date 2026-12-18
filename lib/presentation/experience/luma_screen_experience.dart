@@ -147,7 +147,7 @@ class _LumaScreenExperienceState extends State<LumaScreenExperience> {
 
     Widget surface = widget.child;
     if (lumaVisible) {
-      final activeTemplate = template!;
+      final activeTemplate = template;
       final stage = LumaTemplateStage(
         template: activeTemplate,
         quality: quality,
