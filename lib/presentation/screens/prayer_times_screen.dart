@@ -105,7 +105,7 @@ class _PrayerTimesScreenState extends State<PrayerTimesScreen> {
     final decl = math.asin(math.sin(e) * math.sin(l));
     final ra = _normalize(_degrees(math.atan2(math.cos(e) * math.sin(l), math.cos(l))) / 15, 24);
     final eqt = q / 15 - ra;
-    final noon = 12 + _normalize(0, 1) - longitude / 15 - eqt;
+    final noon = 12 + date.timeZoneOffset.inMinutes / 60 - longitude / 15 - eqt;
 
     double hourAngle(double angle) {
       final lat = _radians(latitude);
