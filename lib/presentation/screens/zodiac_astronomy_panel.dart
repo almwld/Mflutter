@@ -1,7 +1,7 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
-import '../../../core/astronomy/zodiac_ephemeris.dart';
+import '../../core/astronomy/zodiac_ephemeris.dart';
 
 /// Live-input educational astronomy panel. Position calculations are offline
 /// approximations and are deliberately labelled as such.
@@ -55,7 +55,6 @@ class _ZodiacAstronomyPanelState extends State<ZodiacAstronomyPanel> {
     if(d==null||!mounted)return;
     final tm=await showTimePicker(context:context,initialTime:TimeOfDay.fromDateTime(_date));
     if(tm==null||!mounted)return;
-    setState(()=>_date=DateTime(d.year,d.month,d.day,tm.hour,tm.minute)..toUtc());
     setState(()=>_date=DateTime(d.year,d.month,d.day,tm.hour,tm.minute));
     _calculate();
   }
