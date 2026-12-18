@@ -1,8 +1,10 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import '../experience/luma_screen_experience.dart';
+import '../experience/luma_template_catalog.dart';
 
 /// استكشاف دائرة الأبراج بوصفها تصنيفاً تاريخياً/تنجيمياً رمزياً.
 class ZodiacScreen extends StatefulWidget {
@@ -85,7 +87,11 @@ class _ZodiacScreenState extends State<ZodiacScreen> {
     final theme = Theme.of(context);
     return LumaScreenExperience(
       screenId: 'zodiac_screen',
-      lumaContentBuilder: (lumaContext) => _buildExplorer(lumaContext, isLuma: true),
+      lumaContentBuilder: (lumaContext) {
+        final controller = Provider.of<LumaController?>(lumaContext, listen: false);
+        final templateId = controller?.templateForScreen('zodiac_screen') ?? 'zodiac_wheel';
+        return _buildExplorer(lumaContext, isLuma: true, templateId: templateId);
+      },
       child: Scaffold(
         backgroundColor: theme.scaffoldBackgroundColor,
         appBar: AppBar(
@@ -98,17 +104,22 @@ class _ZodiacScreenState extends State<ZodiacScreen> {
             ),
           ],
         ),
-        body: _buildExplorer(context, isLuma: false),
+        body: _buildExplorer(context, isLuma: false, templateId: 'zodiac_wheel'),
       ),
     );
   }
 
-  Widget _buildExplorer(BuildContext context, {required bool isLuma}) {
+  Widget _buildExplorer(
+    BuildContext context, {
+    required bool isLuma,
+    required String templateId,
+  }) {
     final colors = Theme.of(context).colorScheme;
     final foreground = isLuma ? const Color(0xFFF2F5FC) : colors.onSurface;
     final muted = isLuma ? const Color(0xFFB7C3D5) : colors.onSurface.withOpacity(.68);
     final panel = isLuma ? const Color(0xFF14243A) : colors.surface;
     final accent = isLuma ? const Color(0xFF91B8FF) : colors.primary;
+    final cardsFirst = isLuma && templateId == 'zodiac_sign_cards';
 
     return ColoredBox(
       color: isLuma ? const Color(0xFF0B1424) : Colors.transparent,
@@ -118,30 +129,22 @@ class _ZodiacScreenState extends State<ZodiacScreen> {
         children: [
           _buildIntroCard(panel, foreground, muted, accent, isLuma),
           const SizedBox(height: 18),
-          _buildElementLegend(foreground, muted, panel),
-          const SizedBox(height: 20),
-          Center(
-            child: Text('دائرة الأبراج الاثنا عشر', textDirection: TextDirection.rtl,
-              style: TextStyle(color: foreground, fontSize: 19, fontWeight: FontWeight.w700)),
-          ),
-          const SizedBox(height: 12),
-          Center(
-            child: _ZodiacWheel(
-              signs: _signs,
-              selectedIndex: _selectedIndex,
-              elementColor: _elementColor,
-              onSelected: _selectSign,
-              foreground: foreground,
-              accent: accent,
-            ),
-          ),
-          const SizedBox(height: 18),
-          _buildSelectedDetails(foreground, muted, panel, accent),
+          if (!cardsFirst) ...[
+            _buildElementLegend(foreground, muted, panel),
+            const SizedBox(height: 20),
+            _buildWheelSection(foreground, accent),
+            const SizedBox(height: 18),
+            _buildSelectedDetails(foreground, muted, panel, accent),
+          ] else ...[
+            _buildSelectedDetails(foreground, muted, panel, accent),
+          ],
           const SizedBox(height: 22),
           Row(
             children: [
-              Expanded(child: Text('استكشف الرموز', textDirection: TextDirection.rtl,
-                style: TextStyle(color: foreground, fontSize: 18, fontWeight: FontWeight.w700))),
+              Expanded(
+                child: Text('استكشف الرموز', textDirection: TextDirection.rtl,
+                  style: TextStyle(color: foreground, fontSize: 18, fontWeight: FontWeight.w700)),
+              ),
               Text('${_visibleIndices.length} من 12', style: TextStyle(color: muted, fontSize: 12)),
             ],
           ),
@@ -189,6 +192,12 @@ class _ZodiacScreenState extends State<ZodiacScreen> {
               );
             },
           ),
+          if (cardsFirst) ...[
+            const SizedBox(height: 20),
+            _buildElementLegend(foreground, muted, panel),
+            const SizedBox(height: 20),
+            _buildWheelSection(foreground, accent),
+          ],
           const SizedBox(height: 20),
           _buildScienceNote(foreground, muted, panel),
           const SizedBox(height: 14),
@@ -204,6 +213,28 @@ class _ZodiacScreenState extends State<ZodiacScreen> {
           ),
         ],
       ),
+    );
+  }
+
+  Widget _buildWheelSection(Color foreground, Color accent) {
+    return Column(
+      children: [
+        Center(
+          child: Text('دائرة الأبراج الاثنا عشر', textDirection: TextDirection.rtl,
+            style: TextStyle(color: foreground, fontSize: 19, fontWeight: FontWeight.w700)),
+        ),
+        const SizedBox(height: 12),
+        Center(
+          child: _ZodiacWheel(
+            signs: _signs,
+            selectedIndex: _selectedIndex,
+            elementColor: _elementColor,
+            onSelected: _selectSign,
+            foreground: foreground,
+            accent: accent,
+          ),
+        ),
+      ],
     );
   }
 
