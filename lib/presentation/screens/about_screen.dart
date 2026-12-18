@@ -1,3 +1,4 @@
+import '../experience/luma_screen_experience.dart';
 import 'package:flutter/material.dart';
 
 class AboutScreen extends StatelessWidget {
@@ -9,7 +10,7 @@ class AboutScreen extends StatelessWidget {
     final colors = theme.colorScheme;
     final secondaryText = colors.onSurface.withOpacity(.68);
 
-    return Scaffold(
+    return LumaScreenExperience(screenId: 'about_screen', child: Scaffold(
       appBar: AppBar(title: const Text('حول التطبيق')),
       body: Center(
         child: SingleChildScrollView(
@@ -51,6 +52,6 @@ class AboutScreen extends StatelessWidget {
           ),
         ),
       ),
-    );
+    ));
   }
 }
