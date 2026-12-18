@@ -35,7 +35,7 @@ void main() {
         expect(word.normalized, QuranWordIndexService.normalize(word.text));
         expect(word.pageNumber,
             MushafSource.pageForVerse(word.surahNumber, word.ayahNumber));
-        expect(word.juzNumber, MushafSource.juzForPage(word.pageNumber));
+        expect(word.juzNumber, MushafSource.juzForVerse(word.surahNumber, word.ayahNumber));
       }
     });
 
