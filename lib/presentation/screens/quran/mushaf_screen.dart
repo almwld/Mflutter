@@ -453,9 +453,13 @@ class _MushafScreenState extends State<MushafScreen> with TickerProviderStateMix
                   // QCF يحتفظ بخطوط الصفحة الخاصة بكل صفحة؛ هنا نغيّر اللون فقط.
                   // بذلك يبقى تخطيط حفص ثابتًا ولا يتأثر بتحويل النص إلى Text عادي.
                   ayahStyle: TextStyle(
+                    // QCF page text uses private-use glyphs from the package's
+                    // Hafs font. Supplying a custom style without its package
+                    // font makes every ayah render as missing-glyph squares.
+                    fontFamily: 'hafs',
+                    package: 'qcf_quran_lite',
                     color: quranGold,
                     height: 1.0,
-                    // Keep QCF glyph rendering lightweight on lower-memory devices.
                   ),
                   customHighlightDecoration: (highlightColor) {
                     final pulse = 0.5 + 0.5 * _livingGlow.value;
