@@ -1,0 +1,5 @@
+package com.mudabbir.mudabbir_al_asrar
+
+import io.flutter.embedding.android.FlutterFragmentActivity
+
+class MainActivity : FlutterFragmentActivity()
