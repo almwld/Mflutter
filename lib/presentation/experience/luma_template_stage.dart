@@ -725,6 +725,32 @@ class _LumaNetworkPainter extends CustomPainter {
       }
       return;
     }
+    if (id == 'planet_orbits') {
+      final sunRadius = shortSide * .026;
+      canvas.drawCircle(center, sunRadius * 2.7,
+          Paint()..color = const Color(0xFFFFC66D).withOpacity(.10));
+      canvas.drawCircle(center, sunRadius,
+          Paint()..color = const Color(0xFFFFD27A).withOpacity(.88));
+      for (var orbit = 0; orbit < 8; orbit++) {
+        final rx = shortSide * (.085 + orbit * .043);
+        final ry = rx * (.48 + orbit * .018);
+        final rect = Rect.fromCenter(center: center, width: rx * 2, height: ry * 2);
+        canvas.drawOval(rect,
+            motifPaint..color = palette.secondary.withOpacity(.11 + orbit * .009));
+        final angle = progress * math.pi * 2 * (1.0 / (1 + orbit * .72)) +
+            orbit * .83;
+        final body = Offset(center.dx + math.cos(angle) * rx,
+            center.dy + math.sin(angle) * ry);
+        final bodyColor = Color.lerp(palette.accent, palette.secondary,
+            orbit / 7)!;
+        canvas.drawCircle(body, 2.2 + (7 - orbit) * .22,
+            Paint()..color = bodyColor.withOpacity(.88));
+        canvas.drawCircle(body, 4.8 + (7 - orbit) * .28,
+            Paint()..color = bodyColor.withOpacity(.10));
+      }
+      return;
+    }
+
     if (id.startsWith('planet_') || id == 'cosmic_dashboard' || id == 'cosmic_cycles') {
       for (var ring = 0; ring < 4; ring++) {
         final rect = Rect.fromCenter(
