@@ -84,7 +84,52 @@ jobs:
                       if "mavenCentral()" not in block:
                           s = s[:repo_start] + s[repo_start:repo_start + len("repositories {")] + chr(10) + "        mavenCentral()" + s[repo_start + len("repositories {"):]
               settings.write_text(s)
-          
+
+          # Flutter's Gradle plugin is an included build. Its own plugin
+          # resolution is isolated from android/settings.gradle.kts, so add
+          # Maven Central there as well; otherwise Kotlin 2.2.x transitives
+          # are looked up only in the Gradle Plugin Portal.
+          import os
+          flutter_gradle_settings = (
+              Path(os.environ["FLUTTER_ROOT"]) / "packages/flutter_tools/gradle/settings.gradle.kts"
+          )
+          if not flutter_gradle_settings.is_file():
+              raise SystemExit(
+                  f"Flutter Gradle settings file was not found: {flutter_gradle_settings}"
+              )
+          flutter_settings_text = flutter_gradle_settings.read_text()
+          if "pluginManagement {" not in flutter_settings_text:
+              flutter_settings_text = """pluginManagement {
+              repositories {
+                  google()
+                  mavenCentral()
+                  gradlePluginPortal()
+              }
+          }
+
+          """ + flutter_settings_text
+          else:
+              # Keep the patch idempotent and ensure both canonical Maven
+              # repositories are present in the included build's plugin scope.
+              import re
+              match = re.search(r"pluginManagement\\s*\\{[\\s\\S]*?repositories\\s*\\{([^}]*)\\}", flutter_settings_text)
+              if match is None:
+                  raise SystemExit("Flutter Gradle pluginManagement repositories block was not found")
+              repositories = match.group(1)
+              additions = []
+              if "google()" not in repositories:
+                  additions.append("        google()")
+              if "mavenCentral()" not in repositories:
+                  additions.append("        mavenCentral()")
+              if additions:
+                  insert_at = match.start(1)
+                  flutter_settings_text = (
+                      flutter_settings_text[:insert_at]
+                      + "\\n".join(additions) + "\\n"
+                      + flutter_settings_text[insert_at:]
+                  )
+          flutter_gradle_settings.write_text(flutter_settings_text)
+
           properties = Path("android/gradle.properties")
           if properties.exists():
               s = properties.read_text()
