@@ -96,7 +96,83 @@ class _AdvancedSearchScreenState extends State<AdvancedSearchScreen> {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
 
-    return LumaScreenExperience(screenId: 'advanced_search_screen', child: Scaffold(
+    return LumaScreenExperience(
+      screenId: 'advanced_search_screen',
+      lumaContentBuilder: (context) => Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.all(12),
+            child: TextField(
+              controller: _controller,
+              textDirection: TextDirection.rtl,
+              style: theme.textTheme.bodyLarge,
+              decoration: const InputDecoration(
+                hintText: 'كلمة، جزء من آية، أو 2:255',
+                prefixIcon: Icon(Icons.search),
+                border: OutlineInputBorder(),
+              ),
+              onSubmitted: _search,
+            ),
+          ),
+          if (_searching) const LinearProgressIndicator(),
+          if (_error != null)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+              child: Text(_error!, textDirection: TextDirection.rtl,
+                style: TextStyle(color: colors.error)),
+            ),
+          Expanded(
+            child: _results.isEmpty
+                ? Center(
+                    child: Padding(
+                      padding: const EdgeInsets.all(24),
+                      child: Text(
+                        _ayahs.isEmpty ? 'جارِ تحميل فهرس 6236 آية…' : 'اكتب كلمة أو نص آية للبحث',
+                        textAlign: TextAlign.center,
+                        style: theme.textTheme.bodyLarge?.copyWith(
+                          color: colors.onSurface.withOpacity(.6)),
+                      ),
+                    ),
+                  )
+                : ListView.separated(
+                    padding: const EdgeInsets.fromLTRB(12, 4, 12, 24),
+                    itemCount: _results.length,
+                    separatorBuilder: (_, __) => const SizedBox(height: 8),
+                    itemBuilder: (_, index) {
+                      final verse = _results[index];
+                      return Card(
+                        child: InkWell(
+                          onTap: () => _open(verse),
+                          borderRadius: BorderRadius.circular(16),
+                          child: Padding(
+                            padding: const EdgeInsets.all(14),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.end,
+                              children: [
+                                Text(
+                                  'سورة ${verse.surahName} • الآية ${verse.ayahNumber} • صفحة ${verse.pageNumber}',
+                                  textDirection: TextDirection.rtl,
+                                  style: theme.textTheme.titleSmall?.copyWith(
+                                    color: colors.primary, fontWeight: FontWeight.bold),
+                                ),
+                                const SizedBox(height: 7),
+                                Text(
+                                  '﴿${verse.text}﴾',
+                                  textDirection: TextDirection.rtl,
+                                  style: theme.textTheme.bodyLarge?.copyWith(
+                                    fontFamily: 'Amiri', fontSize: 18, height: 1.9),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+          ),
+        ],
+      ),
+      child: Scaffold(
       appBar: AppBar(title: const Text('بحث في القرآن')),
       body: Column(
         children: [
