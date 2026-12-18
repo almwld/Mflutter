@@ -835,6 +835,31 @@ class _LumaNetworkPainter extends CustomPainter {
         canvas.drawCircle(marker, 1.8,
             Paint()..color = palette.secondary.withOpacity(.55));
       }
+
+      // A second, deliberately irregular star-path hints at the real ecliptic
+      // constellations (including Ophiuchus) without pretending their sky
+      // boundaries are twelve equal sectors.
+      const radial = <double>[1.34, 1.28, 1.42, 1.31, 1.39, 1.25, 1.44,
+        1.30, 1.48, 1.27, 1.40, 1.32, 1.46];
+      final path = Path();
+      for (var i = 0; i < radial.length; i++) {
+        final angle = i * math.pi * 2 / radial.length -
+            math.pi / 2 + progress * math.pi / 42;
+        final point = center +
+            Offset(math.cos(angle), math.sin(angle)) * radius * radial[i];
+        if (i == 0) {
+          path.moveTo(point.dx, point.dy);
+        } else {
+          path.lineTo(point.dx, point.dy);
+        }
+        final pulse = .5 + .5 * math.sin(progress * math.pi * 2 + i * .7);
+        canvas.drawCircle(point, 1.7 + pulse * .9,
+            Paint()..color = (i == 8 ? palette.accent : palette.secondary)
+                .withOpacity(.38 + pulse * .35));
+      }
+      path.close();
+      canvas.drawPath(path,
+          motifPaint..color = palette.secondary.withOpacity(.12));
       return;
     }
 
