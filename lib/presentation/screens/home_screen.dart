@@ -765,6 +765,8 @@ bool _hasOwnLumaExperience(Widget page) =>
     page is HelpScreen ||
     page is AboutScreen ||
     page is SettingsScreen ||
+    page is ChangeNotifierProvider<AbjadProvider> ||
+    page is ChangeNotifierProvider<TrainingProvider> ||
     page is StarSkyScreen ||
     page is VideoStudioScreen ||
     page is LumaTemplateGalleryScreen ||
