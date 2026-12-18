@@ -725,7 +725,7 @@ class _LumaNetworkPainter extends CustomPainter {
       }
       return;
     }
-    if (id.startsWith('planet_')) {
+    if (id.startsWith('planet_') || id == 'cosmic_dashboard' || id == 'cosmic_cycles') {
       for (var ring = 0; ring < 4; ring++) {
         final rect = Rect.fromCenter(
           center: center,
