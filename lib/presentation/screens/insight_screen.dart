@@ -33,7 +33,86 @@ class _InsightScreenState extends State<InsightScreen> {
   @override Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
-    return LumaScreenExperience(screenId: 'insight_screen', child: Scaffold(
+    return LumaScreenExperience(
+      screenId: 'insight_screen',
+      lumaContentBuilder: (context) {
+        if (_loading) return const Center(child: CircularProgressIndicator());
+        if (_error != null) {
+          return Center(
+            child: Padding(
+              padding: const EdgeInsets.all(20),
+              child: Text(
+                'تعذر تحميل القرآن: ' + _error!,
+                textAlign: TextAlign.center,
+                textDirection: TextDirection.rtl,
+              ),
+            ),
+          );
+        }
+        return ListView.builder(
+          padding: const EdgeInsets.all(12),
+          itemCount: _visible < _ayahs.length ? _visible + 1 : _ayahs.length,
+          itemBuilder: (_, i) {
+            if (i >= _visible || i >= _ayahs.length) {
+              return Padding(
+                padding: const EdgeInsets.symmetric(vertical: 12),
+                child: OutlinedButton(
+                  onPressed: () => setState(() => _visible += 30),
+                  child: Text('عرض 30 آية إضافية — المتبقي ' +
+                      (_ayahs.length - _visible).clamp(0, _ayahs.length).toString()),
+                ),
+              );
+            }
+            final ayah = _ayahs[i];
+            return Card(
+              margin: const EdgeInsets.only(bottom: 10),
+              child: InkWell(
+                onTap: () => _open(ayah),
+                borderRadius: BorderRadius.circular(16),
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      Text(
+                        'سورة ' + ayah.surahName + ' • الآية ' +
+                            ayah.ayahNumber.toString() + ' • صفحة ' +
+                            ayah.pageNumber.toString(),
+                        textDirection: TextDirection.rtl,
+                        style: theme.textTheme.titleSmall?.copyWith(
+                          color: colors.primary,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        '﴿' + ayah.text + '﴾',
+                        textDirection: TextDirection.rtl,
+                        style: theme.textTheme.bodyLarge?.copyWith(
+                          fontFamily: 'Amiri',
+                          fontSize: 18,
+                          height: 1.9,
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      Divider(color: colors.onSurface.withOpacity(.12)),
+                      const SizedBox(height: 6),
+                      Text(
+                        'سؤال التدبر: ما الهداية أو المعنى الذي تستخلصه من هذه الآية في سياقها؟',
+                        textDirection: TextDirection.rtl,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: colors.onSurface.withOpacity(.68),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            );
+          },
+        );
+      },
+      child: Scaffold(
       appBar: AppBar(title: const Text('التدبر')),
       body: _loading
         ? const Center(child: CircularProgressIndicator())
