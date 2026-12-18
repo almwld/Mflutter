@@ -40,7 +40,7 @@ class _VideoStudioScreenState extends State<VideoStudioScreen> {
     return LumaScreenExperience(
       screenId: 'video_studio_screen',
       preset: LumaMotionPreset.tool,
-      lumaContent: SizedBox.expand(
+      lumaContentBuilder: (context) => SizedBox.expand(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(18),
           child: Column(
