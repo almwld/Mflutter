@@ -184,7 +184,7 @@ class _LumaScreenExperienceState extends State<LumaScreenExperience> {
                         physics: activeTemplate.physics,
                         quality: quality,
                         accent: accent,
-                        seed: template!.id.hashCode,
+                        seed: activeTemplate.id.hashCode,
                       ),
               ),
             ),
