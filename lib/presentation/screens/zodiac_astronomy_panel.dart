@@ -256,6 +256,7 @@ class _ZodiacAstronomyPanelState extends State<ZodiacAstronomyPanel> {
       const SizedBox(height:12),
       _heading('العلامات التنجيمية والكوكبات',Icons.compare_arrows),
       _card(Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+        SizedBox(height:150,child:CustomPaint(painter:_ZodiacComparisonPainter(accent))),
         Text('العلامات الاثنتا عشرة قطاعات حسابية متساوية. الكوكبات مناطق سماوية غير متساوية المساحة؛ الاتحاد الفلكي الدولي يقسم السماء إلى 88 كوكبة بحدود رسمية.',
           textDirection:TextDirection.rtl,style:TextStyle(color:fg,fontSize:12,height:1.6)),
         _metric('الكوكبة الثالثة عشرة على مسار الشمس','الحواء Ophiuchus',accent),
@@ -340,4 +341,46 @@ class _SkyPainter extends CustomPainter{
  }
  Offset _point(_Star s,Size size)=>Offset(s.ra/24*size.width,(90-s.dec)/180*size.height);
  @override bool shouldRepaint(covariant _SkyPainter old)=>old.selected!=selected||old.zoom!=zoom||old.pan!=pan||old.accent!=accent||old.boundaries.length!=boundaries.length;
+}
+
+
+class _ZodiacComparisonPainter extends CustomPainter {
+  const _ZodiacComparisonPainter(this.accent);
+  final Color accent;
+  @override
+  void paint(Canvas canvas,Size size) {
+    final left=Offset(size.width*.25,size.height*.43);
+    final right=Offset(size.width*.75,size.height*.43);
+    final radius=math.min(size.width*.14,size.height*.28);
+    final circle=Paint()..color=accent.withOpacity(.10)..style=PaintingStyle.fill;
+    final stroke=Paint()..color=accent.withOpacity(.75)..style=PaintingStyle.stroke..strokeWidth=1.1;
+    canvas.drawCircle(left,radius,circle);
+    canvas.drawCircle(left,radius,stroke);
+    for(var i=0;i<12;i++){
+      final angle=i*math.pi/6-math.pi/2;
+      canvas.drawLine(left,left+Offset(math.cos(angle),math.sin(angle))*radius,stroke);
+    }
+    final radial=<double>[1,.88,1.12,.93,1.08,.84,1.13,.91,1.17,.86,1.06,.94,1.15];
+    final path=Path();
+    for(var i=0;i<radial.length;i++){
+      final a=i*math.pi*2/radial.length-math.pi/2;
+      final p=right+Offset(math.cos(a),math.sin(a))*radius*radial[i];
+      if(i==0){path.moveTo(p.dx,p.dy);}else{path.lineTo(p.dx,p.dy);}
+      canvas.drawCircle(p,2.1,Paint()..color=i==8?accent:accent.withOpacity(.75));
+    }
+    path.close();
+    canvas.drawPath(path,stroke);
+    canvas.drawCircle(right,radius*.48,Paint()..color=accent.withOpacity(.055)..style=PaintingStyle.fill);
+    _label(canvas,'12 قطاعاً متساوياً',Offset(size.width*.25,size.height*.86));
+    _label(canvas,'كوكبات غير متساوية',Offset(size.width*.75,size.height*.86));
+  }
+  void _label(Canvas canvas,String value,Offset center){
+    final painter=TextPainter(
+      text:TextSpan(text:value,style:TextStyle(color:accent,fontSize:10,fontWeight:FontWeight.w700)),
+      textDirection:TextDirection.rtl,
+    )..layout();
+    painter.paint(canvas,Offset(center.dx-painter.width/2,center.dy-painter.height/2));
+  }
+  @override
+  bool shouldRepaint(covariant _ZodiacComparisonPainter old)=>old.accent!=accent;
 }
