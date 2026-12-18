@@ -8,7 +8,60 @@ class StatsScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return LumaScreenExperience(screenId: 'stats_screen', child: Scaffold(
+    return LumaScreenExperience(
+      screenId: 'stats_screen',
+      lumaContentBuilder: (context) => FutureBuilder(
+        future: Future.wait([
+          ReadingProgressService.getLastPage(),
+          ReadingProgressService.getKhatmahProgress(),
+          ReadingProgressService.getPagesRead(),
+          ReadingProgressService.getCurrentStreak(),
+          ReadingProgressService.getReadingDays(),
+          ReadingProgressService.getPagesReadInLast7Days(),
+        ]),
+        builder: (context, snapshot) {
+          if (!snapshot.hasData) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          final data = snapshot.data!;
+          final lastPage = data[0] as int;
+          final progress = data[1] as double;
+          final pagesRead = data[2] as int;
+          final streak = data[3] as int;
+          final readingDays = data[4] as int;
+          final weekDays = data[5] as int;
+          return ListView(
+            padding: const EdgeInsets.all(20),
+            children: [
+              _heroProgress(context, progress, lastPage),
+              const SizedBox(height: 16),
+              GridView.count(
+                crossAxisCount: 2,
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                mainAxisSpacing: 10,
+                crossAxisSpacing: 10,
+                childAspectRatio: 1.35,
+                children: [
+                  _statCard('الصفحات المقروءة', '$pagesRead / 604', Icons.menu_book),
+                  _statCard('الورد الأسبوعي', '$weekDays أيام', Icons.calendar_today),
+                  _statCard('الاستمرار الحالي', '$streak يوم', Icons.local_fire_department),
+                  _statCard('أيام القراءة', '$readingDays يوم', Icons.auto_awesome),
+                ],
+              ),
+              const SizedBox(height: 18),
+              _infoCard(title: 'آخر موضع قراءة', value: 'صفحة $lastPage', icon: Icons.bookmark_outline),
+              const SizedBox(height: 10),
+              _infoCard(
+                title: 'الختمة الحالية',
+                value: progress >= 1 ? 'اكتملت الختمة' : '${(progress * 100).toStringAsFixed(1)}٪ مكتملة',
+                icon: Icons.track_changes,
+              ),
+            ],
+          );
+        },
+      ),
+      child: Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
         title: Text(
