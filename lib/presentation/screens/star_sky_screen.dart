@@ -62,12 +62,29 @@ class _StarSkyScreenState extends State<StarSkyScreen>
   }
 
   void _syncAnimation() {
-    if (!_controller.isAnimating && _appResumed && !_reduceMotion && (!_gpuMode || !_gpuReady)) {
+    final lumaEnabled = Provider.of<LumaController?>(context, listen: false)
+            ?.isLumaEnabledForScreen('star_sky_screen') ??
+        false;
+    if (!_controller.isAnimating &&
+        !lumaEnabled &&
+        _appResumed &&
+        !_reduceMotion &&
+        (!_gpuMode || !_gpuReady)) {
       _controller.repeat();
-    } else if ((!_appResumed || _reduceMotion || (_gpuMode && _gpuReady)) && _controller.isAnimating) {
+    } else if ((lumaEnabled ||
+            !_appResumed ||
+            _reduceMotion ||
+            (_gpuMode && _gpuReady)) &&
+        _controller.isAnimating) {
       _controller.stop();
       if (_reduceMotion) _controller.value = 0;
     }
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _syncAnimation();
   }
 
   @override
@@ -80,8 +97,10 @@ class _StarSkyScreenState extends State<StarSkyScreen>
 
   @override
   Widget build(BuildContext context) {
-    final quality = Provider.of<LumaController?>(context)?.quality ??
-        LumaQualityTier.low;
+    final lumaController = Provider.of<LumaController?>(context);
+    final quality = lumaController?.quality ?? LumaQualityTier.low;
+    final lumaEnabled =
+        lumaController?.isLumaEnabledForScreen('star_sky_screen') ?? false;
     return LumaScreenExperience(screenId: 'star_sky_screen', preset: LumaMotionPreset.cosmos, child: Scaffold(
       backgroundColor: const Color(0xFF030712),
       body: SizedBox.expand(
@@ -91,7 +110,7 @@ class _StarSkyScreenState extends State<StarSkyScreen>
             LumaGpuSceneView(
               sceneId: 'particle-space',
               quality: quality,
-              enabled: _gpuMode && _appResumed && !_reduceMotion,
+              enabled: _gpuMode && _appResumed && !_reduceMotion && !lumaEnabled,
               onEvent: (event) {
                 if (event['type'] == 'gpu_ready' && mounted) {
                   setState(() => _gpuReady = true);
