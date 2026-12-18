@@ -6,7 +6,10 @@ import 'package:http/http.dart' as http;
 /// boundary catalogue through the BSD-3-Clause d3-celestial data project.
 class IauConstellationBoundaryService {
   static Future<List<List<Offset>>>? _cached;
-  Future<List<List<Offset>>> load() => _cached ??= _fetch();
+  Future<List<List<Offset>>> load() async {
+    final pending=_cached ??= _fetch();
+    try{return await pending;}catch(_){_cached=null;rethrow;}
+  }
 
   Future<List<List<Offset>>> _fetch() async {
     final uri=Uri.parse('https://raw.githubusercontent.com/dieghernan/celestial_data/main/data/constellations.borders.min.geojson');
