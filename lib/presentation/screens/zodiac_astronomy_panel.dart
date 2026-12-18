@@ -288,13 +288,17 @@ class _ZodiacAstronomyPanelState extends State<ZodiacAstronomyPanel> {
     return ' • طلوع '+(times.$1==null?'—':_time(times.$1!))+' / غروب '+(times.$2==null?'—':_time(times.$2!));
   }
   String _num(double n,[int digits=2])=>n.isFinite?n.toStringAsFixed(digits):'—';
-  Widget _jplTile(JplObserverPosition p)=>Padding(
+  Widget _jplTile(JplObserverPosition p){
+    final isPlanet=!['الشمس','القمر'].contains(p.name);
+    final aspect=p.solarElongation<8?'قرب الاقتران':(p.solarElongation>170?'قرب التقابل':'استطالة');
+    final motion=isPlanet?(p.retrograde?' • تراجع ظاهري':' • حركة مباشرة'):'';
+    return Padding(
     padding:const EdgeInsets.symmetric(vertical:6),
     child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
       Text(p.name,textDirection:TextDirection.rtl,style:TextStyle(color:fg,fontWeight:FontWeight.bold,fontSize:12)),
       Text('RA '+ZodiacEphemeris.hours(p.raDegrees)+' • Dec '+_num(p.declination)+'° • Az '+_num(p.azimuth)+'° • Alt '+_num(p.elevation)+'°',
         style:TextStyle(color:muted,fontSize:10)),
-      Text('المسافة '+_num(p.rangeAu,5)+' AU • استطالة '+_num(p.solarElongation)+'° • طور '+_num(p.phaseAngle)+'° • '+p.constellation,
+      Text('المسافة '+_num(p.rangeAu,5)+' AU • '+aspect+' '+_num(p.solarElongation)+'° • طور '+_num(p.phaseAngle)+'°'+motion+' • '+p.constellation,
         textDirection:TextDirection.rtl,style:TextStyle(color:muted,fontSize:10)),
       if(p.magnitude.isFinite||p.illuminatedPercent.isFinite)
         Text('القدر الظاهري '+_num(p.magnitude)+' • الإضاءة '+_num(p.illuminatedPercent)+'%',
@@ -302,6 +306,7 @@ class _ZodiacAstronomyPanelState extends State<ZodiacAstronomyPanel> {
       const Divider(height:12),
     ]),
   );
+  }
   Widget _heading(String s,IconData i)=>Row(children:[Icon(i,color:accent,size:19),const SizedBox(width:8),Expanded(child:Text(s,textDirection:TextDirection.rtl,style:TextStyle(color:fg,fontSize:16,fontWeight:FontWeight.w800)))]);
   Widget _card(Widget child)=>Container(padding:const EdgeInsets.all(13),decoration:BoxDecoration(color:panel,borderRadius:BorderRadius.circular(16),border:Border.all(color:accent.withOpacity(.2))),child:child);
   Widget _metric(String a,String b,[Color? c])=>Padding(padding:const EdgeInsets.symmetric(vertical:4),child:Row(children:[Expanded(child:Text(a,textDirection:TextDirection.rtl,style:TextStyle(color:muted,fontSize:11))),Flexible(child:Text(b,textAlign:TextAlign.end,style:TextStyle(color:c??fg,fontSize:11,fontWeight:FontWeight.w700)))]));
