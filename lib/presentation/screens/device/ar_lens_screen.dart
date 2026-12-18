@@ -315,6 +315,17 @@ class _ARLensScreenState extends State<ARLensScreen> with WidgetsBindingObserver
       screenId: 'ar_lens_screen',
       lumaContentBuilder: (context) => Column(
         children: [
+          Align(
+            alignment: AlignmentDirectional.centerEnd,
+            child: Padding(
+              padding: const EdgeInsetsDirectional.only(end: 12, top: 2),
+              child: IconButton.filledTonal(
+                tooltip: 'إعادة تهيئة الكاميرا',
+                onPressed: _loading ? null : _initializeCamera,
+                icon: const Icon(Icons.refresh_rounded),
+              ),
+            ),
+          ),
           Expanded(
             flex: 5,
             child: Padding(
