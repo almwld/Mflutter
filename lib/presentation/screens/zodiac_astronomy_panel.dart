@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
+import 'sky_observer_screen.dart';
 import '../../core/astronomy/zodiac_ephemeris.dart';
 
 /// Live-input educational astronomy panel. Position calculations are offline
@@ -164,6 +165,13 @@ class _ZodiacAstronomyPanelState extends State<ZodiacAstronomyPanel> {
           );
         })),
         _starInfo(_stars[_starIndex]),
+        const SizedBox(height:10),
+        SizedBox(width:double.infinity,child:FilledButton.icon(
+          onPressed:()=>Navigator.of(context).push(MaterialPageRoute<void>(
+            builder:(_)=>const SkyObserverScreen())),
+          icon:const Icon(Icons.camera_alt_outlined),
+          label:const Text('فتح مرصد السماء بالكاميرا والبوصلة'),
+        )),
         const SizedBox(height:8),
         Text('المسافات والقدور الظاهرية مدوّرة؛ بعض أسماء النجوم عربية تاريخية، وقد تختلف transliterations بين المراجع.',
           textDirection:TextDirection.rtl,style:TextStyle(color:muted,fontSize:10)),
