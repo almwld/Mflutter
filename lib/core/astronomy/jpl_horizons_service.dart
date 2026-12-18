@@ -25,13 +25,13 @@ class JplHorizonsService {
       utc.minute.toString().padLeft(2,'0')+':'+utc.second.toString().padLeft(2,'0');
     final topocentric=latitude!=null&&longitude!=null;
     final params=<String,String>{
-      'format':'json','COMMAND':id,'OBJ_DATA':'NO','MAKE_EPHEM':'YES',
-      'EPHEM_TYPE':'OBSERVER','CENTER':topocentric?'coord':'500@399',
+      'format':'json','COMMAND':"'"+id+"'",'OBJ_DATA':'NO','MAKE_EPHEM':'YES',
+      'EPHEM_TYPE':'OBSERVER','CENTER':topocentric?"'coord'":"'500@399'",
       'TLIST':"'"+time+"'",
       'TLIST_TYPE':'CAL','TIME_TYPE':'UT','TIME_DIGITS':'SECONDS',
       'ANG_FORMAT':'DEG','RANGE_UNITS':'AU','CSV_FORMAT':'YES',
-      'QUANTITIES':'2,4,7,9,10,20,23,24,29',
-      if(topocentric)'SITE_COORD':'${longitude!.toStringAsFixed(6)},${latitude!.toStringAsFixed(6)},${(altitudeMeters/1000).toStringAsFixed(3)}',
+      'QUANTITIES':"'2,4,7,9,10,20,23,24,29'",
+      if(topocentric)'SITE_COORD':"'${longitude!.toStringAsFixed(6)},${latitude!.toStringAsFixed(6)},${(altitudeMeters/1000).toStringAsFixed(3)}'",
     };
     final uri=Uri.https('ssd.jpl.nasa.gov','/api/horizons.api',params);
     final response=await http.get(uri).timeout(const Duration(seconds:25));
