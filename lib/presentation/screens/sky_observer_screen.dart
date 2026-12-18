@@ -16,6 +16,10 @@ class _SkyObserverScreenState extends State<SkyObserverScreen> with WidgetsBindi
   CameraController? _camera;
   StreamSubscription<MagnetometerEvent>? _magSub;
   StreamSubscription<AccelerometerEvent>? _accSub;
+  StreamSubscription<GyroscopeEvent>? _gyroSub;
+  DateTime? _gyroAt;
+  double _gyroHeading=0;
+  bool _gyroInitialized=false;
   Position? _position;
   double _mx=0,_my=0,_mz=0,_ax=0,_ay=0,_az=9.8;
   double _heading=0,_pitch=0;
@@ -50,13 +54,26 @@ class _SkyObserverScreenState extends State<SkyObserverScreen> with WidgetsBindi
     _accSub=accelerometerEventStream().listen((e){
       _ax=e.x;_ay=e.y;_az=e.z;_updateOrientation();
     },onError:(_)=>_setMessage('تعذر قراءة مقياس التسارع.'));
+    _gyroSub=gyroscopeEventStream().listen((e){
+      final now=DateTime.now();
+      if(_gyroAt!=null&&_gyroInitialized){
+        final dt=now.difference(_gyroAt!).inMicroseconds/1000000;
+        _gyroHeading=(_gyroHeading+e.z*dt*180/math.pi+360)%360;
+      }
+      _gyroAt=now;
+      _updateOrientation();
+    },onError:(_)=>_setMessage('تعذر قراءة الجيروسكوب.'));
   }
   void _updateOrientation(){
     final roll=math.atan2(_ay,_az);
     final pitch=math.atan2(-_ax,math.sqrt(_ay*_ay+_az*_az));
     final hx=_mx*math.cos(pitch)+_mz*math.sin(pitch);
     final hy=_mx*math.sin(roll)*math.sin(pitch)+_my*math.cos(roll)-_mz*math.sin(roll)*math.cos(pitch);
-    final h=(math.atan2(hy,hx)*180/math.pi+360)%360;
+    final magnetic=(math.atan2(hy,hx)*180/math.pi+360)%360;
+    if(!_gyroInitialized){_gyroHeading=magnetic;_gyroInitialized=true;}
+    final correction=(magnetic-_gyroHeading+540)%360-180;
+    _gyroHeading=(_gyroHeading+correction*.06+360)%360;
+    final h=_gyroHeading;
     final p=pitch*180/math.pi;
     if(!mounted)return;
     if((h-_heading).abs()>0.7||(p-_pitch).abs()>0.7){
@@ -97,7 +114,7 @@ class _SkyObserverScreenState extends State<SkyObserverScreen> with WidgetsBindi
   @override
   void dispose(){
     WidgetsBinding.instance.removeObserver(this);
-    _magSub?.cancel();_accSub?.cancel();_camera?.dispose();
+    _magSub?.cancel();_accSub?.cancel();_gyroSub?.cancel();_camera?.dispose();
     super.dispose();
   }
   @override
