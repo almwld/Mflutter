@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:qcf_quran_lite/qcf_quran_lite.dart' show getVerse;
 import 'package:mudabbir_al_asrar/services/bookmark_service.dart';
 import 'package:mudabbir_al_asrar/data/datasources/local/quran_local_datasource.dart';
 import 'package:mudabbir_al_asrar/data/repositories/repositories_impl.dart';
@@ -89,7 +90,7 @@ void main() {
       expect(bookmarks, hasLength(1));
       expect(bookmarks.single['surah'], 1);
       expect(bookmarks.single['ayah'], 1);
-      expect(bookmarks.single['text'], 'بسم الله الرحمن الرحيم');
+      expect(bookmarks.single['text'], getVerse(1, 1, verseEndSymbol: false).trim());
       expect(await BookmarkService.isBookmarked(1, 1), isTrue);
     });
 
