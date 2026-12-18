@@ -1,56 +1,83 @@
-# Luma Screen Experience Runtime
+# LUMA Screen Experience Runtime
 
-Mudabbir uses a shared local Flutter motion runtime for knowledge, tools,
-cosmos, and conversation screens. This is UI animation at interaction time;
-it does not render or play generated videos.
+Mudabbir exposes two independent presentation modes on each supported
+knowledge/tool screen:
 
-## Runtime
+- **Fixed**: the existing Flutter screen is displayed normally.
+- **LUMA**: the selected LUMA template owns the complete visible content
+  canvas. The fixed route is kept offstage so its state can be restored, but
+  its text, widgets, and hit targets are not painted or interactive.
 
-- `LumaScreenExperience` provides a consistent fade, short directional reveal,
-  and restrained scale-in.
-- `LumaMotionPreset` selects timing and movement by screen family. Template
-  metadata can refine the preset, including orbital, particle, fluid, graph,
-  conversation, and adaptive-card interaction profiles.
-- The More screen staggers non-Quran entries and applies a restrained press
-  response. The LUMA gallery exposes all 60 reusable presets, saves a
-  selected preset per existing screen in SharedPreferences, and applies it
-  when that screen is opened or when a mounted tab restores its selection.
-- Home tabs use the `enabled` flag so off-screen IndexedStack children do not
-  consume their entrance animation before the user opens them.
-- `RepaintBoundary` isolates the animated subtree.
-- The Star Sky screen can switch between the default Flutter star painter and
-  an opt-in local luma.gl GPU starfield. If WebView or GPU initialization fails,
-  the Flutter painter remains available.
+The floating LUMA control switches modes for the current screen. The selection
+is stored per screen in SharedPreferences and restored on later launches.
+Switching back returns to the original screen state without recreating its
+domain data or losing in-progress input.
 
-## Fixed Quran/Mushaf exclusion
+## The 60-template system
 
-The primary Mushaf home and Quran reading surfaces are intentionally outside
-this runtime. In particular, do not wrap or animate:
+\`LumaTemplateCatalog\` contains 60 existing template definitions mapped to 41
+existing screen files. These are presentation presets, not 60 new navigation
+routes. Each preset selects its own asset, renderer, physics profile,
+interaction profile, and quality tier. The gallery can assign a different
+preset to a screen; that choice is persisted independently from its display
+mode.
 
-- the primary Mushaf home surface;
-- the QCF Mushaf reader and its 15-line page geometry;
-- Quran page/reader surfaces selected from the More screen;
-- Quran word explorer and recitation routes;
-- Quran source JSON, verse order, glyph/font layout, or page generation.
+The LUMA canvas is opaque. It uses a full-screen dark scene surface, the
+selected template's own motion composition, and a moving point/line field.
+Orbital and fluid profiles add their matching procedural motion; \`lumaGl\`
+profiles mount the local GPU scene with the template asset as a fallback.
+Jolt and XPBD overlays are enabled only for the selected template's physics
+profile. Motion feedback is layered around the scene without stealing input
+from its content.
 
-The Quran reader remains responsible for its own existing reading behavior.
-The Luma runtime must never alter Quran text, QCF coordinates, line breaks,
-page boundaries, or the original Kufi font.
+A screen may provide \`lumaContent\` to render data through a template-specific
+presentation. The original \`child\` remains offstage while LUMA is active.
+Screens must map their own live domain state into \`lumaContent\`; do not display
+a screenshot of the fixed UI or silently claim that a generic title card is a
+complete data-driven adaptation.
 
-## Content motion
+## Motion and interaction
 
-- `LumaReveal` animates individual content blocks with a short fade, lift and
-  scale reveal. The More screen uses bounded stagger delays.
-- `LumaPressMotion` adds a subtle press response to non-Quran destination
-  cards while preserving their existing InkWell navigation and hit-testing.
-- Both primitives honor the platform's reduced-motion accessibility setting.
-- Lottie and Rive components are used only where a verified local asset or
-  bundled package asset is available; the absence of a full-screen asset does
-  not prevent the screen from using its metadata-driven motion profile.
+- The base visual language uses layered \`CustomPainter\` rendering, animated
+  points and connecting lines, subtle depth, and touch-responsive trails.
+- Orbital templates add elliptical paths and moving bodies.
+- Fluid templates add flowing wave bands and may use the XPBD surface.
+- Knowledge templates emphasize connected nodes and relationships.
+- GPU templates use local WebGL/WebGPU scenes through the dedicated WebView.
+- Lottie compositions remain per-template motion assets, not substitutes for
+  screen data or domain logic.
+- All motion respects the OS reduced-motion setting and the selected quality
+  tier. Power-save stops continuous animation; low quality reduces scene
+  density; hidden routes must not retain active scene work.
 
-## Extending the runtime
+## Screen and data boundaries
 
-When adding a screen, register its screen path and default template ID in
-`LumaTemplateCatalog`. Use the gallery's screen-path resolver for nested
-routes. Keep Quran/Mushaf presentation routes outside the wrapper and preserve
-their original text, fonts, and page geometry.
+The LUMA wrapper is added to the 60-template catalogue's supported screen
+routes. The primary Mushaf, QCF reader, Quran indexes, recitation and other
+canonical Quran reading surfaces remain outside the replacement mode. The
+Daily Verse and Great Verses card experiences must preserve their canonical
+source text exactly; motion may decorate their surroundings only and must not
+rewrite verse text, glyphs, line breaks, page geometry, or source data.
+
+Keep navigation, search, controls, service calls, and domain state in their
+existing screen owners. When implementing a screen-specific LUMA composition,
+pass its actual state into \`lumaContent\`; never fabricate data to fill a scene.
+
+## Motion reference
+
+The earlier \`StarTrackerBlock\` demonstrates the project's established motion
+language: layered celestial painting, RepaintBoundary isolation, sensor-aware
+parallax, selectable nodes, and small stateful interactions. Its clock and
+sensor streams are continuous; it is not a documented 60-second presentation
+player. Reuse its visual and interaction techniques where appropriate without
+misrepresenting its lifecycle or astronomy output.
+
+## Performance
+
+- High: richer scene detail for the visible route only.
+- Balanced: bounded animation and moderate redraw density.
+- Low: reduce particles and simplify procedural effects.
+- Power save: stop continuous GPU and painter loops; retain tap responses.
+- Dispose or pause GPU scenes when the route is hidden.
+- Validate frame time, memory, thermal state and dropped frames on target
+  hardware before claiming a device-specific frame rate.
