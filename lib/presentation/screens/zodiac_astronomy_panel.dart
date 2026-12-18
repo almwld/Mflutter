@@ -27,7 +27,7 @@ class _ZodiacAstronomyPanelState extends State<ZodiacAstronomyPanel> {
   String? _locationError;
   int _starIndex=0;
   double _zoom=1,_mapStartScale=1;
-  Offset _pan=Offset.zero,_mapStartOffset=Offset.zero;
+  Offset _pan=Offset.zero;
   late Solar _sun;
   late Moon _moon;
   late List<Planet> _planets;
@@ -234,7 +234,7 @@ class _ZodiacAstronomyPanelState extends State<ZodiacAstronomyPanel> {
         const SizedBox(height:8),
         SizedBox(height:250,child:LayoutBuilder(builder:(context,c){
           return GestureDetector(
-            onScaleStart:(_){_mapStartScale=_zoom;_mapStartOffset=_pan;},
+            onScaleStart:(_){_mapStartScale=_zoom;},
             onScaleUpdate:(d)=>setState((){_zoom=(_mapStartScale*d.scale).clamp(.8,3.2);_pan+=d.focalPointDelta;}),
             onTapDown:(d){
               var best=.06;int? found;
