@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../../core/astronomy/jpl_horizons_service.dart';
 import '../../core/astronomy/iau_constellation_boundary_service.dart';
 import 'sky_observer_screen.dart';
@@ -70,7 +71,26 @@ class _ZodiacAstronomyPanelState extends State<ZodiacAstronomyPanel> {
   Color get panel=>widget.isLuma?const Color(0xFF14243A):Theme.of(context).colorScheme.surface;
   Color get accent=>widget.isLuma?const Color(0xFF91B8FF):Theme.of(context).colorScheme.primary;
   @override
-  void initState(){super.initState();_calculate();_loadJpl();_loadBoundaries();}
+  void initState(){super.initState();_calculate();_restoreSettings();_loadBoundaries();}
+  Future<void> _restoreSettings() async {
+    try{
+      final prefs=await SharedPreferences.getInstance();
+      final millis=prefs.getInt('zodiac_astronomy_datetime_ms');
+      final sidereal=prefs.getBool('zodiac_astronomy_sidereal');
+      if(!mounted)return;
+      setState((){
+        if(millis!=null)_date=DateTime.fromMillisecondsSinceEpoch(millis);
+        if(sidereal!=null)_sidereal=sidereal;
+      });
+    }catch(_){}
+    _calculate();
+    _loadJpl();
+  }
+  Future<void> _saveSettings() async {
+    final prefs=await SharedPreferences.getInstance();
+    await prefs.setInt('zodiac_astronomy_datetime_ms',_date.millisecondsSinceEpoch);
+    await prefs.setBool('zodiac_astronomy_sidereal',_sidereal);
+  }
   void _calculate(){
     _sun=ZodiacEphemeris.sun(_date.toUtc());
     _moon=ZodiacEphemeris.moon(_date.toUtc());
@@ -83,6 +103,7 @@ class _ZodiacAstronomyPanelState extends State<ZodiacAstronomyPanel> {
     if(tm==null||!mounted)return;
     setState(()=>_date=DateTime(d.year,d.month,d.day,tm.hour,tm.minute));
     _calculate();
+    _saveSettings();
     _loadJpl();
   }
   Future<void> _loadBoundaries() async {
@@ -153,7 +174,7 @@ class _ZodiacAstronomyPanelState extends State<ZodiacAstronomyPanel> {
         ]),
         SegmentedButton<bool>(
           segments:const [ButtonSegment(value:false,label:Text('استوائي')),ButtonSegment(value:true,label:Text('نجمي'))],
-          selected:{_sidereal},onSelectionChanged:(v)=>setState(()=>_sidereal=v.first),showSelectedIcon:false),
+          selected:{_sidereal},onSelectionChanged:(v){setState(()=>_sidereal=v.first);_saveSettings();},showSelectedIcon:false),
         const SizedBox(height:10),
         _metric('البرج الشمسي المحسوب',sign,accent),
         Text('يُحدد الانتقال من موضع الشمس في اللحظة المختارة، لا من جدول تواريخ ثابت؛ لذلك يمكن أن يختلف اليوم عند حدود البرج بحسب السنة والوقت والمنطقة الزمنية.',textDirection:TextDirection.rtl,style:TextStyle(color:muted,fontSize:10,height:1.5)),
