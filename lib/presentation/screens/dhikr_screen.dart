@@ -52,7 +52,7 @@ class _DhikrScreenState extends State<DhikrScreen> {
     setState(() {
       _count = prefs.getInt('dhikr.count') ?? 0;
       _goal = prefs.getInt('dhikr.goal') ?? 33;
-      _todayTotal = prefs.getInt('dhikr.today_total') ?? 0;
+      final todayKey = DateTime.now().toIso8601String().substring(0, 10);\n      _todayTotal = prefs.getString('dhikr.today_key') == todayKey\n          ? (prefs.getInt('dhikr.today_total') ?? 0)\n          : 0;
       _favorites = (prefs.getStringList('dhikr.favorites') ?? []).toSet();
       _ready = true;
     });
@@ -62,7 +62,7 @@ class _DhikrScreenState extends State<DhikrScreen> {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setInt('dhikr.count', _count);
     await prefs.setInt('dhikr.goal', _goal);
-    await prefs.setInt('dhikr.today_total', _todayTotal);
+    await prefs.setInt('dhikr.today_total', _todayTotal);\n    await prefs.setString('dhikr.today_key', DateTime.now().toIso8601String().substring(0, 10));
     await prefs.setStringList('dhikr.favorites', _favorites.toList());
   }
 
