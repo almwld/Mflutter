@@ -14,10 +14,13 @@ class AgentConsoleScreen extends StatelessWidget {
   const AgentConsoleScreen({super.key});
 
   @override
-  Widget return LumaScreenExperience(screenId: 'agent_console_screen', child: 
-        create: (_) => AgentChatProvider()..initialize(),
-        child: const _AgentConsoleView(),
-      ));
+  Widget build(BuildContext context) => LumaScreenExperience(
+        screenId: 'agent_console_screen',
+        child: ChangeNotifierProvider(
+          create: (_) => AgentChatProvider()..initialize(),
+          child: const _AgentConsoleView(),
+        ),
+      );
 }
 
 class _AgentConsoleView extends StatefulWidget {
