@@ -20,7 +20,8 @@ class _ZakatCalculatorScreenState extends State<ZakatCalculatorScreen> {
 
   double _number(TextEditingController c) => double.tryParse(c.text.trim().replaceAll(',', '.')) ?? 0;
   double get _goldValue => _number(_goldGrams) * _number(_goldGramPrice);
-  double get _assets => _number(_cash) + _number(_trade) + _goldValue;
+  double get _silverValue => _number(_silverGrams) * _number(_silverGramPrice);
+  double get _assets => _number(_cash) + _number(_trade) + _goldValue + _silverValue;
   double get _net => (_assets - _number(_debts)).clamp(0, double.infinity).toDouble();
   double get _nisab => (_useSilverNisab ? 595 : 85) *
       (_useSilverNisab ? _number(_silverGramPrice) : _number(_goldGramPrice));
@@ -77,6 +78,7 @@ class _ZakatCalculatorScreenState extends State<ZakatCalculatorScreen> {
                 _field('النقد والمدخرات', _cash),
                 _field('قيمة عروض التجارة', _trade),
                 _field('وزن الذهب المملوك (غرام)', _goldGrams, hint: 'أدخل الوزن الخاضع للزكاة'),
+                _field('وزن الفضة المملوكة (غرام)', _silverGrams),
                 _field('سعر غرام الذهب بهذه العملة', _goldGramPrice),
                 _field('سعر غرام الفضة بهذه العملة', _silverGramPrice),
                 _field('الديون الحالّة المستحقة عليك', _debts),
