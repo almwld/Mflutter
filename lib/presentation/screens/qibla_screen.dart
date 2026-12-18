@@ -312,7 +312,7 @@ out center tags;
             ))),
             const Padding(
               padding: EdgeInsets.only(top: 8, bottom: 20),
-              child: Text('مصدر بيانات المساجد: OpenStreetMap عبر Overpass API. قد لا تكون جميع المساجد مسجلة أو محدثة، والمسافة المعروضة خط مستقيم وليست مسافة طريق.', textAlign: TextAlign.center),
+              child: Text('بيانات الخريطة © OpenStreetMap contributors، عبر Overpass API. قد لا تكون جميع المساجد مسجلة أو محدثة، والمسافة المعروضة خط مستقيم وليست مسافة طريق.', textAlign: TextAlign.center),
             ),
           ],
         ),
