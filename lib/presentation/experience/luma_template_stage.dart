@@ -602,8 +602,7 @@ class _LumaNetworkPainter extends CustomPainter {
     // Community and achievement scenes receive a gentle ascending trajectory.
     if (id.startsWith('community_') ||
         id.startsWith('challenge_') ||
-        id == 'leaderboard_ranks' ||
-        id == 'companion_progress') {
+        id == 'leaderboard_ranks') {
       final path = Path()
         ..moveTo(size.width * .12, size.height * .72)
         ..cubicTo(size.width * .34, size.height * .62,
@@ -618,6 +617,89 @@ class _LumaNetworkPainter extends CustomPainter {
         final y = size.height * (.69 - i * .085);
         canvas.drawCircle(Offset(x, y), 2.2 + (i % 2),
             Paint()..color = palette.secondary.withOpacity(.42));
+      }
+      return;
+    }
+
+    // The video studio is composed as an editorial timeline with a moving
+    // playhead, clip lanes and timing marks.
+    if (id == 'video_studio_timeline') {
+      for (var lane = 0; lane < 4; lane++) {
+        final y = size.height * (.38 + lane * .095);
+        final left = size.width * (.14 + (lane.isEven ? .02 : .12));
+        final right = size.width * (.86 - (lane.isEven ? .10 : .02));
+        final rect = Rect.fromLTRB(left, y, right, y + 12);
+        canvas.drawRRect(RRect.fromRectAndRadius(rect, const Radius.circular(5)),
+            Paint()..color = palette.secondary.withOpacity(.12 + lane * .025));
+        canvas.drawRRect(
+          RRect.fromRectAndRadius(
+            Rect.fromLTRB(left, y, left + (right - left) * (.34 + lane * .12), y + 12),
+            const Radius.circular(5)),
+          Paint()..color = palette.accent.withOpacity(.24));
+      }
+      final playheadX = size.width * (.18 + .64 * progress);
+      canvas.drawLine(Offset(playheadX, size.height * .32),
+          Offset(playheadX, size.height * .78),
+          Paint()..color = palette.accent.withOpacity(.78)..strokeWidth = 1.5);
+      return;
+    }
+
+    // Settings, profile, favorites and personalization screens use an orderly
+    // control-panel rhythm, leaving real controls to the supplied content.
+    if (id == 'settings_controls' ||
+        id == 'personalization_controls' ||
+        id == 'customize_palette' ||
+        id == 'profile_identity' ||
+        id == 'favorites_shelf' ||
+        id == 'training_lab') {
+      for (var row = 0; row < 4; row++) {
+        final y = size.height * (.34 + row * .105);
+        final rect = Rect.fromLTWH(size.width * .20, y, size.width * .60, 24);
+        canvas.drawRRect(
+          RRect.fromRectAndRadius(rect, const Radius.circular(8)),
+          Paint()..color = palette.secondary.withOpacity(.055));
+        final knobX = size.width * (.34 + ((row * .17 + progress * .08) % .48));
+        canvas.drawCircle(Offset(knobX, y + 12), 4,
+            Paint()..color = palette.accent.withOpacity(.46));
+      }
+      return;
+    }
+
+    // Search, help and technology exploration use a quiet scanning aperture.
+    if (id == 'advanced_search' ||
+        id == 'technology_explorer' ||
+        id == 'help_guide') {
+      final radius = shortSide * (.16 + .012 * math.sin(progress * math.pi * 2));
+      canvas.drawCircle(center, radius, motifPaint..color = palette.secondary.withOpacity(.16));
+      canvas.drawCircle(center, radius * .72,
+          motifPaint..color = palette.accent.withOpacity(.10));
+      final angle = progress * math.pi * 2;
+      final ray = center + Offset(math.cos(angle), math.sin(angle)) * radius * 1.35;
+      canvas.drawLine(center, ray,
+          motifPaint..color = palette.accent.withOpacity(.38)..strokeWidth = 1.5);
+      return;
+    }
+
+    // Galleries, launch and hub screens receive a modular constellation grid.
+    if (id == 'template_gallery' ||
+        id == 'more_tools_grid' ||
+        id == 'splash_transition' ||
+        id == 'sovereign_hub' ||
+        id == 'about_identity') {
+      for (var row = 0; row < 3; row++) {
+        for (var column = 0; column < 3; column++) {
+          final x = size.width * (.29 + column * .21);
+          final y = size.height * (.34 + row * .15);
+          final phase = progress * math.pi * 2 + row * .8 + column * .65;
+          final pulse = .5 + .5 * math.sin(phase);
+          final rect = Rect.fromCenter(
+              center: Offset(x, y), width: 22 + pulse * 5, height: 18 + pulse * 4);
+          canvas.drawRRect(
+            RRect.fromRectAndRadius(rect, const Radius.circular(5)),
+            Paint()..color = palette.secondary.withOpacity(.08 + pulse * .10));
+          canvas.drawCircle(Offset(x, y), 1.8 + pulse * 1.2,
+              Paint()..color = palette.accent.withOpacity(.45 + pulse * .25));
+        }
       }
       return;
     }
