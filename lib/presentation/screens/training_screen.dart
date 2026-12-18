@@ -71,7 +71,73 @@ class _TrainingScreenState extends State<TrainingScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return LumaScreenExperience(screenId: 'training_screen', child: Scaffold(
+    return LumaScreenExperience(
+      screenId: 'training_screen',
+      lumaContentBuilder: (context) => Consumer<TrainingProvider>(
+        builder: (context, provider, _) {
+          final dataset = _dataset;
+          final classCounts = dataset?.classCounts ?? const <String, int>{};
+          return ListView(
+            padding: const EdgeInsets.all(18),
+            children: [
+              Card(
+                color: AppColors.surface,
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      const Text('حالة المصنف', style: TextStyle(color: AppColors.primaryGold, fontSize: 18)),
+                      const SizedBox(height: 8),
+                      Text(provider.modelLoaded ? 'المصنف المحلي جاهز للاستدلال' : 'لا يوجد مصنف محمّل — التدريب متوقف مؤقتًا',
+                        style: const TextStyle(color: Colors.white)),
+                      Text('الحالة: ${provider.status}', style: const TextStyle(color: Colors.white70)),
+                      if (provider.isTraining) ...[
+                        const SizedBox(height: 12),
+                        LinearProgressIndicator(value: provider.progress.clamp(0.0, 1.0).toDouble()),
+                      ],
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+              Card(
+                color: AppColors.surface,
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      const Text('مجموعة البيانات الموسومة', style: TextStyle(color: AppColors.primaryGold, fontSize: 18)),
+                      const SizedBox(height: 8),
+                      const Text('التدريب متوقف حتى توفر محرك فعلي؛ لا يتم احتساب تدريب وهمي.',
+                        textDirection: TextDirection.rtl, style: TextStyle(color: Colors.orangeAccent)),
+                      OutlinedButton.icon(
+                        onPressed: _loadingDataset || provider.isTraining ? null : _pickDataset,
+                        icon: const Icon(Icons.file_open),
+                        label: Text(_loadingDataset ? 'جارٍ فحص الملف...' : 'استيراد مجموعة بيانات JSON'),
+                      ),
+                      if (dataset != null) ...[
+                        Text('الملف: ${dataset.fileName}', style: const TextStyle(color: Colors.white)),
+                        Text('عدد العينات: ${dataset.samples.length}', style: const TextStyle(color: Colors.white70)),
+                        for (final entry in classCounts.entries)
+                          Text('${entry.key}: ${entry.value}', style: const TextStyle(color: Colors.white70)),
+                      ],
+                      if (_datasetError != null)
+                        Text(_datasetError!, textDirection: TextDirection.rtl,
+                          style: const TextStyle(color: Colors.redAccent)),
+                      const SizedBox(height: 10),
+                      const Text('لن يبدأ التدريب إلا عند توافر المحرك والبيانات الموسومة.',
+                        textDirection: TextDirection.rtl, style: TextStyle(color: Colors.white60)),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          );
+        },
+      ),
+      child: Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
         title: const Text('تدريب المصنف المحلي', style: TextStyle(color: AppColors.primaryGold)),
