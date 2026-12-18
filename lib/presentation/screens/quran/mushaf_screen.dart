@@ -12,6 +12,7 @@ import 'mushaf_variant_screen.dart';
 import '../../widgets/quran/living_ayah_painter.dart';
 import '../../widgets/quran/mushaf_nebula.dart';
 import '../../../services/quran_page_theme_service.dart';
+import '../../../services/nucleus_service.dart';
 
 /// قارئ المصحف — تخطيط صفحات المصحف المدني 604 صفحة.
 /// يعتمد على QCF Hafs لضمان ثبات مواضع الأسطر والآيات وحدود الصفحات،
@@ -20,10 +21,14 @@ class MushafScreen extends StatefulWidget {
   const MushafScreen({
     super.key,
     this.initialPage = 1,
+    this.initialSurah,
+    this.initialAyah,
     this.restoreLastPage = true,
   });
 
   final int initialPage;
+  final int? initialSurah;
+  final int? initialAyah;
   /// Set false when opening a specific verse/page from search, favorites, or index.
   final bool restoreLastPage;
 
@@ -60,7 +65,48 @@ class _MushafScreenState extends State<MushafScreen> with TickerProviderStateMix
     _livingPulse = AnimationController(vsync: this, duration: const Duration(milliseconds: 2400));
     _livingGlow = AnimationController(vsync: this, duration: const Duration(milliseconds: 1200));
     _mushafZoomController = TransformationController();
-    if (widget.restoreLastPage) _restoreLastPage();
+
+    // Deep links from bookmarks/search/index may carry a canonical verse
+    // reference. Keep the QCF page layout and source text untouched; only
+    // select the corresponding verse overlay and share its context.
+    final targetSurah = widget.initialSurah;
+    final targetAyah = widget.initialAyah;
+    if (targetSurah != null &&
+        targetAyah != null &&
+        targetSurah >= 1 &&
+        targetSurah <= 114 &&
+        targetAyah >= 1) {
+      try {
+        final verseText = MushafSource.verse(targetSurah, targetAyah);
+        if (verseText.trim().isNotEmpty) {
+          _highlights = [
+            HighlightVerse(
+              surah: targetSurah,
+              verseNumber: targetAyah,
+              page: page,
+              color: QuranPageThemeService.text(_pageTheme),
+            ),
+          ];
+          _startLivingEffects();
+          NucleusService().setQuranContext(
+            surahNumber: targetSurah,
+            ayahNumber: targetAyah,
+            verseText: verseText,
+          );
+        }
+      } catch (_) {
+        // A stale bookmark must not prevent the Mushaf reader from opening.
+      }
+    }
+
+    if (widget.restoreLastPage) {
+      _restoreLastPage();
+    } else {
+      unawaited(ReadingProgressService.saveLastPage(page).catchError((error) {
+        debugPrint('MushafScreen: could not save initial page: $error');
+      }));
+      unawaited(DailyStreakService.recordActivity().catchError((_) {}));
+    }
     _restorePageTheme();
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
   }
