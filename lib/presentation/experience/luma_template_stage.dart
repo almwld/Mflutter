@@ -704,6 +704,113 @@ class _LumaNetworkPainter extends CustomPainter {
       return;
     }
 
+    // Cosmic exploration scenes use a spiral star map; planet templates
+    // instead use elliptical orbital tracks with independently moving bodies.
+    if (id.startsWith('cosmos_')) {
+      for (var arm = 0; arm < 3; arm++) {
+        final path = Path();
+        for (var step = 0; step <= 42; step++) {
+          final t = step / 42;
+          final angle = t * math.pi * 2.8 + arm * math.pi * 2 / 3 +
+              progress * math.pi * .35;
+          final radius = shortSide * (.035 + t * .27);
+          final point = center + Offset(math.cos(angle), math.sin(angle)) * radius;
+          if (step == 0) {
+            path.moveTo(point.dx, point.dy);
+          } else {
+            path.lineTo(point.dx, point.dy);
+          }
+        }
+        canvas.drawPath(path, motifPaint..color = palette.secondary.withOpacity(.12 + arm * .025));
+      }
+      return;
+    }
+    if (id.startsWith('planet_')) {
+      for (var ring = 0; ring < 4; ring++) {
+        final rect = Rect.fromCenter(
+          center: center,
+          width: shortSide * (.30 + ring * .16),
+          height: shortSide * (.12 + ring * .075),
+        );
+        canvas.drawOval(rect,
+            motifPaint..color = palette.secondary.withOpacity(.12 + ring * .025));
+        final angle = progress * math.pi * 2 * (ring.isEven ? 1 : -1) + ring * 1.4;
+        final body = Offset(center.dx + math.cos(angle) * rect.width * .5,
+            center.dy + math.sin(angle) * rect.height * .5);
+        canvas.drawCircle(body, 2.8 + ring * .5,
+            Paint()..color = palette.accent.withOpacity(.72));
+      }
+      return;
+    }
+    if (id.startsWith('zodiac_')) {
+      final radius = shortSide * .22;
+      canvas.drawCircle(center, radius, motifPaint);
+      canvas.drawCircle(center, radius * .72,
+          motifPaint..color = palette.secondary.withOpacity(.12));
+      for (var sector = 0; sector < 12; sector++) {
+        final angle = sector * math.pi / 6 + progress * math.pi / 18;
+        final inner = center + Offset(math.cos(angle), math.sin(angle)) * radius * .72;
+        final outer = center + Offset(math.cos(angle), math.sin(angle)) * radius;
+        canvas.drawLine(inner, outer,
+            motifPaint..color = palette.accent.withOpacity(.22));
+        final marker = center +
+            Offset(math.cos(angle), math.sin(angle)) * radius * 1.12;
+        canvas.drawCircle(marker, 1.8,
+            Paint()..color = palette.secondary.withOpacity(.55));
+      }
+      return;
+    }
+
+    // Knowledge and insight templates form a branching, explorable graph.
+    if (id.startsWith('knowledge_') ||
+        id.startsWith('insight_')) {
+      final nodes = <Offset>[
+        center,
+        Offset(size.width * .27, size.height * .35),
+        Offset(size.width * .73, size.height * .34),
+        Offset(size.width * .22, size.height * .68),
+        Offset(size.width * .78, size.height * .66),
+        Offset(size.width * .50, size.height * .22),
+        Offset(size.width * .50, size.height * .76),
+      ];
+      final edges = <List<int>>[
+        [0, 1], [0, 2], [0, 3], [0, 4], [0, 5], [0, 6], [1, 5], [2, 5], [3, 6], [4, 6],
+      ];
+      for (final edge in edges) {
+        canvas.drawLine(nodes[edge[0]], nodes[edge[1]],
+            motifPaint..color = palette.secondary.withOpacity(.18));
+      }
+      for (var i = 0; i < nodes.length; i++) {
+        final pulse = .5 + .5 * math.sin(progress * math.pi * 2 + i * .9);
+        canvas.drawCircle(nodes[i], 3 + pulse * 2,
+            Paint()..color = palette.accent.withOpacity(.35 + pulse * .35));
+      }
+      return;
+    }
+
+    // Science and miracle explainers use a molecular / wave-field motif.
+    if (id == 'miracle_explorer' || id == 'science_cards') {
+      final nodes = <Offset>[
+        center,
+        center + Offset(-shortSide * .15, -shortSide * .08),
+        center + Offset(shortSide * .15, -shortSide * .08),
+        center + Offset(-shortSide * .15, shortSide * .08),
+        center + Offset(shortSide * .15, shortSide * .08),
+      ];
+      for (var i = 1; i < nodes.length; i++) {
+        canvas.drawLine(nodes[0], nodes[i],
+            motifPaint..color = palette.secondary.withOpacity(.18));
+      }
+      for (var i = 0; i < nodes.length; i++) {
+        final radius = i == 0 ? 5.0 : 3.2;
+        canvas.drawCircle(nodes[i], radius,
+            Paint()..color = palette.accent.withOpacity(.56));
+        canvas.drawCircle(nodes[i], radius * 2.2,
+            motifPaint..color = palette.secondary.withOpacity(.12));
+      }
+      return;
+    }
+
     // Device, AR and gaze templates use a calibrated scanning reticle.
     if (id == 'ar_lens_space' || id == 'gaze_calibration') {
       final radius = shortSide * .18;
