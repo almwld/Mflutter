@@ -203,7 +203,6 @@ class _ZodiacScreenState extends State<ZodiacScreen> {
             const SizedBox(height: 20),
             _buildWheelSection(foreground, accent),
           ],
-          const SizedBox(height: 20),
           const SizedBox(height: 18),
           ZodiacAstronomyPanel(isLuma: isLuma),
           const SizedBox(height: 18),
