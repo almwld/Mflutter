@@ -137,7 +137,7 @@ class SettingsScreen extends StatelessWidget {
               title: const Text('تخصيص الخط وحجمه'),
               subtitle: Text((state.fontFamily == 'Amiri' ? 'أميري' : 'المسند اليمني') + ' • ' + state.fontSize.round().toString()),
               trailing: const Icon(Icons.chevron_left_rounded),
-              onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => LumaScreenExperience(screenId: 'customize_screen', child: const CustomizeScreen()))),
+              onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CustomizeScreen())),
             ),
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
@@ -152,7 +152,7 @@ class SettingsScreen extends StatelessWidget {
               title: const Text('حول مُدَبِّر الأسرار العليا'),
               subtitle: const Text('معلومات التطبيق'),
               trailing: const Icon(Icons.chevron_left_rounded),
-              onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => LumaScreenExperience(screenId: 'about_screen', child: const AboutScreen()))),
+              onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AboutScreen())),
             ),
             ListTile(
               leading: Icon(Icons.restart_alt_rounded, color: colors.primary),
