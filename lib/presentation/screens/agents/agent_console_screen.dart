@@ -288,6 +288,7 @@ class _AgentConsoleViewState extends State<_AgentConsoleView> {
           ),
         ),
       ),
+      ),
     );
   }
 }
