@@ -95,7 +95,60 @@ class _AIAdvancedScreenState extends State<AIAdvancedScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return LumaScreenExperience(screenId: 'ai_advanced_screen', child: Scaffold(
+    return LumaScreenExperience(
+      screenId: 'ai_advanced_screen',
+      lumaContentBuilder: (context) => SizedBox.expand(
+        child: ListView(
+          padding: const EdgeInsets.all(18),
+          children: [
+            const Text(
+              'البحث المحلي في النصوص',
+              textAlign: TextAlign.center,
+              style: TextStyle(color: AppColors.primaryGold, fontSize: 20, fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _searchController,
+              textDirection: TextDirection.rtl,
+              textInputAction: TextInputAction.search,
+              onSubmitted: (_) => _search(),
+              style: const TextStyle(color: Colors.white),
+              decoration: const InputDecoration(
+                hintText: 'ابحث بكلمة أو عبارة من القرآن...',
+                border: OutlineInputBorder(),
+              ),
+            ),
+            const SizedBox(height: 10),
+            FilledButton.icon(
+              onPressed: _indexing ? null : _search,
+              icon: const Icon(Icons.search_rounded),
+              label: Text(_indexing ? 'جارٍ تجهيز الفهرس...' : 'بحث محلي'),
+            ),
+            if (_indexError != null) _MessagePanel(message: _indexError!, isError: true),
+            if (_searchError != null) _MessagePanel(message: _searchError!, isError: false),
+            ..._searchResults.map((result) => ListTile(
+              title: Text(result.text, textDirection: TextDirection.rtl,
+                style: const TextStyle(color: Colors.white70, height: 1.6)),
+              subtitle: Text(
+                'المرجع: ${result.id} • تطابق نصي: ${(result.score * 100).toStringAsFixed(1)}%',
+                textDirection: TextDirection.rtl,
+                style: const TextStyle(color: AppColors.primaryGold, fontSize: 12),
+              ),
+            )),
+            const SizedBox(height: 14),
+            const _TafsirNote(surah: 'الفاتحة', ayah: 1),
+            const _TafsirNote(surah: 'البقرة', ayah: 255),
+            const _TafsirNote(surah: 'الإخلاص', ayah: 1),
+            const SizedBox(height: 10),
+            const Text(
+              'الضبط الدقيق متوقف حتى توفير بيانات موسومة ومحرك تدريب حقيقي.',
+              textDirection: TextDirection.rtl,
+              style: TextStyle(color: Colors.white54),
+            ),
+          ],
+        ),
+      ),
+      child: Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
         title: const Text(
