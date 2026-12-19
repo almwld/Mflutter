@@ -6,6 +6,19 @@ import 'package:flutter/foundation.dart';
 import 'package:llama_flutter_android/llama_flutter_android.dart';
 import 'package:path_provider/path_provider.dart';
 
+class GgufDownloadProgress {
+  final int receivedBytes;
+  final int? totalBytes;
+
+  const GgufDownloadProgress(this.receivedBytes, this.totalBytes);
+
+  double? get fraction {
+    final total = totalBytes;
+    if (total == null || total <= 0) return null;
+    return (receivedBytes / total).clamp(0.0, 1.0).toDouble();
+  }
+}
+
 /// Private-storage GGUF lifecycle and llama.cpp runtime for Android.
 ///
 /// An imported file is not treated as a loaded model until its GGUF
@@ -14,17 +27,27 @@ class LocalGgufRuntimeService extends ChangeNotifier {
   LocalGgufRuntimeService._();
   static final LocalGgufRuntimeService instance = LocalGgufRuntimeService._();
 
+  static const modelFileName = '3arabLM-4B-islamic-v2.Q4_K_M.gguf';
+  static const modelUrl =
+      'https://huggingface.co/mradermacher/3arabLM-4B-islamic-v2-GGUF/resolve/main/3arabLM-4B-islamic-v2.Q4_K_M.gguf';
   static const _minimumGgufBytes = 1024 * 1024;
+  static const _minimumDefaultModelBytes = 2650000000;
   LlamaController? _controller;
   String _status = 'لم يتم تثبيت نموذج GGUF محلي';
   bool _busy = false;
+  bool _downloading = false;
+  bool _cancelDownloadRequested = false;
+  HttpClient? _downloadClient;
   bool _generating = false;
   bool _loaded = false;
+  double? _downloadProgress;
   String? _loadedPath;
   String get status => _status;
   bool get isBusy => _busy;
+  bool get isDownloading => _downloading;
   bool get isGenerating => _generating;
   bool get isLoaded => _loaded;
+  double? get downloadProgress => _downloadProgress;
   String? get loadedPath => _loadedPath;
   Future<Directory> _modelDirectory() async {
     final support = await getApplicationSupportDirectory();
@@ -70,6 +93,171 @@ class LocalGgufRuntimeService extends ChangeNotifier {
     } catch (_) {
       return false;
     }
+  }
+
+  Future<File> downloadDefaultModel({
+    void Function(GgufDownloadProgress progress)? onProgress,
+    int maxAttempts = 5,
+  }) async {
+    _ensureAndroid();
+    if (_busy || _generating || _loaded) throw StateError('أوقف التوليد وأفرغ النموذج قبل تنزيل نموذج آخر.');
+    if (maxAttempts < 1 || maxAttempts > 10) {
+      throw ArgumentError('عدد محاولات التنزيل يجب أن يكون بين 1 و10.');
+    }
+    _busy = true;
+    _downloading = true;
+    _cancelDownloadRequested = false;
+    _downloadProgress = 0;
+    _status = 'جارٍ تنزيل النموذج مع دعم الاستئناف...';
+    notifyListeners();
+
+    Object? lastError;
+
+    try {
+      if (maxAttempts < 1) throw ArgumentError.value(maxAttempts, 'maxAttempts');
+      final directory = await _modelDirectory();
+      final target = File('${directory.path}/$modelFileName');
+      final partial = File('${target.path}.part');
+      if (await _isValidDefaultModel(target)) {
+        await _selectModel(modelFileName);
+        _status = 'النموذج موجود وموقّع ببنية GGUF صحيحة.';
+        return target;
+      }
+
+      for (var attempt = 1; attempt <= maxAttempts; attempt++) {
+        if (_cancelDownloadRequested) throw StateError('أُلغي تنزيل النموذج من المستخدم.');
+        final client = HttpClient()
+          ..connectionTimeout = const Duration(seconds: 30)
+          ..idleTimeout = const Duration(seconds: 60);
+        _downloadClient = client;
+        RandomAccessFile? output;
+        try {
+          var offset = await partial.exists() ? await partial.length() : 0;
+          final request = await client.getUrl(Uri.parse(modelUrl));
+          request.headers.set(HttpHeaders.userAgentHeader, 'Mudabbir-Mflutter/2.0');
+          request.headers.set(HttpHeaders.acceptEncodingHeader, 'identity');
+          if (offset > 0) {
+            request.headers.set(HttpHeaders.rangeHeader, 'bytes=$offset-');
+          }
+
+          final response = await request.close().timeout(const Duration(minutes: 2));
+          if (response.statusCode != HttpStatus.ok &&
+              response.statusCode != HttpStatus.partialContent) {
+            final statusCode = response.statusCode;
+            await response.drain<void>();
+            if (statusCode == HttpStatus.requestedRangeNotSatisfiable &&
+                await partial.exists()) {
+              await partial.delete();
+            }
+            throw HttpException('خادم النموذج أعاد HTTP $statusCode.');
+          }
+
+          if (offset > 0 && response.statusCode == HttpStatus.ok) {
+            // The server ignored Range. Restart from byte zero rather than
+            // appending a complete response to an old partial file.
+            offset = 0;
+          } else if (response.statusCode == HttpStatus.partialContent) {
+            final range = response.headers.value(HttpHeaders.contentRangeHeader);
+            final match = range == null
+                ? null
+                : RegExp(r'^bytes (\d+)-(\d+)/(\d+)$').firstMatch(range);
+            if (match == null || int.parse(match.group(1)!) != offset) {
+              await response.drain<void>();
+              await partial.delete().catchError((_) => partial);
+              throw HttpException('استجابة Range غير متوافقة؛ أُزيل الجزء غير القابل للاستئناف.');
+            }
+          }
+
+          final totalBytes = _responseTotalBytes(response);
+          output = await partial.open(
+            mode: offset > 0 && response.statusCode == HttpStatus.partialContent
+                ? FileMode.append
+                : FileMode.write,
+          );
+          var received = offset;
+          _downloadProgress = totalBytes != null && totalBytes > 0
+              ? (received / totalBytes).clamp(0.0, 1.0).toDouble()
+              : null;
+          onProgress?.call(GgufDownloadProgress(received, totalBytes));
+          notifyListeners();
+
+          await for (final chunk in response.timeout(const Duration(seconds: 90))) {
+            if (_cancelDownloadRequested) throw StateError('أُلغي تنزيل النموذج من المستخدم.');
+            await output.writeFrom(chunk);
+            received += chunk.length;
+            _downloadProgress = totalBytes != null && totalBytes > 0
+                ? (received / totalBytes).clamp(0.0, 1.0)
+                : null;
+            onProgress?.call(GgufDownloadProgress(received, totalBytes));
+            notifyListeners();
+          }
+          await output.flush();
+          await output.close();
+          output = null;
+
+          final actualBytes = await partial.length();
+          if (totalBytes != null && actualBytes != totalBytes) {
+            throw HttpException('اكتمل الاتصال قبل اكتمال الملف: $actualBytes من $totalBytes بايت.');
+          }
+          if (!await _isValidDefaultModel(partial)) {
+            throw const FormatException('الملف المكتمل لا يحتوي ترويسة GGUF صالحة أو حجمه غير كافٍ.');
+          }
+
+          if (await target.exists()) await target.delete();
+          await partial.rename(target.path);
+          _downloadProgress = 1;
+          await _selectModel(modelFileName);
+          _status = 'اكتمل التنزيل والتحقق البنيوي من GGUF.';
+          return target;
+        } catch (error) {
+          lastError = error;
+          if (_cancelDownloadRequested) {
+            _status = 'أُلغي التنزيل؛ احتُفظ بالجزء غير المكتمل لاستئنافه لاحقًا.';
+            notifyListeners();
+            throw StateError('أُلغي تنزيل النموذج من المستخدم.');
+          }
+          // A full-sized file with an invalid GGUF magic is corrupt, not a
+          // resumable partial. Remove it so retries do not loop at EOF.
+          if (await partial.exists() &&
+              await partial.length() >= _minimumDefaultModelBytes &&
+              !await _isValidGguf(partial)) {
+            await partial.delete();
+          }
+          _status = 'انقطع التنزيل؛ الاحتفاظ بالجزء الصالح لاستئنافه (محاولة $attempt/$maxAttempts).';
+          notifyListeners();
+          if (attempt < maxAttempts) {
+            await Future<void>.delayed(Duration(seconds: math.min(attempt * 3, 15)));
+          }
+        } finally {
+          try {
+            await output?.close();
+          } catch (_) {}
+          client.close(force: true);
+          if (identical(_downloadClient, client)) _downloadClient = null;
+        }
+      }
+      throw StateError('تعذر إكمال تنزيل GGUF بعد $maxAttempts محاولات: $lastError');
+    } catch (error) {
+      _status = _cancelDownloadRequested
+          ? 'أُلغي تنزيل النموذج؛ يمكنك استئنافه لاحقًا.'
+          : 'فشل تنزيل النموذج: $error';
+      rethrow;
+    } finally {
+      _busy = false;
+      _downloading = false;
+      _downloadClient?.close(force: true);
+      _downloadClient = null;
+      notifyListeners();
+    }
+  }
+
+  /// Stops the active HTTP transfer while preserving the resumable .part file.
+  Future<void> cancelDownload() async {
+    if (!_downloading) return;
+    _cancelDownloadRequested = true;
+    _status = 'جارٍ إيقاف التنزيل مع الاحتفاظ بالجزء المكتمل...';
+    _downloadClient?.close(force: true);
+    notifyListeners();
   }
 
   Future<File> importModel(String sourcePath) async {
@@ -341,6 +529,24 @@ class LocalGgufRuntimeService extends ChangeNotifier {
         tensorCount <= 1000000 &&
         metadataCount > 0 &&
         metadataCount <= 100000;
+  }
+
+  Future<bool> _isValidDefaultModel(File file) async {
+    try {
+      return await file.length() >= _minimumDefaultModelBytes &&
+          await _isValidGguf(file);
+    } catch (_) {
+      return false;
+    }
+  }
+
+  int? _responseTotalBytes(HttpClientResponse response) {
+    final range = response.headers.value(HttpHeaders.contentRangeHeader);
+    if (range != null) {
+      final match = RegExp(r'^bytes (\d+)-(\d+)/(\d+)$').firstMatch(range);
+      if (match != null) return int.tryParse(match.group(3)!);
+    }
+    return response.contentLength > 0 ? response.contentLength : null;
   }
 
   Future<bool> _isValidGguf(File file) async {
