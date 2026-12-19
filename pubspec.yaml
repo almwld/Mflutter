@@ -81,6 +81,9 @@ flutter:
     - family: MudabbirOld
       fonts:
         - asset: assets/fonts/MudabbirOld.ttf
+    - family: MudabbirKufiHeritage
+      fonts:
+        - asset: assets/fonts/MudabbirKufiHeritage.ttf
     - family: Musnad
       fonts:
         - asset: assets/fonts/MudabbirMusnad.ttf
