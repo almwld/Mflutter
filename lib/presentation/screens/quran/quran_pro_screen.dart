@@ -103,7 +103,8 @@ class _QuranProScreenState extends State<QuranProScreen>
 
   String _transform(String text) => switch (_mode) {
     QuranDisplayMode.musnadAncient => TextTransformer.toMusnad(text),
-    QuranDisplayMode.dotless || QuranDisplayMode.kufi => TextTransformer.toDotless(text),
+    QuranDisplayMode.dotless => TextTransformer.toDotless(text),
+    QuranDisplayMode.kufi => text,
     QuranDisplayMode.hieroglyphic => TextTransformer.toHieroglyphic(text),
     QuranDisplayMode.uthmaniGold => text,
   };
@@ -115,10 +116,8 @@ class _QuranProScreenState extends State<QuranProScreen>
           ? 'Musnad'
           : _mode == QuranDisplayMode.hieroglyphic
               ? 'NotoSansEgyptianHieroglyphs'
-              : _mode == QuranDisplayMode.kufi
-                  ? 'MudabbirOld'
-                  : 'Amiri',
-      fontWeight: _mode == QuranDisplayMode.kufi ? FontWeight.normal : FontWeight.bold,
+              : 'Amiri',
+      fontWeight: FontWeight.bold,
       color: _mode == QuranDisplayMode.uthmaniGold
           ? const Color(0xFFFFD700)
           : _mode == QuranDisplayMode.musnadAncient
@@ -131,9 +130,7 @@ class _QuranProScreenState extends State<QuranProScreen>
           ? 4
           : _mode == QuranDisplayMode.hieroglyphic
               ? 2.5
-              : _mode == QuranDisplayMode.kufi
-                  ? 0.5
-                  : 1.5,
+              : 1.5,
     );
   }
 
