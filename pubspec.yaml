@@ -37,7 +37,7 @@ dependencies:
   nearby_connections: ^4.3.0
   tflite_flutter: ^0.12.1
   llama_flutter_android: ^0.2.6
-  qcf_quran_lite: ^0.0.5
+  qcf_quran_lite: ^0.0.6
   permission_handler: ^12.0.1
   file_picker: ^10.3.10
   dartz: ^0.10.1
