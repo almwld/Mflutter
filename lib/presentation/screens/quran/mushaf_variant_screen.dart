@@ -448,8 +448,8 @@ class _FixedMushafLine extends StatelessWidget {
       builder: (context, constraints) {
         final style = TextStyle(
           fontFamily: fontFamily,
-          fontSize: mode == MushafVariantMode.kufi ? 23 : 21,
-          fontWeight: mode == MushafVariantMode.kufi ? FontWeight.normal : FontWeight.w700,
+          fontSize: fontFamily == 'MudabbirKufiHeritage' ? 23 : 21,
+          fontWeight: fontFamily == 'MudabbirKufiHeritage' ? FontWeight.normal : FontWeight.w700,
           color: gold,
           height: 1.0,
         );
