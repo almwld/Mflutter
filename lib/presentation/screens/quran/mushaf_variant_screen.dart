@@ -214,7 +214,7 @@ class _MushafVariantScreenState extends State<MushafVariantScreen> {
                 (MushafVariantMode.musnad, 'المسند', 'حروف المسند مع تثبيت مواضع السطور'),
                 (MushafVariantMode.dotless, 'بدون نقاط مع التشكيل', 'إزالة نقاط الحروف مع إبقاء علامات التشكيل'),
                 (MushafVariantMode.dotlessPlain, 'بدون نقاط أو تشكيل', 'إزالة نقاط الحروف وعلامات التشكيل من العرض فقط'),
-                (MushafVariantMode.kufi, 'الكوفي القديم العتيق — بدون نقاط', 'خط MudabbirOld الأصلي مع تحويل الحروف إلى أشكالها القديمة بلا نقاط'),
+                (MushafVariantMode.kufi, 'الكوفي القديم العتيق — بدون نقاط', 'خط Mudabbir Kufi Heritage مع معالجة الحروف للعرض الكوفي القديم'),
                 (MushafVariantMode.hieroglyphic, 'هيروغليفي', 'رموز هيروغليفية داخل تخطيط السطور نفسه'),
               ])
                 ListTile(
@@ -293,7 +293,7 @@ class _VariantPage extends StatelessWidget {
       case MushafVariantMode.dotlessPlain:
         return 'Amiri';
       case MushafVariantMode.kufi:
-        return 'MudabbirOld';
+        return 'MudabbirKufiHeritage';
       case MushafVariantMode.hieroglyphic:
         return 'NotoSansEgyptianHieroglyphs';
     }
