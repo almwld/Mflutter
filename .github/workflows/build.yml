@@ -33,6 +33,14 @@ jobs:
           channel: stable
           cache: true
 
+      - name: Generate Mudabbir Kufi Heritage font
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y fonts-noto-core
+          python3 -m pip install --user fonttools
+          python3 tool/build_mudabbir_kufi_heritage.py
+          test -s assets/fonts/MudabbirKufiHeritage.ttf
+
       - name: Generate Android host project
         run: |
           flutter create --platforms=android --project-name mudabbir_al_asrar --org com.mudabbir .
