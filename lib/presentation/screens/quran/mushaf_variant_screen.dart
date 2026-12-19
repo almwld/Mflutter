@@ -76,7 +76,8 @@ class _MushafVariantScreenState extends State<MushafVariantScreen> {
       case MushafVariantMode.dotlessPlain:
         return TextTransformer.toDotless(text);
       case MushafVariantMode.kufi:
-        return TextTransformer.transform(text, 'kufi');
+        // MudabbirOld is the historic dotless face; prepare its glyphs first.
+        return TextTransformer.toDotless(text);
       case MushafVariantMode.hieroglyphic:
         return TextTransformer.toHieroglyphic(text);
     }
@@ -93,7 +94,7 @@ class _MushafVariantScreenState extends State<MushafVariantScreen> {
       case MushafVariantMode.dotlessPlain:
         return 'بدون نقاط أو تشكيل';
       case MushafVariantMode.kufi:
-        return 'كوفي';
+        return 'الكوفي القديم العتيق — بدون نقاط';
       case MushafVariantMode.hieroglyphic:
         return 'هيروغليفي';
     }
@@ -213,7 +214,7 @@ class _MushafVariantScreenState extends State<MushafVariantScreen> {
                 (MushafVariantMode.musnad, 'المسند', 'حروف المسند مع تثبيت مواضع السطور'),
                 (MushafVariantMode.dotless, 'بدون نقاط مع التشكيل', 'إزالة نقاط الحروف مع إبقاء علامات التشكيل'),
                 (MushafVariantMode.dotlessPlain, 'بدون نقاط أو تشكيل', 'إزالة نقاط الحروف وعلامات التشكيل من العرض فقط'),
-                (MushafVariantMode.kufi, 'الكوفي القديم', 'الخط الكوفي الأصلي MudabbirOld'),
+                (MushafVariantMode.kufi, 'الكوفي القديم العتيق — بدون نقاط', 'خط MudabbirOld الأصلي مع تحويل الحروف إلى أشكالها القديمة بلا نقاط'),
                 (MushafVariantMode.hieroglyphic, 'هيروغليفي', 'رموز هيروغليفية داخل تخطيط السطور نفسه'),
               ])
                 ListTile(
@@ -447,8 +448,8 @@ class _FixedMushafLine extends StatelessWidget {
       builder: (context, constraints) {
         final style = TextStyle(
           fontFamily: fontFamily,
-          fontSize: 21,
-          fontWeight: FontWeight.w700,
+          fontSize: mode == MushafVariantMode.kufi ? 23 : 21,
+          fontWeight: mode == MushafVariantMode.kufi ? FontWeight.normal : FontWeight.w700,
           color: gold,
           height: 1.0,
         );
