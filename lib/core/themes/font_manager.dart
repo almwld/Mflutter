@@ -8,7 +8,7 @@ class FontManager {
     MudabbirFont.amiri: 'Amiri',
     MudabbirFont.uthmani: 'Amiri',
     MudabbirFont.musnad: 'Musnad',
-    MudabbirFont.kufi: 'MudabbirOld',
+    MudabbirFont.kufi: 'Amiri',
     MudabbirFont.hieroglyphic: 'NotoSansEgyptianHieroglyphs',
   };
 
