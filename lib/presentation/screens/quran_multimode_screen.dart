@@ -34,7 +34,7 @@ class _QuranMultiModeScreenState extends State<QuranMultiModeScreen> {
   // ═══════════════════════════════════════
   static const Map<QuranMode, String> modeNames = {
     QuranMode.musnad: 'المسند 𐩱',
-    QuranMode.oldArabic: 'الكوفي القديم — بدون نقاط',
+    QuranMode.oldArabic: 'الكوفي القديم العتيق — بدون نقاط',
     QuranMode.uthmaniGold: 'عثماني',
     QuranMode.hieroglyphic: 'هيلوغريفي 𓀀',
   };
@@ -48,7 +48,7 @@ class _QuranMultiModeScreenState extends State<QuranMultiModeScreen> {
 
   static const Map<QuranMode, String> modeFonts = {
     QuranMode.musnad: 'Musnad',
-    QuranMode.oldArabic: 'Amiri',
+    QuranMode.oldArabic: 'MudabbirOld',
     QuranMode.uthmaniGold: 'Amiri',
     QuranMode.hieroglyphic: 'NotoSansEgyptianHieroglyphs',
   };
@@ -141,7 +141,8 @@ class _QuranMultiModeScreenState extends State<QuranMultiModeScreen> {
       color: modeColors[_currentMode],
       height: 2.2,
       letterSpacing: _currentMode == QuranMode.musnad ? 4 :
-                     _currentMode == QuranMode.hieroglyphic ? 6 : 1.5,
+                     _currentMode == QuranMode.hieroglyphic ? 6 :
+                     _currentMode == QuranMode.oldArabic ? 0.5 : 1.5,
     );
   }
 
