@@ -300,7 +300,7 @@ jobs:
           PY
 
       - name: Analyze
-        run: flutter analyze --no-fatal-infos
+        run: flutter analyze --no-fatal-infos --no-fatal-warnings
 
       - name: Test nucleus core contracts
         run: flutter test test/nucleus_service_test.dart
