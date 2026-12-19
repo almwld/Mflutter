@@ -40,6 +40,7 @@ jobs:
           python3 -m pip install --user fonttools
           python3 tool/build_mudabbir_kufi_heritage.py
           test -s assets/fonts/MudabbirKufiHeritage.ttf
+          python3 tool/verify_mudabbir_kufi_heritage.py
 
       - name: Generate Android host project
         run: |
