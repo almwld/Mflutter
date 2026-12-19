@@ -48,7 +48,7 @@ class _QuranMultiModeScreenState extends State<QuranMultiModeScreen> {
 
   static const Map<QuranMode, String> modeFonts = {
     QuranMode.musnad: 'Musnad',
-    QuranMode.oldArabic: 'MudabbirKufiHeritage',
+    QuranMode.oldArabic: 'Amiri',
     QuranMode.uthmaniGold: 'Amiri',
     QuranMode.hieroglyphic: 'NotoSansEgyptianHieroglyphs',
   };
