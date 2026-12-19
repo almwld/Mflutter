@@ -21,5 +21,15 @@ void main() {
       TextTransformer.toDotless(source);
       expect(source, 'بِسْمِ اللَّهِ');
     });
+
+    test('keeps Kufic mode on the Oct 27 canonical-text path', () {
+      const source = 'بِسْمِ اللَّهِ';
+      expect(TextTransformer.transform(source, 'kufi'), source);
+    });
+
+    test('keeps dotless old-Arabic transformation separate from Kufic font mode', () {
+      expect(TextTransformer.toDotless('بَتٌ'), 'ٮٮ');
+      expect(TextTransformer.transform('بَتٌ', 'kufi'), 'بَتٌ');
+    });
   });
 }
