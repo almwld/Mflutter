@@ -19,8 +19,8 @@ void main() {
       ),
     );
 
-    expect(lumaTransition(FadeTransition), findsNothing);
     expect(lumaTransition(SlideTransition), findsNothing);
+    expect(lumaTransition(ScaleTransition), findsNothing);
     expect(find.text('screen content'), findsOneWidget);
 
     await tester.pumpWidget(
@@ -35,8 +35,14 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 800));
 
-    final fade = tester.widget<FadeTransition>(lumaTransition(FadeTransition));
-    expect(fade.opacity.value, 1);
+    final slide = tester.widget<SlideTransition>(
+      lumaTransition(SlideTransition),
+    );
+    final scale = tester.widget<ScaleTransition>(
+      lumaTransition(ScaleTransition),
+    );
+    expect(slide.position.value, Offset.zero);
+    expect(scale.scale.value, 1);
     expect(find.text('screen content'), findsOneWidget);
   });
 
@@ -53,8 +59,8 @@ void main() {
       ),
     );
 
-    expect(lumaTransition(FadeTransition), findsNothing);
     expect(lumaTransition(SlideTransition), findsNothing);
+    expect(lumaTransition(ScaleTransition), findsNothing);
     expect(find.text('accessible content'), findsOneWidget);
   });
 
@@ -73,8 +79,14 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 900));
 
-    final fade = tester.widget<FadeTransition>(lumaTransition(FadeTransition));
-    expect(fade.opacity.value, 1);
+    final slide = tester.widget<SlideTransition>(
+      lumaTransition(SlideTransition),
+    );
+    final scale = tester.widget<ScaleTransition>(
+      lumaTransition(ScaleTransition),
+    );
+    expect(slide.position.value, Offset.zero);
+    expect(scale.scale.value, 1);
     expect(find.text('profile content'), findsOneWidget);
   });
 }
