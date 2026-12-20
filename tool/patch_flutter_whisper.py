@@ -277,7 +277,7 @@ set_target_properties(ggml-cpu PROPERTIES OUTPUT_NAME "whisper_ggml_cpu")
     if private_cpu_load not in source:
         source = source.replace(
             'System.loadLibrary("whisper_ggml_base")',
-            private_cpu_load + chr(10) + '        System.loadLibrary("whisper_ggml_base")',
+            'System.loadLibrary("whisper_ggml_base")' + chr(10) + '        ' + private_cpu_load,
             1,
         )
         changed = True
