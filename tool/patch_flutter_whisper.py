@@ -240,6 +240,10 @@ if(NOT TARGET ggml-base)
     message(FATAL_ERROR "Whisper GGML base target is missing; cannot isolate its SONAME.")
 endif()
 set_target_properties(ggml-base PROPERTIES OUTPUT_NAME "whisper_ggml_base")
+if(NOT TARGET ggml-cpu)
+    message(FATAL_ERROR "Whisper GGML CPU target is missing; cannot isolate its SONAME.")
+endif()
+set_target_properties(ggml-cpu PROPERTIES OUTPUT_NAME "whisper_ggml_cpu")
 """
         cmake_source = cmake_source.replace(ggml_anchor, isolation, 1)
         changed = True
@@ -269,6 +273,14 @@ set_target_properties(ggml-base PROPERTIES OUTPUT_NAME "whisper_ggml_base")
         )
         changed = True
 
+    private_cpu_load = 'System.loadLibrary("whisper_ggml_cpu")'
+    if private_cpu_load not in source:
+        source = source.replace(
+            'System.loadLibrary("whisper_ggml_base")',
+            private_cpu_load + chr(10) + '        System.loadLibrary("whisper_ggml_base")',
+            1,
+        )
+        changed = True
     engine_load = 'System.loadLibrary("whisper")'
     bridge_load = 'System.loadLibrary("whisper_jni")'
     if engine_load not in source:
