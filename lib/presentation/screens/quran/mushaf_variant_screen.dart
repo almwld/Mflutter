@@ -76,7 +76,8 @@ class _MushafVariantScreenState extends State<MushafVariantScreen> {
       case MushafVariantMode.dotlessPlain:
         return TextTransformer.toDotless(text);
       case MushafVariantMode.kufi:
-        return TextTransformer.transform(text, 'kufi');
+        // Restore the historic dotless glyph sequence without touching source Quran data.
+        return TextTransformer.toDotless(text);
       case MushafVariantMode.hieroglyphic:
         return TextTransformer.toHieroglyphic(text);
     }
@@ -93,7 +94,7 @@ class _MushafVariantScreenState extends State<MushafVariantScreen> {
       case MushafVariantMode.dotlessPlain:
         return 'بدون نقاط أو تشكيل';
       case MushafVariantMode.kufi:
-        return 'الكوفي القديم العتيق';
+        return 'الكوفي القديم العتيق — بدون نقاط';
       case MushafVariantMode.hieroglyphic:
         return 'هيروغليفي';
     }
@@ -447,8 +448,10 @@ class _FixedMushafLine extends StatelessWidget {
       builder: (context, constraints) {
         final style = TextStyle(
           fontFamily: fontFamily,
-          fontSize: 21,
-          fontWeight: FontWeight.w700,
+          fontSize: mode == MushafVariantMode.kufi ? 23 : 21,
+          fontWeight: mode == MushafVariantMode.kufi
+              ? FontWeight.normal
+              : FontWeight.w700,
           color: gold,
           height: 1.0,
         );
