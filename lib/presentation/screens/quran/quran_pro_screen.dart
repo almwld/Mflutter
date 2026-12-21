@@ -110,8 +110,12 @@ class _QuranProScreenState extends State<QuranProScreen>
           ? 'Musnad'
           : _mode == QuranDisplayMode.hieroglyphic
               ? 'NotoSansEgyptianHieroglyphs'
-              : 'Amiri',
-      fontWeight: FontWeight.bold,
+              : _mode == QuranDisplayMode.kufi
+                  ? 'MudabbirOld'
+                  : 'Amiri',
+      fontWeight: _mode == QuranDisplayMode.kufi
+          ? FontWeight.normal
+          : FontWeight.bold,
       color: _mode == QuranDisplayMode.uthmaniGold
           ? const Color(0xFFFFD700)
           : _mode == QuranDisplayMode.musnadAncient
@@ -221,7 +225,7 @@ class _QuranProScreenState extends State<QuranProScreen>
             _modeButton('عثماني', QuranDisplayMode.uthmaniGold, '🕌'),
             _modeButton('المسند', QuranDisplayMode.musnadAncient, '𐩱'),
             _modeButton('بدون نقاط', QuranDisplayMode.dotless, 'ٮ'),
-            _modeButton('كوفي تجريبي', QuranDisplayMode.kufi, '│'),
+            _modeButton('الكوفي القديم', QuranDisplayMode.kufi, '│'),
             _modeButton('هيلوغريفية', QuranDisplayMode.hieroglyphic, '𓂝'),
             const SizedBox(width: 16),
             // أزرار التحكم
