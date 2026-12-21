@@ -12,7 +12,7 @@ class FontManager {
     MudabbirFont.hieroglyphic: 'Amiri',
   };
 
-  static String getFamily(MudabbirFont font) => _fontFamilies[font] ?? 'Amiri';
+  static String getFamily(MudabbirFont font) => _fontFamilies[font]!;
 
   static TextStyle verseStyle({
     MudabbirFont font = MudabbirFont.amiri,
