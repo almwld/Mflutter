@@ -260,6 +260,7 @@ jobs:
         run: |
           python3 - <<'PY'
           from pathlib import Path
+          import re
 
           roots = Path.home() / ".pub-cache" / "hosted" / "pub.dev"
           candidates = list(roots.glob("flutter_tesseract_ocr-*/android/build.gradle"))
