@@ -219,6 +219,25 @@ def patch_whisper_context_libraries(root: Path) -> bool:
         raise RuntimeError(f"Whisper CMake file not found: {cmake}")
 
     cmake_source = cmake.read_text(encoding="utf-8")
+    # The plugin adds a post-build copy that aliases ggml-cpu as libggml.so.
+    # Once the CPU target has a private SONAME, that stale copy points at the
+    # old filename and Ninja fails after successfully linking the new library.
+    # Keep the copied artifact private as well; never relabel it as libggml.so.
+    import re
+    copy_rule = re.compile(
+        r"copy_if_different(?:(?!\\)).)*?libggml-cpu\\.so(?:(?!\\)).)*?libggml\\.so",
+        re.DOTALL,
+    )
+    matches = list(copy_rule.finditer(cmake_source))
+    if len(matches) != 1:
+        raise RuntimeError(
+            "Expected exactly one Whisper GGML CPU post-build copy rule, "
+            f"found {len(matches)}; refusing to leave a stale native-library alias."
+        )
+    rule = matches[0].group(0)
+    fixed_rule = rule.replace("libggml-cpu.so", "libwhisper_ggml_cpu.so")
+    fixed_rule = fixed_rule.replace("libggml.so", "libwhisper_ggml_cpu.so")
+    cmake_source = cmake_source[:matches[0].start()] + fixed_rule + cmake_source[matches[0].end():]
     if "libggml-cpu.so" not in cmake_source or "libggml.so" not in cmake_source:
         raise RuntimeError("Unexpected Whisper CMake config: expected libggml-cpu.so -> libggml.so packaging rule.")
     old_output = "set_target_properties(whisper_jni PROPERTIES OUTPUT_NAME whisper)"
