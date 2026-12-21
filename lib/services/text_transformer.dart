@@ -58,9 +58,9 @@ class TextTransformer {
       case 'dotless':
         return toDotless(text);
       case 'kufi':
-        // The dedicated MudabbirOld font supplies the Kufic letterforms.
-        // Keep canonical Arabic code points so its cmap and shaping work.
-        return text;
+        // The historic MudabbirOld face is dotless; map only the display
+        // string to its connected dotless forms. Canonical Quran data is untouched.
+        return toDotless(text);
       case 'hieroglyphic':
         return toHieroglyphic(text);
       default:
