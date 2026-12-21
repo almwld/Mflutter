@@ -76,8 +76,8 @@ class _MushafVariantScreenState extends State<MushafVariantScreen> {
       case MushafVariantMode.dotlessPlain:
         return TextTransformer.toDotless(text);
       case MushafVariantMode.kufi:
-        // Restore the historic dotless glyph sequence without touching source Quran data.
-        return TextTransformer.toDotless(text);
+        // MudabbirOld draws the dotless forms; preserve canonical Arabic code points.
+        return TextTransformer.transform(text, 'kufi');
       case MushafVariantMode.hieroglyphic:
         return TextTransformer.toHieroglyphic(text);
     }
