@@ -349,6 +349,7 @@ class _VariantPage extends StatelessWidget {
                             ? const SizedBox.shrink()
                             : _FixedMushafLine(
                                 line: lines[lineIndex],
+                                mode: mode,
                                 transform: transform,
                                 fontFamily: _fontFamily,
                                 gold: gold,
@@ -373,6 +374,7 @@ class _VariantPage extends StatelessWidget {
 class _FixedMushafLine extends StatelessWidget {
   const _FixedMushafLine({
     required this.line,
+    required this.mode,
     required this.transform,
     required this.fontFamily,
     required this.gold,
@@ -381,6 +383,7 @@ class _FixedMushafLine extends StatelessWidget {
   });
 
   final MushafVariantLine line;
+  final MushafVariantMode mode;
   final String Function(String) transform;
   final String fontFamily;
   final Color gold;
