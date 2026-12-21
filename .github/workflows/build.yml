@@ -338,10 +338,14 @@ jobs:
                       val whisperBase = mutableListOf<java.io.File>()
                       val llamaBase = mutableListOf<java.io.File>()
                       val whisperCpu = mutableListOf<java.io.File>()
+                      val whisperAggregate = mutableListOf<java.io.File>()
+                      val whisperGeneric = mutableListOf<java.io.File>()
                       val llamaCpu = mutableListOf<java.io.File>()
                       if (whisperRoot.exists()) whisperRoot.walkTopDown().forEach { file ->
                           if (file.isFile && file.name == "libwhisper_ggml_base.so" && file.parentFile.name == abi) whisperBase.add(file)
                           if (file.isFile && file.name == "libwhisper_ggml_cpu.so" && file.parentFile.name == abi) whisperCpu.add(file)
+                          if (file.isFile && file.name == "libwhisper_ggml.so" && file.parentFile.name == abi) whisperAggregate.add(file)
+                          if (file.isFile && file.name == "libggml.so" && file.parentFile.name == abi) whisperGeneric.add(file)
                       }
                       if (llamaRoot.exists()) llamaRoot.walkTopDown().forEach { file ->
                           if (file.isFile && file.name == "libggml-base.so" && file.parentFile.name == abi) llamaBase.add(file)
@@ -353,13 +357,19 @@ jobs:
                       if (whisperCpu.size != 1) {
                           throw GradleException("Expected one isolated Whisper GGML CPU library for $abi, found ${whisperCpu.size}: " + whisperCpu.joinToString { it.absolutePath })
                       }
+                      if (whisperAggregate.size != 1) {
+                          throw GradleException("Expected one isolated Whisper GGML aggregate for $abi, found ${whisperAggregate.size}: " + whisperAggregate.joinToString { it.absolutePath })
+                      }
+                      if (whisperGeneric.isNotEmpty()) {
+                          throw GradleException("Whisper still exports colliding libggml.so for $abi: " + whisperGeneric.joinToString { it.absolutePath })
+                      }
                       if (llamaBase.size != 1) {
                           throw GradleException("Expected one Llama GGML base for $abi, found ${llamaBase.size}: " + llamaBase.joinToString { it.absolutePath })
                       }
                       if (llamaCpu.size != 1) {
                           throw GradleException("Expected one Llama GGML CPU library for $abi, found ${llamaCpu.size}: " + llamaCpu.joinToString { it.absolutePath })
                       }
-                      logger.lifecycle("Verified isolated native libraries for $abi: Whisper ${whisperBase.single().name} + ${whisperCpu.single().name}; Llama ${llamaBase.single().name} + ${llamaCpu.single().name}")
+                      logger.lifecycle("Verified isolated native libraries for $abi: Whisper ${whisperBase.single().name} + ${whisperCpu.single().name} + ${whisperAggregate.single().name}; Llama ${llamaBase.single().name} + ${llamaCpu.single().name}")
                   }
               }
           }
