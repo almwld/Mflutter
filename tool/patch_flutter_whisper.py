@@ -263,6 +263,28 @@ if(NOT TARGET ggml-cpu)
     message(FATAL_ERROR "Whisper GGML CPU target is missing; cannot isolate its SONAME.")
 endif()
 set_target_properties(ggml-cpu PROPERTIES OUTPUT_NAME "whisper_ggml_cpu")
+
+# GIANT_AGENT_ISOLATE_GGML_SHARED_SONAME
+# flutter_whisper and llama_flutter_android both package libggml.so.
+# Give Whisper's aggregate shared library its own SONAME so both engines
+# remain present in the APK and can be loaded independently.
+if(TARGET ggml)
+    get_target_property(_whisper_ggml_alias ggml ALIASED_TARGET)
+    if(_whisper_ggml_alias)
+        set(_whisper_ggml_real_target ${_whisper_ggml_alias})
+    else()
+        set(_whisper_ggml_real_target ggml)
+    endif()
+    get_target_property(_whisper_ggml_imported ${_whisper_ggml_real_target} IMPORTED)
+    if(NOT _whisper_ggml_imported)
+        set_target_properties(${_whisper_ggml_real_target} PROPERTIES OUTPUT_NAME "whisper_ggml")
+    else()
+        message(FATAL_ERROR "Whisper GGML aggregate target is imported; cannot safely isolate libggml.so")
+    endif()
+else()
+    message(FATAL_ERROR "Whisper GGML aggregate target is missing; cannot isolate libggml.so")
+endif()
+
 """
         cmake_source = cmake_source.replace(ggml_anchor, isolation, 1)
         changed = True
@@ -279,10 +301,13 @@ set_target_properties(ggml-cpu PROPERTIES OUTPUT_NAME "whisper_ggml_cpu")
 
     source = context.read_text(encoding="utf-8")
     if 'System.loadLibrary("ggml-cpu")' in source:
-        source = source.replace('System.loadLibrary("ggml-cpu")', 'System.loadLibrary("ggml")', 1)
+        source = source.replace('System.loadLibrary("ggml-cpu")', 'System.loadLibrary("whisper_ggml")', 1)
         changed = True
-    elif 'System.loadLibrary("ggml")' not in source:
-        raise RuntimeError("Unexpected WhisperContext Kotlin source: GGML load declaration not found.")
+    elif 'System.loadLibrary("ggml")' in source:
+        source = source.replace('System.loadLibrary("ggml")', 'System.loadLibrary("whisper_ggml")', 1)
+        changed = True
+    elif 'System.loadLibrary("whisper_ggml")' not in source:
+        raise RuntimeError("Unexpected WhisperContext Kotlin source: private GGML aggregate load declaration not found.")
     private_ggml_load = 'System.loadLibrary("whisper_ggml_base")'
     if private_ggml_load not in source:
         source = source.replace(
