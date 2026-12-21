@@ -225,7 +225,7 @@ def patch_whisper_context_libraries(root: Path) -> bool:
     # Keep the copied artifact private as well; never relabel it as libggml.so.
     import re
     copy_rule = re.compile(
-        r"copy_if_different(?:(?!\\)).)*?libggml-cpu\\.so(?:(?!\\)).)*?libggml\\.so",
+        r"copy_if_different(?:(?!\)).)*?libggml-cpu\.so(?:(?!\)).)*?libggml\.so",
         re.DOTALL,
     )
     matches = list(copy_rule.finditer(cmake_source))
