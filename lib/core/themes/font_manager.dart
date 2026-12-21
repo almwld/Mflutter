@@ -8,11 +8,11 @@ class FontManager {
     MudabbirFont.amiri: 'Amiri',
     MudabbirFont.uthmani: 'Amiri',
     MudabbirFont.musnad: 'Musnad',
-    MudabbirFont.kufi: 'Amiri',
+    MudabbirFont.kufi: 'MudabbirOld',
     MudabbirFont.hieroglyphic: 'NotoSansEgyptianHieroglyphs',
   };
 
-  static String getFamily(MudabbirFont font) => _fontFamilies[font] ?? 'Amiri';
+  static String getFamily(MudabbirFont font) => _fontFamilies[font]!;
 
   static TextStyle verseStyle({
     MudabbirFont font = MudabbirFont.amiri,
