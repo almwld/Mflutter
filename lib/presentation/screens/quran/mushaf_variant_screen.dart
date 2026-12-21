@@ -21,7 +21,7 @@ class MushafVariantScreen extends StatefulWidget {
 class _MushafVariantScreenState extends State<MushafVariantScreen> {
   late final PageController _controller;
   int _page = 1;
-  MushafVariantMode _mode = MushafVariantMode.uthmani;
+  MushafVariantMode _mode = MushafVariantMode.kufi;
 
   static const _paper = Color(0xFFF8F1E4);
   Color get _pageBackground => QuranPageThemeService.background(_pageTheme);
@@ -292,7 +292,7 @@ class _VariantPage extends StatelessWidget {
       case MushafVariantMode.dotlessPlain:
         return 'Amiri';
       case MushafVariantMode.kufi:
-        return 'Amiri';
+        return 'MudabbirOld';
       case MushafVariantMode.hieroglyphic:
         return 'NotoSansEgyptianHieroglyphs';
     }
@@ -447,8 +447,10 @@ class _FixedMushafLine extends StatelessWidget {
       builder: (context, constraints) {
         final style = TextStyle(
           fontFamily: fontFamily,
-          fontSize: 21,
-          fontWeight: FontWeight.w700,
+          fontSize: mode == MushafVariantMode.kufi ? 23 : 21,
+          fontWeight: mode == MushafVariantMode.kufi
+              ? FontWeight.normal
+              : FontWeight.w700,
           color: gold,
           height: 1.0,
         );
