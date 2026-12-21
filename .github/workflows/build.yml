@@ -301,6 +301,29 @@ jobs:
               if patched != source:
                   path.write_text(patched)
 
+          # flutter_tts declares an old Android compile SDK (31), while its
+          # resolved AndroidX AARs require API 34+. Align this plugin with the
+          # generated host app's compile SDK without changing target/min SDK.
+          import json
+          from urllib.parse import unquote, urlparse
+          package_config = json.loads(Path(".dart_tool/package_config.json").read_text())
+          whisper_config = next((p for p in package_config["packages"] if p["name"] == "flutter_tts"), None)
+          if whisper_config is None:
+              raise SystemExit("flutter_tts package was not found in package_config.json")
+          package_uri = urlparse(whisper_config["rootUri"])
+          flutter_tts_root = Path(unquote(package_uri.path)) if package_uri.scheme == "file" else (Path(".dart_tool") / whisper_config["rootUri"]).resolve()
+          flutter_tts_gradle = flutter_tts_root / "android/build.gradle"
+          if not flutter_tts_gradle.is_file():
+              raise SystemExit(f"flutter_tts Gradle file was not found: {flutter_tts_gradle}")
+          source = flutter_tts_gradle.read_text()
+          patched = re.sub(r"(?m)^([\\s\\t]*compileSdkVersion\\s+)31\\b", r"\\g<1>36", source)
+          patched = re.sub(r"(?m)^([\\s\\t]*compileSdk\\s*=\\s*)31\\b", r"\\g<1>36", patched)
+          if patched == source and not re.search(r"(?m)^\\s*compileSdk(?:Version)?\\s*(?:=\\s*)?36\\b", source):
+              raise SystemExit(f"Could not identify flutter_tts compile SDK declaration in {flutter_tts_gradle}")
+          if patched != source:
+              flutter_tts_gradle.write_text(patched)
+          print(f"flutter_tts Android compile SDK aligned to API 36: {flutter_tts_gradle}")
+
           # Align Java compile tasks across Android subprojects with Kotlin JVM 17.
           root_gradle = Path("android/build.gradle.kts")
           if not root_gradle.exists():
