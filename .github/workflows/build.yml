@@ -148,6 +148,27 @@ jobs:
           shutil.copyfile("tool/android/res/layout/prayer_times_widget.xml", resources / "layout/prayer_times_widget.xml")
           shutil.copyfile("tool/android/res/xml/prayer_times_widget_info.xml", resources / "xml/prayer_times_widget_info.xml")
 
+          # The generated Flutter Android host does not guarantee a strings.xml.
+          # The AppWidget provider description must resolve to a packaged string.
+          values = resources / "values"
+          values.mkdir(parents=True, exist_ok=True)
+          strings = values / "strings.xml"
+          if strings.exists():
+              import xml.etree.ElementTree as ET
+              tree = ET.parse(strings)
+              root = tree.getroot()
+              if root.find("./string[@name='app_name']") is None:
+                  ET.SubElement(root, "string", {"name": "app_name"}).text = "Mudabbir"
+              strings.write_text(ET.tostring(root, encoding="unicode"), encoding="utf-8")
+          else:
+              strings.write_text(
+                  '<?xml version="1.0" encoding="utf-8"?>\\n'
+                  '<resources>\\n'
+                  '    <string name="app_name">Mudabbir</string>\\n'
+                  '</resources>\\n',
+                  encoding="utf-8"
+              )
+
           activity = Path("android/app/src/main/kotlin/com/mudabbir/mudabbir_al_asrar/MainActivity.kt")
           if activity.exists():
               text = activity.read_text().replace("FlutterActivity", "FlutterFragmentActivity")
