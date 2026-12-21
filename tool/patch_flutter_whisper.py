@@ -428,6 +428,16 @@ def patch_flutter_316_widget(root: Path) -> bool:
 
 
 def main() -> int:
+    # flutter_whisper is optional and is not declared in this app's pubspec.
+    # Its absence must not prevent unrelated Android builds from proceeding.
+    package_config = Path.cwd() / ".dart_tool" / "package_config.json"
+    if not package_config.is_file():
+        raise RuntimeError("Run flutter pub get before applying the Whisper native patch.")
+    packages = json.loads(package_config.read_text(encoding="utf-8")).get("packages", [])
+    if not any(package.get("name") == "flutter_whisper" for package in packages):
+        print("Skipping optional flutter_whisper native patch: package is not a project dependency.")
+        return 0
+
     root = package_root(Path.cwd())
     if "--compat-only" in sys.argv[1:]:
         patch_flutter_316_widget(root)
