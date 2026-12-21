@@ -116,8 +116,12 @@ class _QuranProScreenState extends State<QuranProScreen>
           ? 'Musnad'
           : _mode == QuranDisplayMode.hieroglyphic
               ? 'NotoSansEgyptianHieroglyphs'
-              : 'Amiri',
-      fontWeight: FontWeight.bold,
+              : _mode == QuranDisplayMode.kufi
+                  ? 'MudabbirOld'
+                  : 'Amiri',
+      fontWeight: _mode == QuranDisplayMode.kufi
+          ? FontWeight.normal
+          : FontWeight.bold,
       color: _mode == QuranDisplayMode.uthmaniGold
           ? const Color(0xFFFFD700)
           : _mode == QuranDisplayMode.musnadAncient
