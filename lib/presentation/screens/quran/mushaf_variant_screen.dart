@@ -350,6 +350,7 @@ class _VariantPage extends StatelessWidget {
                                 line: lines[lineIndex],
                                 transform: transform,
                                 fontFamily: _fontFamily,
+                                mode: mode,
                                 gold: gold,
                                 sequenceWordCount: sequenceWordCount,
                                 sequenceWordOffset: lines.take(lineIndex).fold<int>(
@@ -374,6 +375,7 @@ class _FixedMushafLine extends StatelessWidget {
     required this.line,
     required this.transform,
     required this.fontFamily,
+    required this.mode,
     required this.gold,
     required this.sequenceWordCount,
     required this.sequenceWordOffset,
@@ -382,6 +384,7 @@ class _FixedMushafLine extends StatelessWidget {
   final MushafVariantLine line;
   final String Function(String) transform;
   final String fontFamily;
+  final MushafVariantMode mode;
   final Color gold;
   final int sequenceWordCount;
   final int sequenceWordOffset;
