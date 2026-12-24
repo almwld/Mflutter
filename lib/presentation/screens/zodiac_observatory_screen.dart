@@ -63,6 +63,7 @@ class _ZodiacObservatoryScreenState extends State<ZodiacObservatoryScreen> {
   String? _assistantAnswer;
   int _tab = 0;
   int _selectedSign = 0;
+  int _houseSystem = 0;
   Timer? _ticker;
   Timer? _simulationTimer;
   double _simulationOffsetHours = 0;
@@ -529,7 +530,21 @@ class _ZodiacObservatoryScreenState extends State<ZodiacObservatoryScreen> {
 
   List<int> _houseSigns() {
     final ascendant = _ascendantLongitude();
-    return List<int>.generate(12, (i) => (((ascendant + i * 30) % 360) ~/ 30) % 12);
+    final firstCusp = _houseSystem == 0
+        ? ascendant
+        : (ascendant ~/ 30) * 30.0;
+    return List<int>.generate(
+      12,
+      (i) => (((firstCusp + i * 30) % 360) ~/ 30) % 12,
+    );
+  }
+
+  double _houseCuspLongitude(int index) {
+    final ascendant = _ascendantLongitude();
+    final firstCusp = _houseSystem == 0
+        ? ascendant
+        : (ascendant ~/ 30) * 30.0;
+    return (firstCusp + index * 30) % 360;
   }
 
   Widget _zodiacView() {
@@ -555,7 +570,12 @@ class _ZodiacObservatoryScreenState extends State<ZodiacObservatoryScreen> {
       ])),
       const SizedBox(height: 12),
       _panel(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        const Text('المنازل الاثنتا عشرة — نظام البيوت المتساوية', style: TextStyle(color: _gold, fontWeight: FontWeight.bold)),
+        Text('المنازل الاثنتا عشرة — ${_houseSystem == 0 ? 'البيوت المتساوية' : 'البرج الكامل'}', style: const TextStyle(color: _gold, fontWeight: FontWeight.bold)),
+        const SizedBox(height: 8),
+        Wrap(spacing: 8, children: [
+          ChoiceChip(label: const Text('متساوية'), selected: _houseSystem == 0, onSelected: (_) => setState(() => _houseSystem = 0)),
+          ChoiceChip(label: const Text('البرج الكامل'), selected: _houseSystem == 1, onSelected: (_) => setState(() => _houseSystem = 1)),
+        ]),
         const SizedBox(height: 6),
         Text('الطالع الشرقي: ${ascendantSign.glyph} ${ascendantSign.name} عند ${(ascendant % 30).toStringAsFixed(2)}° — الطول ${ascendant.toStringAsFixed(2)}°', style: const TextStyle(color: Colors.white60, fontSize: 11)),
         const SizedBox(height: 8),
@@ -564,14 +584,14 @@ class _ZodiacObservatoryScreenState extends State<ZodiacObservatoryScreen> {
           child: Row(children: [
             Text('البيت ${i + 1}', style: const TextStyle(color: Colors.white70, fontSize: 12)),
             const Spacer(),
-            Text('${_zodiac[houseSigns[i]].glyph} ${_zodiac[houseSigns[i]].name} · ${((ascendant + i * 30) % 360 % 30).toStringAsFixed(1)}°', style: const TextStyle(color: _gold, fontSize: 12)),
+            Text('${_zodiac[houseSigns[i]].glyph} ${_zodiac[houseSigns[i]].name} · ${(_houseCuspLongitude(i) % 30).toStringAsFixed(1)}°', style: const TextStyle(color: _gold, fontSize: 12)),
             const SizedBox(width: 8),
             Text(_houseTopics[i], style: const TextStyle(color: Colors.white38, fontSize: 10)),
           ]),
         )),
       ])),
       const SizedBox(height: 12),
-      _panel(child: const Text('هذا عرض للبيوت المتساوية انطلاقاً من الطالع المحسوب من موقع الجهاز ووقته. ليس خريطة ميلاد شخصية؛ يلزم تاريخ ووقت ومكان الميلاد، كما تختلف النتائج باختلاف نظام البيوت. لا تتوفر هنا بعد أنظمة Placidus وWhole Sign وبيانات الميلاد.', style: TextStyle(color: Colors.white60, height: 1.6, fontSize: 11))),
+      _panel(child: const Text('هذا عرض لحظي انطلاقاً من الطالع وموقع الجهاز ووقته، وليس خريطة ميلاد شخصية. اختر البيوت المتساوية (تبدأ من درجة الطالع) أو البرج الكامل (يبدأ البيت الأول من 0° البرج الصاعد). نظام Placidus وبيانات الميلاد غير مفعّلين هنا.', style: TextStyle(color: Colors.white60, height: 1.6, fontSize: 11))),
     ]);
   }
 
