@@ -438,7 +438,7 @@ class _ZodiacObservatoryScreenState extends State<ZodiacObservatoryScreen> {
       _panel(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         const Text('الاتصالات المرصودة الآن', style: TextStyle(color: _gold, fontWeight: FontWeight.bold)),
         const SizedBox(height: 8),
-        Text(aspectLines.isEmpty ? 'لا توجد اتصالات ضمن هامش 6 درجات في اللحظة المختارة.' : aspectLines.join('\\n'), style: const TextStyle(color: Colors.white70, height: 1.8, fontSize: 12)),
+        Text(aspectLines.isEmpty ? 'لا توجد اتصالات ضمن هامش 6 درجات في اللحظة المختارة.' : aspectLines.join('\n'), style: const TextStyle(color: Colors.white70, height: 1.8, fontSize: 12)),
       ])),
       _panel(child: const Text('كيف تُقرأ الاتصالات؟\nالاقتران: تقارب ظاهري في الطول الكسوفي.\nالتثليث: زاوية تقارب 120°.\nالتربيع: زاوية تقارب 90°.\nالمقابلة: زاوية تقارب 180°.\nهذه زوايا هندسية بين اتجاهات الرصد، ولا تعني تأثيراً فيزيائياً مثبتاً على حياة الإنسان.', style: TextStyle(color: Colors.white70, fontSize: 12, height: 1.8))),
     ]);
