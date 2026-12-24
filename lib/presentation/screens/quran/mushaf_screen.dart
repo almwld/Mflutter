@@ -581,7 +581,17 @@ class _MushafScreenState extends State<MushafScreen> with TickerProviderStateMix
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final quranGold = _customTextColor ?? (_pageTheme == QuranPageTheme.paper ? (isDark ? _quranGoldDark : _quranGoldLight) : QuranPageThemeService.text(_pageTheme));
+    final screenWidth = MediaQuery.sizeOf(context).width;
+    // Preserve the canonical QCF line/page structure while gently adapting
+    // glyph size and page gutters to compact phones and wider displays.
+    final pageFontSize = (23.55 * (screenWidth / 400).clamp(.92, 1.08))
+        .clamp(21.7, 25.4)
+        .toDouble();
+    final pageGutter = (screenWidth * .017).clamp(5.0, 8.0).toDouble();
+    final quranTextColor = _customTextColor ??
+        (_pageTheme == QuranPageTheme.paper
+            ? (isDark ? _quranGoldDark : QuranPageThemeService.text(_pageTheme))
+            : QuranPageThemeService.text(_pageTheme));
     final pageBackground = _customPageColor ?? QuranPageThemeService.background(_pageTheme);
 
     return Scaffold(
@@ -636,8 +646,8 @@ class _MushafScreenState extends State<MushafScreen> with TickerProviderStateMix
                   highlights: _highlights,
                   scrollDirection: Axis.horizontal,
                   pageSnapping: true,
-                  pagePadding: const EdgeInsets.symmetric(
-                    horizontal: 7,
+                  pagePadding: EdgeInsets.symmetric(
+                    horizontal: pageGutter,
                     vertical: 4,
                   ),
                   // Keep the canonical QCF 604-page line layout, but render
@@ -649,8 +659,8 @@ class _MushafScreenState extends State<MushafScreen> with TickerProviderStateMix
                   // for this standard-text rendering path.
                   isTajweed: true,
                   ayahStyle: QuranTextStyles.tajweedHafsStyle(
-                    color: quranGold,
-                    fontSize: 23.55,
+                    color: quranTextColor,
+                    fontSize: pageFontSize,
                   ),
                   customHighlightDecoration: (highlightColor) {
                     final pulse = 0.5 + 0.5 * _livingGlow.value;
@@ -715,7 +725,7 @@ class _MushafScreenState extends State<MushafScreen> with TickerProviderStateMix
                           surah: surah,
                           verseNumber: ayah,
                           page: page,
-                          color: quranGold,
+                          color: quranTextColor,
                         ),
                       ];
                     });
