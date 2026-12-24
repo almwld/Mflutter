@@ -74,6 +74,14 @@ class _ZodiacObservatoryScreenState extends State<ZodiacObservatoryScreen> {
   String? _lastTransition;
   List<CelestialBody> _bodies = const [];
   final Map<String, List<double>> _trajectoryHistory = <String, List<double>>{};
+  String? _selectedSkyBodyId;
+  bool _showIauBoundaries = true;
+  bool _showConstellationFigures = true;
+  bool _showStarLabels = true;
+  bool _showMansionAnchors = true;
+  DateTime? _moonTrackEpochDay;
+  List<CelestialBody> _moonTrackBodies = const [];
+
 
   @override
   void initState() {
@@ -111,6 +119,20 @@ class _ZodiacObservatoryScreenState extends State<ZodiacObservatoryScreen> {
         samples.add(longitude);
         if (samples.length > 48) samples.removeAt(0);
       }
+    }
+    final epochDay = DateTime.utc(_time.year, _time.month, _time.day);
+    if (_moonTrackEpochDay != epochDay) {
+      _moonTrackEpochDay = epochDay;
+      final track = <CelestialBody>[];
+      for (var day = -7; day <= 7; day++) {
+        final sampleTime = epochDay.add(Duration(days: day, hours: 12));
+        final sampleBodies = AstronomyService.calculate(
+          utc: sampleTime, latitude: _latitude, longitude: _longitude,
+        );
+        final moon = sampleBodies.where((body) => body.id == 'moon');
+        if (moon.isNotEmpty) track.add(moon.first);
+      }
+      _moonTrackBodies = List<CelestialBody>.unmodifiable(track);
     }
   }
 
@@ -763,19 +785,84 @@ class _ZodiacObservatoryScreenState extends State<ZodiacObservatoryScreen> {
 
   Widget _constellationsView() {
     final stars = _bodies.where((b) => b.kind == CelestialKind.star).toList();
+    final skyBodies = _bodies.where((b) =>
+      b.kind == CelestialKind.star || b.kind == CelestialKind.planet ||
+      b.kind == CelestialKind.sun || b.kind == CelestialKind.moon).toList();
+    final selected = _selectedSkyBodyId == null ? null :
+      skyBodies.where((body) => body.id == _selectedSkyBodyId).firstOrNull;
     final available = stars.map((s) => s.id).toSet();
     return ListView(padding: const EdgeInsets.all(16), children: [
-      const Text('الكوكبات ومنازل القمر', style: TextStyle(color: _gold, fontSize: 21, fontWeight: FontWeight.bold)),
+      const Text('خريطة السماء التفاعلية', style: TextStyle(color: _gold, fontSize: 21, fontWeight: FontWeight.bold)),
       const SizedBox(height: 5),
-      const Text('خريطة السماء بحدود الكوكبات الرسمية الـ88 وفق إحداثيات J2000، مع أشكال نجمية إرشادية. الدوائر الذهبية تميّز مراجع المنازل القمرية العربية.', style: TextStyle(color: Colors.white54, fontSize: 11, height: 1.6)),
+      const Text('كبّر الخريطة بإصبعين واسحبها لاستكشاف السماء. المس أي نجم أو كوكب لعرض بياناته. المسار الأزرق يوضح حركة القمر المحسوبة خلال سبعة أيام قبل الوقت المحدد وبعده.', style: TextStyle(color: Colors.white54, fontSize: 11, height: 1.6)),
       const SizedBox(height: 12),
       _panel(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        const Text('خريطة النجوم', style: TextStyle(color: _gold, fontWeight: FontWeight.bold)),
+        Row(children: [
+          const Expanded(child: Text('خريطة السماء', style: TextStyle(color: _gold, fontWeight: FontWeight.bold))),
+          IconButton(tooltip: 'إعادة ضبط التكبير', onPressed: () => setState(() {}), icon: const Icon(Icons.center_focus_strong, color: Colors.white70, size: 19)),
+        ]),
+        Wrap(spacing: 5, runSpacing: 2, children: [
+          _skyLayerChip('حدود IAU', _showIauBoundaries, (v) => setState(() => _showIauBoundaries = v)),
+          _skyLayerChip('أشكال الكوكبات', _showConstellationFigures, (v) => setState(() => _showConstellationFigures = v)),
+          _skyLayerChip('أسماء النجوم', _showStarLabels, (v) => setState(() => _showStarLabels = v)),
+          _skyLayerChip('مراجع المنازل', _showMansionAnchors, (v) => setState(() => _showMansionAnchors = v)),
+        ]),
         const SizedBox(height: 8),
-        SizedBox(height: 260, width: double.infinity, child: CustomPaint(painter: _ConstellationSkyPainter(stars: stars, epochYear: _time.year + _time.difference(DateTime(_time.year)).inDays / 365.25))),
-        const Text('الحدود الرسمية مناطق سماوية وليست خطوط توصيل النجوم. إسقاط الخريطة لا يعبّر عن المسافات ثلاثية الأبعاد.', style: TextStyle(color: Colors.white38, fontSize: 10)),
+        SizedBox(
+          height: 330,
+          width: double.infinity,
+          child: LayoutBuilder(builder: (context, constraints) {
+            final size = Size(constraints.maxWidth, constraints.maxHeight);
+            return ClipRRect(
+              borderRadius: BorderRadius.circular(10),
+              child: InteractiveViewer(
+                minScale: 1, maxScale: 8, boundaryMargin: const EdgeInsets.all(80),
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTapUp: (details) {
+                    final point = details.localPosition;
+                    CelestialBody? nearest;
+                    var nearestDistance = 22.0;
+                    for (final body in skyBodies) {
+                      final p = _skyPoint(body, size);
+                      final distance = (p - point).distance;
+                      if (distance < nearestDistance) {
+                        nearestDistance = distance;
+                        nearest = body;
+                      }
+                    }
+                    if (nearest != null) setState(() => _selectedSkyBodyId = nearest!.id);
+                  },
+                  child: CustomPaint(
+                    size: size,
+                    painter: _ConstellationSkyPainter(
+                      stars: stars, bodies: skyBodies, moonTrack: _moonTrackBodies,
+                      epochYear: _time.year + _time.difference(DateTime(_time.year)).inDays / 365.25,
+                      selectedBodyId: _selectedSkyBodyId,
+                      showBoundaries: _showIauBoundaries,
+                      showFigures: _showConstellationFigures,
+                      showLabels: _showStarLabels,
+                      showMansionAnchors: _showMansionAnchors,
+                    ),
+                  ),
+                ),
+              ),
+            );
+          }),
+        ),
+        const SizedBox(height: 7),
+        const Wrap(spacing: 12, runSpacing: 5, children: [
+          _SkyLegend(color: Color(0xFF72BFE8), label: 'مسار القمر'),
+          _SkyLegend(color: Color(0xFFE7C985), label: 'مراجع المنازل'),
+          _SkyLegend(color: Color(0xFF8EA2BF), label: 'حدود الكوكبات'),
+          _SkyLegend(color: Color(0xFFFFC45C), label: 'الكواكب'),
+        ]),
         const SizedBox(height: 8),
-        Wrap(spacing: 5, runSpacing: 5, children: [for (final entry in iauConstellationArabicNames.entries) Container(padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4), decoration: BoxDecoration(color: Colors.white.withOpacity(.05), borderRadius: BorderRadius.circular(8)), child: Text('${entry.value} · ${entry.key}', style: const TextStyle(color: Colors.white60, fontSize: 9)))]),
+        if (selected != null) _selectedSkyBodyPanel(selected),
+        if (selected == null)
+          const Text('اختر نقطة مضيئة على الخريطة لعرض الاسم والإحداثيات والقدر والمسافة والكوكبة.', style: TextStyle(color: Colors.white38, fontSize: 10)),
+        const SizedBox(height: 5),
+        const Text('الإسقاط مسطح لإحداثيات السماء؛ الحدود الرسمية مناطق IAU وليست خطوط توصيل النجوم. مسار القمر مأخوذ من حسابات موضعه الفعلية عند عينات زمنية يومية.', style: TextStyle(color: Colors.white38, fontSize: 10, height: 1.5)),
       ])),
       const SizedBox(height: 12),
       _lunarMansionPanel(),
@@ -797,6 +884,56 @@ class _ZodiacObservatoryScreenState extends State<ZodiacObservatoryScreen> {
         }),
       ])),
     ]);
+  }
+
+  Widget _skyLayerChip(String label, bool selected, ValueChanged<bool> onChanged) =>
+    FilterChip(label: Text(label, style: const TextStyle(fontSize: 10)),
+      selected: selected, onSelected: onChanged,
+      selectedColor: _gold.withOpacity(.2),
+      checkmarkColor: _gold,
+      labelStyle: TextStyle(color: selected ? _gold : Colors.white60));
+
+  Offset _skyPoint(CelestialBody body, Size size) {
+    final j2000 = precess.position(body.rightAscensionRadians,
+      body.declinationRadians,
+      _time.year + _time.difference(DateTime(_time.year)).inDays / 365.25,
+      2000.0, 0, 0);
+    final ra = (j2000.ra % (2 * math.pi) + 2 * math.pi) % (2 * math.pi);
+    return Offset(size.width * (1 - ra / (2 * math.pi)),
+      size.height * (.5 - j2000.dec / math.pi));
+  }
+
+  Widget _selectedSkyBodyPanel(CelestialBody body) {
+    final isStar = body.kind == CelestialKind.star;
+    final raHours = body.rightAscensionRadians * 12 / math.pi;
+    final decDegrees = body.declinationRadians * 180 / math.pi;
+    final distance = body.distanceLightYears != null
+      ? '${body.distanceLightYears!.toStringAsFixed(1)} سنة ضوئية'
+      : body.distanceAu != null
+        ? '${body.distanceAu!.toStringAsFixed(5)} وحدة فلكية'
+        : body.distanceKilometers != null
+          ? '${body.distanceKilometers!.toStringAsFixed(0)} كم' : 'غير متاح';
+    return Container(
+      padding: const EdgeInsets.all(11),
+      decoration: BoxDecoration(color: const Color(0xFF14243A), borderRadius: BorderRadius.circular(10), border: Border.all(color: _gold.withOpacity(.45))),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          Expanded(child: Text(body.nameAr, style: const TextStyle(color: _gold, fontSize: 16, fontWeight: FontWeight.bold))),
+          Text(body.nameEn, style: const TextStyle(color: Colors.white54, fontSize: 10)),
+          IconButton(tooltip: 'إلغاء التحديد', onPressed: () => setState(() => _selectedSkyBodyId = null), icon: const Icon(Icons.close, color: Colors.white54, size: 17)),
+        ]),
+        _fact('النوع', isStar ? 'نجم' : body.kind == CelestialKind.planet ? 'كوكب' : body.kind == CelestialKind.moon ? 'القمر' : 'الشمس'),
+        _fact('المطلع المستقيم', '${raHours.toStringAsFixed(3)} ساعة'),
+        _fact('الميل السماوي', '${decDegrees.toStringAsFixed(3)}°'),
+        _fact('القدر الظاهري', body.magnitude.toStringAsFixed(2)),
+        _fact('المسافة', distance),
+        _fact('البرج الاستوائي', _zodiac[_signFor(body)].name),
+        _fact('كوكبة IAU', _constellationName(body)),
+        if (body.phaseName != null) _fact('طور القمر', body.phaseName!),
+        if (body.illuminatedFraction != null) _fact('الإضاءة', '${(body.illuminatedFraction! * 100).toStringAsFixed(1)}%'),
+        Text(body.note, style: const TextStyle(color: Colors.white38, fontSize: 10, height: 1.5)),
+      ]),
+    );
   }
 
   double _ascendantLongitude() {
@@ -1240,67 +1377,152 @@ const _constellationPatterns = <String, List<(String, String)>>{
 
 class _ConstellationSkyPainter extends CustomPainter {
   final List<CelestialBody> stars;
+  final List<CelestialBody> bodies;
+  final List<CelestialBody> moonTrack;
   final double epochYear;
-  const _ConstellationSkyPainter({required this.stars, required this.epochYear});
+  final String? selectedBodyId;
+  final bool showBoundaries, showFigures, showLabels, showMansionAnchors;
+
+  const _ConstellationSkyPainter({
+    required this.stars, required this.bodies, required this.moonTrack,
+    required this.epochYear, required this.selectedBodyId,
+    required this.showBoundaries, required this.showFigures,
+    required this.showLabels, required this.showMansionAnchors,
+  });
+
+  Offset _project(double ra, double dec, Size size) {
+    final normalizedRa = (ra % (2 * math.pi) + 2 * math.pi) % (2 * math.pi);
+    return Offset(size.width * (1 - normalizedRa / (2 * math.pi)),
+      size.height * (.5 - dec / math.pi));
+  }
+
+  Offset _bodyPoint(CelestialBody body, Size size) {
+    final p = precess.position(body.rightAscensionRadians,
+      body.declinationRadians, epochYear, 2000.0, 0, 0);
+    return _project(p.ra, p.dec, size);
+  }
+
   @override
   void paint(Canvas canvas, Size size) {
     canvas.drawRect(Offset.zero & size, Paint()..color = const Color(0xFF091426));
     final points = <String, Offset>{};
-    for (final s in stars) {
-      final j2000 = precess.position(s.rightAscensionRadians, s.declinationRadians, epochYear, 2000.0, 0, 0);
-      final ra = j2000.ra % (2 * math.pi);
-      points[s.id] = Offset(size.width * (1 - ra / (2 * math.pi)), size.height * (.5 - j2000.dec / math.pi));
+    for (final star in stars) points[star.id] = _bodyPoint(star, size);
+
+    if (showBoundaries) {
+      final boundaryPaint = Paint()..color = const Color(0xFF8EA2BF).withOpacity(.22)..style = PaintingStyle.stroke..strokeWidth = .55;
+      for (final boundary in iauConstellationBoundaries) {
+        for (var i = 1; i < boundary.points.length; i++) {
+          final a = boundary.points[i - 1], b = boundary.points[i];
+          final p = Offset(size.width * (1 - a.$1 / 24), size.height * (.5 - a.$2 / 180));
+          final q = Offset(size.width * (1 - b.$1 / 24), size.height * (.5 - b.$2 / 180));
+          if ((p.dx - q.dx).abs() > size.width / 2) {
+            if (p.dx < q.dx) {
+              canvas.drawLine(p, Offset(q.dx - size.width, q.dy), boundaryPaint);
+              canvas.drawLine(Offset(p.dx + size.width, p.dy), q, boundaryPaint);
+            } else {
+              canvas.drawLine(p, Offset(q.dx + size.width, q.dy), boundaryPaint);
+              canvas.drawLine(Offset(p.dx - size.width, p.dy), q, boundaryPaint);
+            }
+          } else { canvas.drawLine(p, q, boundaryPaint); }
+        }
+      }
     }
-    final boundaryPaint = Paint()..color = const Color(0xFF8EA2BF).withOpacity(.22)..style = PaintingStyle.stroke..strokeWidth = .55;
-    for (final boundary in iauConstellationBoundaries) {
-      for (var i = 1; i < boundary.points.length; i++) {
-        final a = boundary.points[i - 1], b = boundary.points[i];
-        final p = Offset(size.width * (1 - a.$1 / 24), size.height * (.5 - a.$2 / 180));
-        final q = Offset(size.width * (1 - b.$1 / 24), size.height * (.5 - b.$2 / 180));
-        if ((p.dx - q.dx).abs() > size.width / 2) {
-          if (p.dx < q.dx) {
-            canvas.drawLine(p, Offset(q.dx - size.width, q.dy), boundaryPaint);
-            canvas.drawLine(Offset(p.dx + size.width, p.dy), q, boundaryPaint);
-          } else {
-            canvas.drawLine(p, Offset(q.dx + size.width, q.dy), boundaryPaint);
-            canvas.drawLine(Offset(p.dx - size.width, p.dy), q, boundaryPaint);
+
+    if (moonTrack.length > 1) {
+      final path = Path();
+      for (var i = 0; i < moonTrack.length; i++) {
+        final p = _bodyPoint(moonTrack[i], size);
+        if (i == 0 || (p.dx - _bodyPoint(moonTrack[i - 1], size).dx).abs() > size.width / 2) {
+          path.moveTo(p.dx, p.dy);
+        } else { path.lineTo(p.dx, p.dy); }
+      }
+      canvas.drawPath(path, Paint()..color = const Color(0xFF72BFE8).withOpacity(.85)..style = PaintingStyle.stroke..strokeWidth = 2.1..strokeCap = StrokeCap.round);
+      for (var i = 0; i < moonTrack.length; i += 2) {
+        final p = _bodyPoint(moonTrack[i], size);
+        canvas.drawCircle(p, 2.5, Paint()..color = const Color(0xFF72BFE8));
+      }
+      final currentMoon = bodies.where((b) => b.id == 'moon');
+      if (currentMoon.isNotEmpty) {
+        final p = _bodyPoint(currentMoon.first, size);
+        canvas.drawCircle(p, 8, Paint()..color = const Color(0xFF72BFE8).withOpacity(.18));
+        canvas.drawCircle(p, 5, Paint()..color = const Color(0xFF72BFE8)..style = PaintingStyle.stroke..strokeWidth = 1.6);
+      }
+    }
+
+    if (showFigures) {
+      for (final segments in _constellationPatterns.values) {
+        for (final segment in segments) {
+          final a = points[segment.$1], b = points[segment.$2];
+          if (a != null && b != null) {
+            canvas.drawLine(a, b, Paint()..color = const Color(0xFF6D86A8).withOpacity(.65)..strokeWidth = 1);
           }
-        } else {
-          canvas.drawLine(p, q, boundaryPaint);
         }
       }
     }
-    for (final segments in _constellationPatterns.values) {
-      for (final segment in segments) {
-        final a = points[segment.$1], b = points[segment.$2];
-        if (a != null && b != null) {
-          canvas.drawLine(a, b, Paint()..color = const Color(0xFF6D86A8).withOpacity(.65)..strokeWidth = 1);
-        }
+
+    final stationAnchors = showMansionAnchors
+      ? arabicLunarMansions.expand((m) => m.anchorStarIds).toSet() : <String>{};
+    for (final star in stars) {
+      final p = points[star.id]!;
+      final radius = (4.2 - star.magnitude * .55).clamp(1.1, 4.5).toDouble();
+      canvas.drawCircle(p, radius + 2, Paint()..color = star.color.withOpacity(.12)..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3));
+      canvas.drawCircle(p, radius, Paint()..color = star.color);
+      if (stationAnchors.contains(star.id)) {
+        canvas.drawCircle(p, radius + 4, Paint()..color = const Color(0xFFE7C985)..style = PaintingStyle.stroke..strokeWidth = .8);
       }
-    }
-    final stationAnchors = arabicLunarMansions.expand((m) => m.anchorStarIds).toSet();
-    for (final s in stars) {
-      final p = points[s.id]!;
-      final r = (4.2 - s.magnitude * .55).clamp(1.1, 4.5).toDouble();
-      canvas.drawCircle(p, r + 2, Paint()..color = s.color.withOpacity(.12)..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3));
-      canvas.drawCircle(p, r, Paint()..color = s.color);
-      if (stationAnchors.contains(s.id)) {
-        canvas.drawCircle(p, r + 4, Paint()..color = const Color(0xFFE7C985)..style = PaintingStyle.stroke..strokeWidth = .8);
-      }
-      if (s.magnitude <= 2.25 || stationAnchors.contains(s.id)) {
-        final label = TextPainter(text: TextSpan(text: s.nameAr, style: TextStyle(color: stationAnchors.contains(s.id) ? const Color(0xFFE7C985) : const Color(0xFF9EADC3), fontSize: 7)), textDirection: TextDirection.rtl)..layout(maxWidth: 58);
+      if (showLabels && (star.magnitude <= 2.25 || stationAnchors.contains(star.id))) {
+        final label = TextPainter(text: TextSpan(text: star.nameAr, style: TextStyle(color: stationAnchors.contains(star.id) ? const Color(0xFFE7C985) : const Color(0xFF9EADC3), fontSize: 7)), textDirection: TextDirection.rtl)..layout(maxWidth: 58);
         label.paint(canvas, p + const Offset(4, 3));
       }
     }
-    for (final e in _constellationPatterns.entries) {
-      final ids = e.value.map((segment) => segment.$1).where(points.containsKey).toList();
-      if (ids.isEmpty) continue;
-      final tp = TextPainter(text: TextSpan(text: e.key, style: const TextStyle(color: Color(0xFFB8C7DC), fontSize: 9)), textDirection: TextDirection.rtl)..layout(maxWidth: 65);
-      tp.paint(canvas, points[ids.first]! + const Offset(4, 4));
+
+    for (final body in bodies.where((b) => b.kind != CelestialKind.star)) {
+      final p = _bodyPoint(body, size);
+      final color = body.id == 'moon' ? const Color(0xFF72BFE8) : body.color;
+      canvas.drawCircle(p, body.id == selectedBodyId ? 10 : 6.5, Paint()..color = color.withOpacity(.2));
+      canvas.drawCircle(p, body.id == selectedBodyId ? 6 : 4, Paint()..color = color);
+      if (showLabels) {
+        final label = TextPainter(text: TextSpan(text: body.nameAr, style: const TextStyle(color: Colors.white, fontSize: 8, fontWeight: FontWeight.bold)), textDirection: TextDirection.rtl)..layout(maxWidth: 55);
+        label.paint(canvas, p + const Offset(5, -10));
+      }
+    }
+
+    if (showLabels) {
+      for (final entry in _constellationPatterns.entries) {
+        final ids = entry.value.map((segment) => segment.$1).where(points.containsKey).toList();
+        if (ids.isEmpty) continue;
+        final label = TextPainter(text: TextSpan(text: entry.key, style: const TextStyle(color: Color(0xFFB8C7DC), fontSize: 9)), textDirection: TextDirection.rtl)..layout(maxWidth: 65);
+        label.paint(canvas, points[ids.first]! + const Offset(4, 4));
+      }
+    }
+
+    if (selectedBodyId != null) {
+      final selected = bodies.where((b) => b.id == selectedBodyId);
+      if (selected.isNotEmpty) {
+        final p = _bodyPoint(selected.first, size);
+        canvas.drawCircle(p, 13, Paint()..color = const Color(0xFFE7C985)..style = PaintingStyle.stroke..strokeWidth = 1.3);
+      }
     }
   }
+
   @override
-  bool shouldRepaint(covariant _ConstellationSkyPainter old) => old.stars != stars || old.epochYear != epochYear;
+  bool shouldRepaint(covariant _ConstellationSkyPainter old) =>
+    old.stars != stars || old.bodies != bodies || old.moonTrack != moonTrack ||
+    old.epochYear != epochYear || old.selectedBodyId != selectedBodyId ||
+    old.showBoundaries != showBoundaries || old.showFigures != showFigures ||
+    old.showLabels != showLabels || old.showMansionAnchors != showMansionAnchors;
+}
+
+class _SkyLegend extends StatelessWidget {
+  final Color color;
+  final String label;
+  const _SkyLegend({required this.color, required this.label});
+  @override
+  Widget build(BuildContext context) => Row(mainAxisSize: MainAxisSize.min, children: [
+    Container(width: 8, height: 8, decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
+    const SizedBox(width: 4),
+    Text(label, style: const TextStyle(color: Colors.white54, fontSize: 9)),
+  ]);
 }
 
 class _ZodiacWheelPainter extends CustomPainter {
