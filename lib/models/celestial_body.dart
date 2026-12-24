@@ -9,6 +9,9 @@ class CelestialBody {
   final CelestialKind kind;
   final double azimuth;
   final double altitude;
+  /// Apparent geocentric equatorial coordinates in radians (for zodiac calculations).
+  final double rightAscensionRadians;
+  final double declinationRadians;
   /// Apparent visual magnitude. Smaller/negative values are brighter.
   final double magnitude;
   /// Geocentric distance in AU for solar-system bodies.
@@ -34,6 +37,8 @@ class CelestialBody {
     required this.kind,
     required this.azimuth,
     required this.altitude,
+    required this.rightAscensionRadians,
+    required this.declinationRadians,
     required this.magnitude,
     this.distanceAu,
     this.distanceKilometers,
