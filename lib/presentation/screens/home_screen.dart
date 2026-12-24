@@ -22,7 +22,6 @@ import 'occult_explorer_screen.dart';
 import 'elements_screen.dart';
 import 'numbers_screen.dart';
 import 'zodiac_screen.dart';
-import 'zodiac_astronomy_panel.dart';
 import 'sky_observer_screen.dart';
 import 'quran_screen.dart';
 import 'quran_page_screen.dart';
@@ -240,7 +239,6 @@ class _MushafHome extends StatelessWidget {
 
   Widget _buildSkyTrackingCard(BuildContext context) {
     final theme = Theme.of(context);
-    final accent = theme.colorScheme.primary;
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 10, 16, 4),
       child: Container(
