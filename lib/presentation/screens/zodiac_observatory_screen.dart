@@ -372,7 +372,16 @@ class _ZodiacObservatoryScreenState extends State<ZodiacObservatoryScreen> {
     );
   }
 
-  Widget _planetSphere(CelestialBody body) {
+  String _planetMotionLabel(CelestialBody body, CelestialBody? futureBody) {
+    if (body.kind == CelestialKind.sun || body.kind == CelestialKind.moon || futureBody == null) return 'حركة ظاهرية مباشرة';
+    var delta = (_eclipticLongitude(futureBody, _time.add(const Duration(hours: 24))) - _eclipticLongitude(body, _time)) * 180 / math.pi;
+    delta = (delta + 540) % 360 - 180;
+    if (delta < -.02) return 'حركة ظاهرية تراجعية';
+    if (delta > .02) return 'حركة ظاهرية مباشرة';
+    return 'قرب الثبات الظاهري';
+  }
+
+  Widget _planetSphere(CelestialBody body, CelestialBody? futureBody) {
     final colors = <String, Color>{
       'mercury': const Color(0xFF9B9A94), 'venus': const Color(0xFFE4C58B),
       'mars': const Color(0xFFC65D45), 'jupiter': const Color(0xFFD9A878),
@@ -391,6 +400,7 @@ class _ZodiacObservatoryScreenState extends State<ZodiacObservatoryScreen> {
         const SizedBox(height: 7),
         Text(body.nameAr, style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w600)),
         Text('برج ${_zodiac[_signFor(body)].name}', style: const TextStyle(color: Color(0xFFE7C985), fontSize: 9)),
+        if (body.kind == CelestialKind.planet) Text(_planetMotionLabel(body, futureBody), style: const TextStyle(color: Colors.white38, fontSize: 8)),
       ]),
     );
   }
@@ -398,6 +408,8 @@ class _ZodiacObservatoryScreenState extends State<ZodiacObservatoryScreen> {
   @override
   Widget build(BuildContext context) {
     final planets = _bodies.where((b) => b.kind == CelestialKind.planet || b.kind == CelestialKind.sun || b.kind == CelestialKind.moon).toList();
+    final futureBodies = _tab == 0 ? AstronomyService.calculate(utc: _time.toUtc().add(const Duration(hours: 24)), latitude: _latitude, longitude: _longitude) : const <CelestialBody>[];
+    final futureById = {for (final body in futureBodies) body.id: body};
     return Scaffold(
       backgroundColor: _bg,
       appBar: AppBar(
@@ -417,7 +429,7 @@ class _ZodiacObservatoryScreenState extends State<ZodiacObservatoryScreen> {
       body: Column(children: [
         _tabs(),
         Expanded(child: IndexedStack(index: _tab, children: [
-          _planetsView(planets),
+          _planetsView(planets, futureById),
           _zodiacView(),
           _clockView(),
           _assistantView(planets),
@@ -447,14 +459,14 @@ class _ZodiacObservatoryScreenState extends State<ZodiacObservatoryScreen> {
     ),
   ));
 
-  Widget _planetsView(List<CelestialBody> planets) => ListView(
+  Widget _planetsView(List<CelestialBody> planets, Map<String, CelestialBody> futureById) => ListView(
     padding: const EdgeInsets.all(16),
     children: [
       const Text('عوالم النظام الشمسي', style: TextStyle(color: _gold, fontSize: 22, fontWeight: FontWeight.bold)),
       const SizedBox(height: 5),
       const Text('تصوير كروي إيضاحي بتظليل حجمي؛ الأحجام والألوان ليست مقياساً نسبياً للمسافات الحقيقية.', style: TextStyle(color: Colors.white54, fontSize: 11)),
       const SizedBox(height: 18),
-      Wrap(alignment: WrapAlignment.spaceAround, runSpacing: 18, children: [for (final body in planets) _planetSphere(body)]),
+      Wrap(alignment: WrapAlignment.spaceAround, runSpacing: 18, children: [for (final body in planets) _planetSphere(body, futureById[body.id])]),
       const SizedBox(height: 14),
       _orbitVisualization(planets),
       const SizedBox(height: 18),
