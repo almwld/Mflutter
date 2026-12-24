@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -9,6 +10,7 @@ import '../../../services/reading_progress_service.dart';
 import '../../../services/daily_streak_service.dart';
 import '../../../services/ayah_coordinate_service.dart';
 import 'mushaf_variant_screen.dart';
+import 'mushaf_color_picker.dart';
 import '../../widgets/quran/living_ayah_painter.dart';
 import '../../widgets/quran/mushaf_nebula.dart';
 import '../../../services/quran_page_theme_service.dart';
@@ -48,6 +50,8 @@ class _MushafScreenState extends State<MushafScreen> with TickerProviderStateMix
   bool _zoomMode = false;
   bool _readerControlsVisible = true;
   QuranPageTheme _pageTheme = QuranPageTheme.paper;
+  Color? _customTextColor;
+  Color? _customPageColor;
 
   static const _paper = Color(0xFFF8F1E4);
   static const _ink = Color(0xFF241A12);
@@ -108,6 +112,7 @@ class _MushafScreenState extends State<MushafScreen> with TickerProviderStateMix
       unawaited(DailyStreakService.recordActivity().catchError((_) {}));
     }
     _restorePageTheme();
+    _restoreCustomColors();
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
   }
 
@@ -145,6 +150,100 @@ class _MushafScreenState extends State<MushafScreen> with TickerProviderStateMix
   }
 
   Future<void> _restorePageTheme() async { final value = await QuranPageThemeService.load(); if (mounted) setState(() => _pageTheme = value); }
+
+  Future<void> _restoreCustomColors() async {
+    final colors = await QuranPageThemeService.loadCustomColors();
+    if (!mounted) return;
+    setState(() {
+      _customTextColor = colors.$1;
+      _customPageColor = colors.$2;
+    });
+  }
+
+  Future<void> _chooseCustomColor({required bool textColor}) async {
+    final current = textColor
+        ? (_customTextColor ?? QuranPageThemeService.text(_pageTheme))
+        : (_customPageColor ?? QuranPageThemeService.background(_pageTheme));
+    final selected = await showDialog<Color>(
+      context: context,
+      builder: (_) => MushafColorPickerDialog(
+        title: textColor ? 'لون نص القرآن' : 'لون ورق الصفحات',
+        initialColor: current,
+      ),
+    );
+    if (selected == null || !mounted) return;
+    setState(() {
+      if (textColor) {
+        _customTextColor = selected;
+      } else {
+        _customPageColor = selected;
+      }
+    });
+    await QuranPageThemeService.saveCustomColor(textColor: textColor, color: selected);
+  }
+
+  Future<void> _showColorCustomizationSheet() async {
+    await showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: const Color(0xFFF8F1E4),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (sheetContext) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Text('تخصيص ألوان المصحف',
+                style: TextStyle(fontFamily: 'Amiri', fontSize: 20,
+                  fontWeight: FontWeight.w800, color: Color(0xFF241A12))),
+              const SizedBox(height: 8),
+              ListTile(
+                leading: CircleAvatar(
+                  backgroundColor: _customTextColor ?? QuranPageThemeService.text(_pageTheme),
+                  child: const Icon(Icons.format_color_text_rounded, color: Colors.white),
+                ),
+                title: const Text('لون نصوص القرآن'),
+                subtitle: const Text('تغيير لون جميع الآيات والحروف'),
+                trailing: const Icon(Icons.chevron_left_rounded),
+                onTap: () {
+                  Navigator.pop(sheetContext);
+                  _chooseCustomColor(textColor: true);
+                },
+              ),
+              ListTile(
+                leading: CircleAvatar(
+                  backgroundColor: _customPageColor ?? QuranPageThemeService.background(_pageTheme),
+                  child: const Icon(Icons.menu_book_rounded, color: Colors.black54),
+                ),
+                title: const Text('لون ورق الصفحات'),
+                subtitle: const Text('تغيير خلفية صفحات المصحف'),
+                trailing: const Icon(Icons.chevron_left_rounded),
+                onTap: () {
+                  Navigator.pop(sheetContext);
+                  _chooseCustomColor(textColor: false);
+                },
+              ),
+              TextButton.icon(
+                onPressed: () async {
+                  setState(() {
+                    _customTextColor = null;
+                    _customPageColor = null;
+                  });
+                  await QuranPageThemeService.clearCustomColors();
+                  if (sheetContext.mounted) Navigator.pop(sheetContext);
+                },
+                icon: const Icon(Icons.restart_alt_rounded),
+                label: const Text('استعادة ألوان المظهر الافتراضي'),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
 
   Future<void> _showPageThemePicker() async {
     await showModalBottomSheet<void>(
@@ -439,8 +538,8 @@ class _MushafScreenState extends State<MushafScreen> with TickerProviderStateMix
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final quranGold = _pageTheme == QuranPageTheme.paper ? (isDark ? _quranGoldDark : _quranGoldLight) : QuranPageThemeService.text(_pageTheme);
-    final pageBackground = QuranPageThemeService.background(_pageTheme);
+    final quranGold = _customTextColor ?? (_pageTheme == QuranPageTheme.paper ? (isDark ? _quranGoldDark : _quranGoldLight) : QuranPageThemeService.text(_pageTheme));
+    final pageBackground = _customPageColor ?? QuranPageThemeService.background(_pageTheme);
 
     return Scaffold(
       key: _scaffoldKey,
@@ -593,7 +692,7 @@ class _MushafScreenState extends State<MushafScreen> with TickerProviderStateMix
                 right: 18,
                 child: _roundButton(
                   icon: Icons.palette_outlined,
-                  onPressed: _showPageThemePicker,
+                  onPressed: _showColorCustomizationSheet,
                 ),
               ),
             if (_readerControlsVisible) _pageProgress(),
