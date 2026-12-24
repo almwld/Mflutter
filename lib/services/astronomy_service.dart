@@ -181,6 +181,13 @@ class AstronomyService {
     _StarSpec('lesath', 'لسعة العقرب', 'Lesath', 17.512722, -37.2958, 2.70, 0xFFBFDFFF, null, null, 'أبسلون العقرب؛ نجم مجاور للشولة.'),
     _StarSpec('ascella', 'الإبط', 'Ascella', 19.043528, -29.8801, 2.60, 0xFFEAF2FF, null, null, 'زيتا القوس؛ مرجع النعائم.'),
     _StarSpec('alrescha', 'الرشاء', 'Alrescha', 2.034111, 2.7638, 3.82, 0xFFEAF2FF, null, null, 'ألفا الحوت؛ عقدة شريطي كوكبة الحوت.'),
+
+    _StarSpec('acubens', 'الزبانى', 'Acubens', 8.974778, 11.8577, 4.25, 0xFFEAF2FF, null, null, 'ألفا السرطان؛ نجم من هيئة السرطان.'),
+    _StarSpec('asellus_borealis', 'الحمار الشمالي', 'Asellus Borealis', 8.974833, 21.4686, 4.66, 0xFFEAF2FF, null, null, 'جاما السرطان؛ نجم في هيئة السرطان.'),
+    _StarSpec('asellus_australis', 'الحمار الجنوبي', 'Asellus Australis', 8.744944, 18.1543, 3.94, 0xFFFFE5C4, null, null, 'دلتا السرطان؛ نجم في هيئة السرطان.'),
+    _StarSpec('beta_psc', 'فم السمكة', 'Fum al Samakah', 23.064611, 3.8200, 4.53, 0xFFEAF2FF, null, null, 'بيتا الحوت؛ من نجوم كوكبة الحوت.'),
+    _StarSpec('gamma_psc', 'جاما الحوت', 'Gamma Piscium', 23.286111, 3.2822, 3.69, 0xFFFFD6A0, null, null, 'جاما الحوت؛ من نجوم كوكبة الحوت.'),
+    _StarSpec('iota_psc', 'إيوتا الحوت', 'Iota Piscium', 23.655833, 5.6263, 4.13, 0xFFEAF2FF, null, null, 'إيوتا الحوت؛ من نجوم كوكبة الحوت.'),
   ];
 
   static List<CelestialBody> calculate({
