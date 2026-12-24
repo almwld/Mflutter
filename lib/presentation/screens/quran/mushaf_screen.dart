@@ -637,8 +637,8 @@ class _MushafScreenState extends State<MushafScreen> with TickerProviderStateMix
                   scrollDirection: Axis.horizontal,
                   pageSnapping: true,
                   pagePadding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 8,
+                    horizontal: 7,
+                    vertical: 4,
                   ),
                   // Keep the canonical QCF 604-page line layout, but render
                   // the verse body from its standard Uthmani Unicode field.
@@ -680,16 +680,16 @@ class _MushafScreenState extends State<MushafScreen> with TickerProviderStateMix
                   },
                   pageBackgroundBuilder: (context, pageContent) {
                     return Container(
-                      margin: const EdgeInsets.symmetric(horizontal: 6, vertical: 5),
-                      padding: const EdgeInsets.all(4),
+                      margin: const EdgeInsets.symmetric(horizontal: 3, vertical: 3),
+                      padding: const EdgeInsets.all(3),
                       decoration: BoxDecoration(
                         color: pageBackground,
-                        border: Border.all(color: _frame, width: 1.6),
-                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(color: _frame.withOpacity(.82), width: 1.0),
+                        borderRadius: BorderRadius.circular(5),
                         // Avoid a blurred shadow on every QCF page; it can trigger expensive GPU layers.
                       ),
                       child: DecoratedBox(
-                        decoration: BoxDecoration(color: pageBackground, border: Border.all(color: _frame.withOpacity(.38), width: .7)),
+                        decoration: BoxDecoration(color: pageBackground, border: Border.all(color: _frame.withOpacity(.30), width: .55)),
                         child: pageContent,
                       ),
                     );
