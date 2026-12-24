@@ -189,7 +189,10 @@ class _ZodiacObservatoryScreenState extends State<ZodiacObservatoryScreen> {
   void _announceTransitions(DateTime previous, DateTime next) {
     if (!mounted || !next.isAfter(previous)) return;
     final before = _planetSigns(previous);
-    final after = _planetSigns(next);
+    final after = {
+      for (final body in _bodies.where((body) => body.kind == CelestialKind.planet || body.kind == CelestialKind.sun || body.kind == CelestialKind.moon))
+        body.id: _signFor(body, next),
+    };
     for (final entry in after.entries) {
       if (before[entry.key] == entry.value) continue;
       final key = '${entry.key}:${entry.value}';
