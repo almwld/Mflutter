@@ -966,6 +966,7 @@ class _ZodiacObservatoryScreenState extends State<ZodiacObservatoryScreen> {
       longitude: _longitude,
     );
     final futureById = {for (final body in futureBodies) body.id: body};
+    final motionLines = planets.where((body) => body.kind == CelestialKind.planet).map((body) => '${body.nameAr}: ${_planetMotionLabel(body, futureById[body.id])}').join('؛ ');
     final aspectLines = <String>[];
     const aspectTargets = <(double, String)>[
       (0, 'اقتران'), (60, 'تسديس'), (90, 'تربيع'),
@@ -1002,6 +1003,7 @@ class _ZodiacObservatoryScreenState extends State<ZodiacObservatoryScreen> {
       'الموقع: خط العرض ${_latitude}، خط الطول ${_longitude}.',
       'المواضع: $entries',
       'التمييز بين البرج والكوكبة: البرج الاستوائي قطاع حسابي من 30° ضمن دائرة البروج؛ أما كوكبة IAU فهي منطقة سماوية رسمية غير متساوية الحدود، ويُحدد موضع الجرم فيها بتحويل إحداثياته إلى B1875.',
+      'الحركة الظاهرية خلال 24 ساعة: $motionLines',
       'منازل القمر العربية: $lunarEvidence',
       'طور القمر: ${moon?.phaseName ?? 'غير متاح'}، الإضاءة ${moon?.illuminatedFraction == null ? 'غير متاحة' : '${moon!.illuminatedFraction! * 100}%'}',
       'الاتصالات الهندسية: ${aspectLines.isEmpty ? 'لا توجد ضمن هامش 6 درجات' : aspectLines.join('؛ ')}',
