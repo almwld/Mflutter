@@ -671,9 +671,29 @@ class _ZodiacObservatoryScreenState extends State<ZodiacObservatoryScreen> {
     return (mansion: arabicLunarMansions[index], longitude: moonLongitude, progress: progress);
   }
 
+  String? _nearestAnchorForMansion(LunarMansionSpec mansion, CelestialBody? moon) {
+    if (moon == null) return null;
+    CelestialBody? bestStar;
+    var bestAngle = double.infinity;
+    final moonRa = moon.geocentricRightAscensionRadians ?? moon.rightAscensionRadians;
+    final moonDec = moon.geocentricDeclinationRadians ?? moon.declinationRadians;
+    for (final id in mansion.anchorStarIds) {
+      for (final star in _bodies) {
+        if (star.id != id) continue;
+        final dot = math.sin(moonDec) * math.sin(star.declinationRadians) +
+            math.cos(moonDec) * math.cos(star.declinationRadians) * math.cos(moonRa - star.rightAscensionRadians);
+        final angle = math.acos(dot.clamp(-1.0, 1.0).toDouble()) * 180 / math.pi;
+        if (angle < bestAngle) { bestAngle = angle; bestStar = star; }
+      }
+    }
+    if (bestStar == null) return null;
+    return '${bestStar.nameAr}، الفصل الزاوي ${bestAngle.toStringAsFixed(1)}°';
+  }
+
   Widget _lunarMansionPanel() {
     final moon = _firstBodyOfKind(CelestialKind.moon);
     final current = _currentLunarMansion(moon);
+    final anchor = current == null ? null : _nearestAnchorForMansion(current.mansion, moon);
     return _panel(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       const Text('منزلة القمر العربية الحالية', style: TextStyle(color: _gold, fontWeight: FontWeight.bold)),
       const SizedBox(height: 6),
@@ -681,6 +701,8 @@ class _ZodiacObservatoryScreenState extends State<ZodiacObservatoryScreen> {
           ? 'بيانات القمر أو مرجع الثريا غير متاح.'
           : 'المنزلة ${current.mansion.number}: ${current.mansion.name} — ${current.mansion.asterism}. الطول الكسوفي للقمر ${current.longitude.toStringAsFixed(2)}°.',
         style: const TextStyle(color: Colors.white70, fontSize: 12, height: 1.6)),
+      if (current != null && anchor != null)
+        Text('أقرب نجم مرجعي في هذه المجموعة: $anchor', style: const TextStyle(color: Colors.white54, fontSize: 10)),
       if (current != null) ...[
         const SizedBox(height: 7),
         ClipRRect(borderRadius: BorderRadius.circular(6), child: LinearProgressIndicator(value: current.progress, minHeight: 6, backgroundColor: Colors.white12, color: _gold)),
@@ -902,9 +924,10 @@ class _ZodiacObservatoryScreenState extends State<ZodiacObservatoryScreen> {
     }).join('\n');
     final moon = _firstBodyOfKind(CelestialKind.moon);
     final lunarMatch = _currentLunarMansion(moon);
+    final lunarAnchor = lunarMatch == null ? null : _nearestAnchorForMansion(lunarMatch.mansion, moon);
     final lunarEvidence = lunarMatch == null
         ? 'لا تتوفر بيانات القمر أو الثريا لحساب المنزل.'
-        : 'المنزلة ${lunarMatch.mansion.name} (${lunarMatch.mansion.asterism})، طول القمر الكسوفي ${lunarMatch.longitude.toStringAsFixed(2)}°، تقدم القطاع ${(lunarMatch.progress * 100).toStringAsFixed(0)}%. النموذج تقريبي.';
+        : 'المنزلة ${lunarMatch.mansion.name} (${lunarMatch.mansion.asterism})، طول القمر الكسوفي ${lunarMatch.longitude.toStringAsFixed(2)}°، تقدم القطاع ${(lunarMatch.progress * 100).toStringAsFixed(0)}%. أقرب نجم مرجعي في المجموعة: ${lunarAnchor ?? 'غير متاح'}. النموذج تقريبي.';
     final futureBodies = AstronomyService.calculate(
       utc: _time.toUtc().add(const Duration(hours: 6)),
       latitude: _latitude,
