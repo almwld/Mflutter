@@ -70,6 +70,7 @@ class _ZodiacObservatoryScreenState extends State<ZodiacObservatoryScreen> {
   double _simulationOffsetHours = 0;
   String? _lastTransition;
   List<CelestialBody> _bodies = const [];
+  final Map<String, List<double>> _trajectoryHistory = <String, List<double>>{};
 
   @override
   void initState() {
@@ -99,6 +100,14 @@ class _ZodiacObservatoryScreenState extends State<ZodiacObservatoryScreen> {
     _bodies = AstronomyService.calculate(
       utc: _time.toUtc(), latitude: _latitude, longitude: _longitude,
     );
+    for (final body in _bodies.where((body) => body.kind == CelestialKind.planet || body.kind == CelestialKind.sun || body.kind == CelestialKind.moon)) {
+      final samples = _trajectoryHistory.putIfAbsent(body.id, () => <double>[]);
+      final longitude = (_eclipticLongitude(body, _time) * 180 / math.pi + 360) % 360;
+      if (samples.isEmpty || (samples.last - longitude).abs() > .00001) {
+        samples.add(longitude);
+        if (samples.length > 48) samples.removeAt(0);
+      }
+    }
   }
 
   Future<void> _locate() async {
@@ -498,6 +507,7 @@ class _ZodiacObservatoryScreenState extends State<ZodiacObservatoryScreen> {
               setState(() {
                 _simulationOffsetHours = 0;
                 _time = DateTime.now();
+                _trajectoryHistory.clear();
                 _recalculate();
               });
             },
@@ -582,7 +592,7 @@ class _ZodiacObservatoryScreenState extends State<ZodiacObservatoryScreen> {
       const SizedBox(height: 4),
       const Text('إسقاط تخطيطي للطول الكسوفي؛ أنصاف الحلقات موزعة بصرياً ولا تمثل أنصاف أقطار المدارات أو المسافات الحقيقية.', style: TextStyle(color: Colors.white54, fontSize: 10)),
       const SizedBox(height: 8),
-      SizedBox(height: 245, width: double.infinity, child: CustomPaint(painter: _OrbitAspectPainter(longitudes: positions, aspects: aspects))),
+      SizedBox(height: 245, width: double.infinity, child: CustomPaint(painter: _OrbitAspectPainter(longitudes: positions, aspects: aspects, trails: _trajectoryHistory.map((key, value) => MapEntry(key, List<double>.unmodifiable(value))))),
       Text('الاتصالات الهندسية الحالية ضمن هامش 6°: ${aspects.length}', style: const TextStyle(color: Colors.white60, fontSize: 11)),
     ]));
   }
@@ -1032,7 +1042,8 @@ class _SpherePainter extends CustomPainter {
 class _OrbitAspectPainter extends CustomPainter {
   final Map<String, double> longitudes;
   final List<_AspectVisual> aspects;
-  const _OrbitAspectPainter({required this.longitudes, required this.aspects});
+  final Map<String, List<double>> trails;
+  const _OrbitAspectPainter({required this.longitudes, required this.aspects, required this.trails});
   static const colors = <Color>[Color(0xFFE7C985), Color(0xFF73C8E8), Color(0xFFE68B78), Color(0xFF91C99A), Color(0xFFB69AE8)];
   static const planetColors = <String, Color>{
     'sun': Color(0xFFFFC45C), 'moon': Color(0xFFDCE4F2), 'mercury': Color(0xFFAAA9A2),
@@ -1054,6 +1065,19 @@ class _OrbitAspectPainter extends CustomPainter {
       final orbit = radius * (.36 + (i % 4) * .16);
       points[e.key] = Offset(center.dx + math.cos(angle) * orbit, center.dy + math.sin(angle) * orbit);
     }
+    for (var i = 0; i < entries.length; i++) {
+      final e = entries[i];
+      final samples = trails[e.key] ?? const <double>[];
+      if (samples.length < 2) continue;
+      final orbit = radius * (.36 + (i % 4) * .16);
+      final path = Path();
+      for (var j = 0; j < samples.length; j++) {
+        final angle = (samples[j] - 90) * math.pi / 180;
+        final point = Offset(center.dx + math.cos(angle) * orbit, center.dy + math.sin(angle) * orbit);
+        if (j == 0) { path.moveTo(point.dx, point.dy); } else { path.lineTo(point.dx, point.dy); }
+      }
+      canvas.drawPath(path, Paint()..color = (planetColors[e.key] ?? Colors.white).withOpacity(.28)..style = PaintingStyle.stroke..strokeWidth = 1.4..strokeCap = StrokeCap.round);
+    }
     for (final a in aspects) {
       final p = points[a.first], q = points[a.second];
       if (p != null && q != null) canvas.drawLine(p, q, Paint()..color = colors[a.kind].withOpacity(.75)..strokeWidth = 1.2);
@@ -1067,7 +1091,7 @@ class _OrbitAspectPainter extends CustomPainter {
     }
   }
   @override
-  bool shouldRepaint(covariant _OrbitAspectPainter old) => old.longitudes.toString() != longitudes.toString() || old.aspects.length != aspects.length || old.aspects.toString() != aspects.toString();
+  bool shouldRepaint(covariant _OrbitAspectPainter old) => old.longitudes.toString() != longitudes.toString() || old.aspects.toString() != aspects.toString() || old.trails.toString() != trails.toString();
 }
 
 const _constellationPatterns = <String, List<(String, String)>>{
