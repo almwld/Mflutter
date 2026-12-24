@@ -151,12 +151,12 @@ class _ZodiacObservatoryScreenState extends State<ZodiacObservatoryScreen> {
     final weekdayRuler = weekdayRulers[localTime.weekday % 7];
     final startIndex = _chaldean.indexOf(weekdayRuler);
     if (minute >= sunrise && minute < sunset) {
-      final hour = ((minute - sunrise) / ((sunset - sunrise) / 12)).floor().clamp(0, 11);
+      final hour = ((minute - sunrise) / ((sunset - sunrise) / 12)).floor().clamp(0, 11).toInt();
       return (startIndex + hour) % 7;
     }
     final nightLength = 1440 - (sunset - sunrise);
     final nightElapsed = minute >= sunset ? minute - sunset : minute + 1440 - sunset;
-    final nightHour = (nightElapsed / (nightLength / 12)).floor().clamp(0, 11);
+    final nightHour = (nightElapsed / (nightLength / 12)).floor().clamp(0, 11).toInt();
     return (startIndex + 12 + nightHour) % 7;
   }
 
