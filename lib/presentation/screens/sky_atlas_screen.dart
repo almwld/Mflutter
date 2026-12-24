@@ -92,7 +92,7 @@ class _SkyAtlasScreenState extends State<SkyAtlasScreen>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
+    _enterImmersiveMode();
     _skyAnimation = AnimationController(
       vsync: this,
       duration: const Duration(seconds: 7),
@@ -111,11 +111,23 @@ class _SkyAtlasScreenState extends State<SkyAtlasScreen>
     });
   }
 
+  void _enterImmersiveMode() {
+    // Keep the observatory edge-to-edge; Android system bars stay hidden
+    // and can only be revealed temporarily with the system gesture.
+    unawaited(SystemChrome.setEnabledSystemUIMode(
+      SystemUiMode.immersiveSticky,
+      overlays: const <SystemUiOverlay>[],
+    ));
+  }
+
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _skyAnimation.dispose();
-    SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+    unawaited(SystemChrome.setEnabledSystemUIMode(
+      SystemUiMode.edgeToEdge,
+      overlays: SystemUiOverlay.values,
+    ));
     _orientationSubscription?.cancel();
     _sensors.dispose();
     _cameraController?.dispose();
@@ -128,8 +140,9 @@ class _SkyAtlasScreenState extends State<SkyAtlasScreen>
         state == AppLifecycleState.paused ||
         state == AppLifecycleState.detached) {
       unawaited(_stopCamera());
-    } else if (state == AppLifecycleState.resumed && _cameraRequested) {
-      unawaited(_initializeCamera());
+    } else if (state == AppLifecycleState.resumed) {
+      _enterImmersiveMode();
+      if (_cameraRequested) unawaited(_initializeCamera());
     }
   }
 
