@@ -23,6 +23,7 @@ import 'elements_screen.dart';
 import 'numbers_screen.dart';
 import 'zodiac_screen.dart';
 import 'sky_observer_screen.dart';
+import 'sky_atlas_screen.dart';
 import 'quran_screen.dart';
 import 'quran_page_screen.dart';
 import 'surah_index_screen.dart';
@@ -304,7 +305,7 @@ class _MushafHome extends StatelessWidget {
                     ),
                     onPressed: () => Navigator.push(
                       context,
-                      MaterialPageRoute(builder: (_) => const SkyObserverScreen()),
+                      MaterialPageRoute(builder: (_) => const SkyAtlasScreen()),
                     ),
                     icon: const Icon(Icons.camera_alt_outlined),
                     label: const Text('مرصد Star Walk'),
@@ -430,6 +431,7 @@ class _MushafHome extends StatelessWidget {
       ('علم العناصر', Icons.water_drop_outlined, const ElementsScreen()),
       ('علم الأعداد', Icons.numbers_rounded, const NumbersScreen()),
       ('علم الأبراج', Icons.auto_awesome_rounded, const ZodiacScreen()),
+      ('مرصد Star Walk', Icons.nights_stay_rounded, const SkyAtlasScreen()),
       ('التدبر والبصائر', Icons.lightbulb_outline_rounded, const InsightScreen()),
       ('الأسماء الحسنى', Icons.mosque_outlined, const DivineNamesScreen()),
       ('الآيات العظيمة', Icons.star_outline_rounded, const GreatVersesScreen()),
