@@ -775,22 +775,22 @@ class _MushafScreenState extends State<MushafScreen> with TickerProviderStateMix
         child: IgnorePointer(
           ignoring: !_readerControlsVisible,
           child: ValueListenableBuilder<int>(
-          valueListenable: _currentPage,
-          builder: (_, page, __) {
-            return Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Row(
-                  children: [
-                    _badge('الجزء ${MushafSource.juzForPage(page)}'),
-                    const SizedBox(width: 6),
-                    _badge(MushafSource.hizbTextForPage(page)),
-                  ],
-                ),
-                _badge('المصحف المدني'),
-              ],
-            );
-          },
+            valueListenable: _currentPage,
+            builder: (_, page, __) {
+              return Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Row(
+                    children: [
+                      _badge('الجزء ${MushafSource.juzForPage(page)}'),
+                      const SizedBox(width: 6),
+                      _badge(MushafSource.hizbTextForPage(page)),
+                    ],
+                  ),
+                  _badge('المصحف المدني'),
+                ],
+              );
+            },
           ),
         ),
       ),
@@ -813,56 +813,65 @@ class _MushafScreenState extends State<MushafScreen> with TickerProviderStateMix
             valueListenable: _currentPage,
             builder: (_, page, __) {
               final maxPage = MushafSource.totalPages;
-          return Material(
-            color: Colors.transparent,
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
-              decoration: BoxDecoration(
-                color: _paper.withOpacity(0.94),
-                border: Border.all(color: _frame.withOpacity(0.72), width: 0.8),
-                borderRadius: BorderRadius.circular(18),
-              ),
-              child: Row(
-                children: [
-                  Text(
-                    '$maxPage',
-                    style: const TextStyle(color: _ink, fontSize: 10, fontWeight: FontWeight.w700),
+              return Material(
+                color: Colors.transparent,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                  decoration: BoxDecoration(
+                    color: _paper.withOpacity(0.94),
+                    border: Border.all(color: _frame.withOpacity(0.72), width: 0.8),
+                    borderRadius: BorderRadius.circular(18),
                   ),
-                  Expanded(
-                    child: SliderTheme(
-                      data: SliderTheme.of(context).copyWith(
-                        trackHeight: 3,
-                        activeTrackColor: _quranGoldDark,
-                        inactiveTrackColor: _frame.withOpacity(0.28),
-                        thumbColor: _quranGoldDark,
-                        overlayColor: _quranGoldDark.withOpacity(0.16),
-                        thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 7),
-                        overlayShape: const RoundSliderOverlayShape(overlayRadius: 15),
-                        tickMarkShape: SliderTickMarkShape.noTickMark,
+                  child: Row(
+                    children: [
+                      Text(
+                        '$maxPage',
+                        style: const TextStyle(
+                          color: _ink,
+                          fontSize: 10,
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
-                      child: Slider(
-                        min: 1,
-                        max: maxPage.toDouble(),
-                        divisions: maxPage - 1,
-                        value: page.clamp(1, maxPage).toDouble(),
-                        semanticFormatterCallback: (value) => 'صفحة ${value.round()} من $maxPage',
-                        onChanged: (value) {
-                          _currentPage.value = value.round();
-                        },
-                        onChangeEnd: (value) {
-                          _goToPage(value.round());
-                        },
+                      Expanded(
+                        child: SliderTheme(
+                          data: SliderTheme.of(context).copyWith(
+                            trackHeight: 3,
+                            activeTrackColor: _quranGoldDark,
+                            inactiveTrackColor: _frame.withOpacity(0.28),
+                            thumbColor: _quranGoldDark,
+                            overlayColor: _quranGoldDark.withOpacity(0.16),
+                            thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 7),
+                            overlayShape: const RoundSliderOverlayShape(overlayRadius: 15),
+                            tickMarkShape: SliderTickMarkShape.noTickMark,
+                          ),
+                          child: Slider(
+                            min: 1,
+                            max: maxPage.toDouble(),
+                            divisions: maxPage - 1,
+                            value: page.clamp(1, maxPage).toDouble(),
+                            semanticFormatterCallback: (value) =>
+                                'صفحة ${value.round()} من $maxPage',
+                            onChanged: (value) {
+                              _currentPage.value = value.round();
+                            },
+                            onChangeEnd: (value) {
+                              _goToPage(value.round());
+                            },
+                          ),
+                        ),
                       ),
-                    ),
+                      Text(
+                        '$page',
+                        style: const TextStyle(
+                          color: _ink,
+                          fontSize: 10,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ],
                   ),
-                  Text(
-                    '$page',
-                    style: const TextStyle(color: _ink, fontSize: 10, fontWeight: FontWeight.w800),
-                  ),
-                ],
-              ),
-            ),
-          );
+                ),
+              );
             },
           ),
         ),
@@ -882,68 +891,65 @@ class _MushafScreenState extends State<MushafScreen> with TickerProviderStateMix
           ignoring: !_readerControlsVisible,
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          _roundButton(
-            icon: Icons.chevron_right_rounded,
-            onPressed: () => _goToPage(_currentPage.value - 1),
-          ),
-          _roundButton(
-            icon: _zoomMode ? Icons.zoom_out_map_rounded : Icons.zoom_in_rounded,
-            onPressed: () {
-              setState(() => _zoomMode = !_zoomMode);
-            },
-          ),
-          _roundButton(
-            icon: Icons.center_focus_strong_rounded,
-            onPressed: () {
-              _mushafZoomController.value = Matrix4.identity();
-            },
-          ),
-          _roundButton(
-            icon: Icons.menu_book_rounded,
-            onPressed: _showSurahIndex,
-          ),
-          _roundButton(
-            icon: Icons.tune_rounded,
-            onPressed: () {
-              Navigator.of(context).push(
-                MaterialPageRoute(
-                  builder: (_) => MushafVariantScreen(
-                    initialPage: _currentPage.value,
-                  ),
-                ),
-              );
-            },
-          ),
-          GestureDetector(
-            onTap: _showPagePicker,
-            child: ValueListenableBuilder<int>(
-              valueListenable: _currentPage,
-              builder: (_, page, __) => Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 8,
-                ),
-                decoration: BoxDecoration(
-                  color: _paper.withOpacity(0.96),
-                  border: Border.all(color: _frame, width: 1),
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                child: Text(
-                  'صفحة $page / ${MushafSource.totalPages}',
-                  style: const TextStyle(
-                    color: _ink,
-                    fontWeight: FontWeight.w700,
+            children: [
+              _roundButton(
+                icon: Icons.chevron_right_rounded,
+                onPressed: () => _goToPage(_currentPage.value - 1),
+              ),
+              _roundButton(
+                icon: _zoomMode ? Icons.zoom_out_map_rounded : Icons.zoom_in_rounded,
+                onPressed: () {
+                  setState(() => _zoomMode = !_zoomMode);
+                },
+              ),
+              _roundButton(
+                icon: Icons.center_focus_strong_rounded,
+                onPressed: () {
+                  _mushafZoomController.value = Matrix4.identity();
+                },
+              ),
+              _roundButton(
+                icon: Icons.menu_book_rounded,
+                onPressed: _showSurahIndex,
+              ),
+              _roundButton(
+                icon: Icons.tune_rounded,
+                onPressed: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => MushafVariantScreen(
+                        initialPage: _currentPage.value,
+                      ),
+                    ),
+                  );
+                },
+              ),
+              GestureDetector(
+                onTap: _showPagePicker,
+                child: ValueListenableBuilder<int>(
+                  valueListenable: _currentPage,
+                  builder: (_, page, __) => Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                    decoration: BoxDecoration(
+                      color: _paper.withOpacity(0.96),
+                      border: Border.all(color: _frame, width: 1),
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Text(
+                      'صفحة $page / ${MushafSource.totalPages}',
+                      style: const TextStyle(
+                        color: _ink,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
                   ),
                 ),
               ),
-            ),
-          ),
-          _roundButton(
-            icon: Icons.chevron_left_rounded,
-            onPressed: () => _goToPage(_currentPage.value + 1),
-            ),
-          ],
+              _roundButton(
+                icon: Icons.chevron_left_rounded,
+                onPressed: () => _goToPage(_currentPage.value + 1),
+              ),
+            ],
           ),
         ),
       ),
