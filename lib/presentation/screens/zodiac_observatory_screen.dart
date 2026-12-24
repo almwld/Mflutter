@@ -685,41 +685,85 @@ class _ZodiacObservatoryScreenState extends State<ZodiacObservatoryScreen> {
     );
   }
 
+  List<_ObservatoryTimelineEvent> _buildExtendedTimeline() {
+    final now = DateTime.now();
+    final horizon = now.add(const Duration(days: 30));
+    final events = <_ObservatoryTimelineEvent>[];
+    var left = now;
+    var leftBodies = AstronomyService.calculate(utc: left.toUtc(), latitude: _latitude, longitude: _longitude);
+    var leftMansion = _lunarMansionIndexFromBodies(leftBodies, left);
+    var leftAspects = _aspectOrbs(leftBodies, left);
+    for (var sample = 1; sample <= 120; sample++) {
+      final right = now.add(Duration(hours: sample * 6));
+      if (right.isAfter(horizon)) break;
+      final rightBodies = AstronomyService.calculate(utc: right.toUtc(), latitude: _latitude, longitude: _longitude);
+      final rightMansion = _lunarMansionIndexFromBodies(rightBodies, right);
+      if (leftMansion != null && rightMansion != null && leftMansion != rightMansion) {
+        var lo = left, hi = right;
+        while (hi.difference(lo).inSeconds > 60) {
+          final mid = lo.add(Duration(seconds: hi.difference(lo).inSeconds ~/ 2));
+          if (_lunarMansionIndexAt(mid) == leftMansion) { lo = mid; } else { hi = mid; }
+        }
+        events.add(_ObservatoryTimelineEvent(title: 'انتقال القمر: ${arabicLunarMansions[leftMansion].name} ← ${arabicLunarMansions[rightMansion].name}', detail: 'تغير موضع القمر عبر حدّ قطاع المنزل القمري المحسوب.', at: hi, kind: _TimelineEventKind.mansion));
+      }
+      final rightAspects = _aspectOrbs(rightBodies, right);
+      for (final entry in rightAspects.entries) {
+        final previous = leftAspects[entry.key];
+        if (previous == null || previous <= entry.value || entry.value > 1.0) continue;
+        var lo = left, hi = right;
+        while (hi.difference(lo).inSeconds > 60) {
+          final mid = lo.add(Duration(seconds: hi.difference(lo).inSeconds ~/ 2));
+          final midBodies = AstronomyService.calculate(utc: mid.toUtc(), latitude: _latitude, longitude: _longitude);
+          final orb = _aspectOrbs(midBodies, mid)[entry.key];
+          if (orb == null || orb > 0.05) { lo = mid; } else { hi = mid; }
+        }
+        final parts = entry.key.split('|');
+        final names = parts.take(2).map((id) => _planetNames[id] ?? id).join(' مع ');
+        final aspectNames = ['اقتران', 'تسديس', 'تربيع', 'تثليث', 'مقابلة'];
+        final aspectIndex = int.tryParse(parts.last) ?? 0;
+        events.add(_ObservatoryTimelineEvent(title: 'اتصال ${aspectNames[aspectIndex]}: $names', detail: 'اقتراب الزاوية من القيمة الدقيقة ضمن دقة النموذج.', at: hi, kind: _TimelineEventKind.aspect));
+      }
+      left = right; leftBodies = rightBodies; leftMansion = rightMansion; leftAspects = rightAspects;
+    }
+    events.addAll(_upcomingIngresses.map((e) => _ObservatoryTimelineEvent(title: e.title, detail: 'عبور حدّ البرج الاستوائي المحسوب.', at: e.at, kind: _TimelineEventKind.ingress)).where((e) => e.at.isAfter(now) && !e.at.isAfter(horizon)));
+    events.sort((x, y) => x.at.compareTo(y.at));
+    return events.take(36).toList();
+  }
+
+  Map<String, double> _aspectOrbs(List<CelestialBody> bodies, DateTime at) {
+    final planets = bodies.where((b) => b.kind == CelestialKind.planet || b.kind == CelestialKind.sun).toList();
+    const targets = <(double, int)>[(0, 0), (60, 1), (90, 2), (120, 3), (180, 4)];
+    final result = <String, double>{};
+    for (var i = 0; i < planets.length; i++) { for (var j = i + 1; j < planets.length; j++) {
+      final first = planets[i], second = planets[j];
+      final separation = _angularSeparation(_eclipticLongitude(first, at), _eclipticLongitude(second, at)) * 180 / math.pi;
+      for (final target in targets) { result['${first.id}|${second.id}|${target.$2}'] = (separation - target.$1).abs(); }
+    }}
+    return result;
+  }
+
+  void _seekToTimelineEvent(_ObservatoryTimelineEvent event) {
+    _simulationTimer?.cancel(); _simulationTimer = null;
+    final target = event.at.toLocal(); final previous = _time;
+    setState(() { _simulationOffsetHours = target.difference(DateTime.now()).inSeconds / 3600.0; _time = target; _trajectoryHistory.clear(); _moonTrackEpochDay = null; _lastSkyTrackBuildAt = null; _recalculate(); });
+    _announceTransitions(previous, target); _announceLunarMansionTransition(previous, target);
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('انتقلت المحاكاة إلى ${event.title}')));
+  }
+
   Widget _eventTimelinePanel() {
-    final events = _upcomingIngresses.take(10).toList();
-    return _panel(child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const Text('الخط الزمني للعبورات', style: TextStyle(color: _gold, fontWeight: FontWeight.bold)),
-        const SizedBox(height: 4),
-        const Text('اختر حدثاً للانتقال بالمحاكاة إلى لحظة العبور المحسوبة. المواعيد تقديرية ضمن دقة نموذج المواضع.', style: TextStyle(color: Colors.white54, fontSize: 10, height: 1.5)),
-        const SizedBox(height: 8),
-        if (events.isEmpty)
-          const Text('جارٍ حساب الأحداث القادمة…', style: TextStyle(color: Colors.white54, fontSize: 11))
-        else
-          ...events.map((event) => InkWell(
-            onTap: () => _seekToIngress(event),
-            borderRadius: BorderRadius.circular(8),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
-              child: Row(
-                children: [
-                  const Icon(Icons.event, color: _gold, size: 17),
-                  const SizedBox(width: 8),
-                  Expanded(child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(event.title, style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w600)),
-                      Text(event.at.toLocal().toString().substring(0, 16), style: const TextStyle(color: Colors.white54, fontSize: 10)),
-                    ],
-                  )),
-                  const Icon(Icons.play_circle_outline, color: Colors.white54, size: 18),
-                ],
-              ),
-            ),
-          )),
-      ],
-    ));
+    final events = _buildExtendedTimeline();
+    return _panel(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      const Text('الخط الزمني للأحداث السماوية', style: TextStyle(color: _gold, fontWeight: FontWeight.bold)),
+      const SizedBox(height: 4),
+      const Text('عبورات الأبراج الاستوائية والاتصالات الزاوية وانتقالات قطاعات المنازل القمرية. اختر حدثاً لمعاينة السماء عند لحظته.', style: TextStyle(color: Colors.white54, fontSize: 10, height: 1.5)),
+      const SizedBox(height: 8),
+      if (events.isEmpty) const Text('لا توجد أحداث ضمن نافذة العرض الحالية.', style: TextStyle(color: Colors.white54, fontSize: 11))
+      else ...events.map((event) => InkWell(onTap: () => _seekToTimelineEvent(event), borderRadius: BorderRadius.circular(8), child: Padding(padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4), child: Row(children: [
+        Icon(event.kind == _TimelineEventKind.aspect ? Icons.sync_alt : event.kind == _TimelineEventKind.mansion ? Icons.nightlight_round : Icons.event, color: _gold, size: 17), const SizedBox(width: 8),
+        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(event.title, style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w600)), Text(event.detail, style: const TextStyle(color: Colors.white38, fontSize: 9)), Text(event.at.toLocal().toString().substring(0, 16), style: const TextStyle(color: Colors.white54, fontSize: 10))])),
+        const Icon(Icons.play_circle_outline, color: Colors.white54, size: 18),
+      ]))))
+    ]));
   }
 
   String _planetArchetype(String planet) {
@@ -1461,6 +1505,16 @@ class _ZodiacObservatoryScreenState extends State<ZodiacObservatoryScreen> {
 
   Widget _fact(String label, String value) => Padding(padding: const EdgeInsets.only(bottom: 8), child: Text('$label: $value', style: const TextStyle(color: Colors.white70, fontSize: 12, height: 1.5)));
   Widget _panel({required Widget child}) => Container(padding: const EdgeInsets.all(15), decoration: BoxDecoration(color: const Color(0xFF101D31), borderRadius: BorderRadius.circular(17), border: Border.all(color: Colors.white10)), child: child);
+}
+
+enum _TimelineEventKind { ingress, aspect, mansion }
+
+class _ObservatoryTimelineEvent {
+  final String title;
+  final String detail;
+  final DateTime at;
+  final _TimelineEventKind kind;
+  const _ObservatoryTimelineEvent({required this.title, required this.detail, required this.at, required this.kind});
 }
 
 class _AspectVisual {
