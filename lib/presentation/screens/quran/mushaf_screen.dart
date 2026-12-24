@@ -648,15 +648,12 @@ class _MushafScreenState extends State<MushafScreen> with TickerProviderStateMix
                     horizontal: pageGutter,
                     vertical: 4,
                   ),
-                  // Keep the canonical QCF 604-page line layout, but render
-                  // the verse body from its standard Uthmani Unicode field.
-                  // The smart-glyph (PUA) path depends on HafsSmart_08.ttf's
-                  // private glyph mapping; on devices where that mapping is
-                  // unavailable it produces tofu squares. The package's
-                  // Unicode Hafs font is bundled separately and is intended
-                  // for this standard-text rendering path.
-                  isTajweed: true,
-                  ayahStyle: QuranTextStyles.tajweedHafsStyle(
+                  // Use the package's plain Unicode Hafs font for the
+                  // primary Mushaf page. Tajweed's smart/private-use glyph
+                  // path can render as empty squares when its glyph mapping
+                  // is unavailable on a device.
+                  isTajweed: false,
+                  ayahStyle: QuranTextStyles.hafsStyle(
                     color: quranTextColor,
                     fontSize: pageFontSize,
                   ),
