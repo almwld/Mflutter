@@ -14,7 +14,12 @@
       3923
     ],
     "license": "CC BY 2.0",
-    "attribution": "Photograph by Richard Mortel, The David Collection folio 26/2003. Adaptations/crops must be identified as modified."
+    "attribution": "Photograph by Richard Mortel, The David Collection folio 26/2003. Adaptations/crops must be identified as modified.",
+    "original_file_url": "https://upload.wikimedia.org/wikipedia/commons/4/48/Parchment_leaf_from_a_copy_of_the_Quran_written_in_early_Kufic_script%2C_Syria%2C_early_8th_century%2C_ufa_in_AH_75_%28695)%2C_The_David_Collection%2C_Copenhagen_%2835599513863%29.jpg",
+    "commons_file_page": "https://commons.wikimedia.org/wiki/File:Parchment_leaf_from_a_copy_of_the_Quran_written_in_early_Kufic_script,_Syria,_early_8th_century,_ufa_in_AH_75_(695),_The_David_Collection,_Copenhagen_(35599513863).jpg",
+    "image_sha1": "849f734baf0cd70f1998ffcf7b0081d0df85383f",
+    "acquisition_status": "source_verified_online; binary_download_blocked_in_current_execution_environment",
+    "download_note": "The Commons page confirms the 4000x3923 original and CC BY 2.0. The working container has no DNS/network access to upload.wikimedia.org, so no pixel-level crop or glyph trace has been produced."
   },
   "method": {
     "trace_policy": "Manual Bézier tracing over verified ink contours only",
