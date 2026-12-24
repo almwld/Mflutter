@@ -594,46 +594,41 @@ class _ZodiacObservatoryScreenState extends State<ZodiacObservatoryScreen> {
     return null;
   }
 
-  ({LunarMansionSpec mansion, double separation})? _nearestLunarMansion(CelestialBody? moon, List<CelestialBody> stars) {
-    if (moon == null) return null;
-    final ra = moon.geocentricRightAscensionRadians ?? moon.rightAscensionRadians;
-    final dec = moon.geocentricDeclinationRadians ?? moon.declinationRadians;
-    final byId = {for (final star in stars) star.id: star};
-    final anchorUseCount = <String, int>{};
-    for (final mansion in arabicLunarMansions) {
-      for (final id in mansion.anchorStarIds) {
-        anchorUseCount.update(id, (count) => count + 1, ifAbsent: () => 1);
-      }
+  ({LunarMansionSpec mansion, double longitude, double progress})? _currentLunarMansion(CelestialBody? moon) {
+    CelestialBody? pleiades;
+    for (final body in _bodies) {
+      if (body.id == 'maia') { pleiades = body; break; }
     }
-    ({LunarMansionSpec mansion, double separation})? best;
-    for (final mansion in arabicLunarMansions) {
-      for (final id in mansion.anchorStarIds) {
-        if (anchorUseCount[id] != 1) continue;
-        final star = byId[id];
-        if (star == null) continue;
-        final dot = math.sin(dec) * math.sin(star.declinationRadians) +
-            math.cos(dec) * math.cos(star.declinationRadians) * math.cos(ra - star.rightAscensionRadians);
-        final angle = math.acos(dot.clamp(-1.0, 1.0).toDouble()) * 180 / math.pi;
-        if (best == null || angle < best.separation) best = (mansion: mansion, separation: angle);
-      }
-    }
-    if (best != null && best.separation > 15) return null;
-    return best;
+    if (moon == null || pleiades == null) return null;
+    final moonLongitude = (_eclipticLongitude(moon, _time) * 180 / math.pi + 360) % 360;
+    final anchorLongitude = (_eclipticLongitude(pleiades, _time) * 180 / math.pi + 360) % 360;
+    const width = 360 / 28;
+    // Traditional Arabian station belt indexed from the Pleiades. This is a
+    // navigational approximation, not a claim of equal historical asterisms.
+    final offset = (moonLongitude - anchorLongitude + width / 2 + 360) % 360;
+    final index = (offset / width).floor().clamp(0, 27);
+    final progress = (offset - index * width) / width;
+    return (mansion: arabicLunarMansions[index], longitude: moonLongitude, progress: progress);
   }
 
   Widget _lunarMansionPanel() {
     final moon = _firstBodyOfKind(CelestialKind.moon);
-    final stars = _bodies.where((b) => b.kind == CelestialKind.star).toList();
-    final nearest = _nearestLunarMansion(moon, stars);
+    final current = _currentLunarMansion(moon);
     return _panel(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      const Text('منازل القمر العربية', style: TextStyle(color: _gold, fontWeight: FontWeight.bold)),
+      const Text('منزلة القمر العربية الحالية', style: TextStyle(color: _gold, fontWeight: FontWeight.bold)),
       const SizedBox(height: 6),
-      Text(nearest == null
-          ? 'لا يتوفر نجم مرجعي كافٍ لمطابقة موقع القمر.'
-          : 'أقرب مرجع نجمي متاح: المنزل ${nearest.mansion.number} — ${nearest.mansion.name}، ${nearest.mansion.asterism}، بفاصل زاوي ${nearest.separation.toStringAsFixed(1)}°.',
+      Text(current == null
+          ? 'بيانات القمر أو مرجع الثريا غير متاح.'
+          : 'المنزلة \${current.mansion.number}: \${current.mansion.name} — \${current.mansion.asterism}. الطول الكسوفي للقمر \${current.longitude.toStringAsFixed(2)}°.',
         style: const TextStyle(color: Colors.white70, fontSize: 12, height: 1.6)),
+      if (current != null) ...[
+        const SizedBox(height: 7),
+        ClipRRect(borderRadius: BorderRadius.circular(6), child: LinearProgressIndicator(value: current.progress, minHeight: 6, backgroundColor: Colors.white12, color: _gold)),
+        const SizedBox(height: 4),
+        Text('تقدم القمر داخل القطاع التقريبي: \${(current.progress * 100).toStringAsFixed(0)}%', style: const TextStyle(color: Colors.white38, fontSize: 10)),
+      ],
       const SizedBox(height: 4),
-      const Text('مطابقة تراثية تقريبية اعتماداً على النجوم المرجعية المدرجة، وليست حدوداً فلكية معيارية.', style: TextStyle(color: Colors.white38, fontSize: 10)),
+      const Text('نموذج فهرسة تقريبي يبدأ من الثريا بخطوات 12.857°؛ النجوم المرجعية تصف الأشكال التراثية ولا تجعل حدودها قطاعات متساوية.', style: TextStyle(color: Colors.white38, fontSize: 10)),
     ]));
   }
 
@@ -846,10 +841,10 @@ class _ZodiacObservatoryScreenState extends State<ZodiacObservatoryScreen> {
           'ارتفاع ${b.altitude.toStringAsFixed(1)}°، سمت ${b.azimuth.toStringAsFixed(1)}°';
     }).join('\n');
     final moon = _firstBodyOfKind(CelestialKind.moon);
-    final lunarMatch = _nearestLunarMansion(moon, _bodies.where((b) => b.kind == CelestialKind.star).toList());
+    final lunarMatch = _currentLunarMansion(moon);
     final lunarEvidence = lunarMatch == null
-        ? 'لا توجد مطابقة موثوقة لمنزلة قمرية ضمن نجوم الفهرس المتاحة.'
-        : 'أقرب مجموعة مرجعية متاحة: ${lunarMatch.mansion.name} (${lunarMatch.mansion.asterism})، الفصل الزاوي ${lunarMatch.separation.toStringAsFixed(1)} درجة؛ تعيين تقريبي لا حد رسمي.';
+        ? 'لا تتوفر بيانات القمر أو الثريا لحساب المنزل.'
+        : 'المنزلة ${lunarMatch.mansion.name} (${lunarMatch.mansion.asterism})، طول القمر الكسوفي ${lunarMatch.longitude.toStringAsFixed(2)}°، تقدم القطاع ${(lunarMatch.progress * 100).toStringAsFixed(0)}%. النموذج تقريبي.';
     final aspectLines = <String>[];
     const aspectTargets = <(double, String)>[
       (0, 'اقتران'), (60, 'تسديس'), (90, 'تربيع'),
@@ -1076,12 +1071,22 @@ class _OrbitAspectPainter extends CustomPainter {
 }
 
 const _constellationPatterns = <String, List<(String, String)>>{
+  'الحمل': [('beta_ari', 'gamma_ari'), ('gamma_ari', 'hamal')],
+  'الثور': [('maia', 'electra'), ('aldebaran', 'elnath')],
+  'الجوزاء': [('castor', 'pollux'), ('pollux', 'gamma_gem'), ('gamma_gem', 'xi_gem')],
+  'السرطان': [('praesepe', 'praesepe')],
   'الجبار': [('betelgeuse', 'bellatrix'), ('betelgeuse', 'alnilam'), ('bellatrix', 'mintaka'), ('alnilam', 'alnitak'), ('alnilam', 'rigel'), ('alnitak', 'saiph'), ('rigel', 'saiph')],
   'الدب الأكبر': [('dubhe', 'merak'), ('dubhe', 'megrez'), ('megrez', 'alioth'), ('alioth', 'mizar'), ('mizar', 'alkaid'), ('merak', 'phecda'), ('phecda', 'megrez')],
   'ذات الكرسي': [('schedar', 'caph'), ('caph', 'gamma_cas'), ('gamma_cas', 'ruchbah'), ('ruchbah', 'segin')],
   'التوأمان': [('castor', 'pollux')],
-  'الأسد': [('regulus', 'algieba'), ('algieba', 'denebola')],
-  'العقرب': [('antares', 'shaula'), ('shaula', 'sargas')],
+  'الأسد': [('regulus', 'algieba'), ('algieba', 'delta_leo'), ('delta_leo', 'denebola'), ('epsilon_leo', 'omicron_leo')],
+  'العذراء': [('zavijava', 'zaniah'), ('zaniah', 'porrima'), ('porrima', 'spica'), ('spica', 'vindemiatrix')],
+  'الميزان': [('alpha_lib', 'beta_lib')],
+  'العقرب': [('acrab', 'dschubba'), ('dschubba', 'antares'), ('antares', 'sargas'), ('sargas', 'shaula'), ('shaula', 'lesath')],
+  'القوس': [('kaus_australis', 'nunki'), ('nunki', 'ascella')],
+  'الجدي': [('dabih', 'deneb_algedi')],
+  'الدلو': [('sadalmelik', 'sadalsuud'), ('sadalsuud', 'sadachbia'), ('sadachbia', 'skat')],
+  'الحوت': [('alrescha', 'fomalhaut')],
   'العقاب': [('alshain', 'altair'), ('altair', 'tarazed')],
   'القيثارة': [('vega', 'sheliak'), ('sheliak', 'sulafat')],
 };
