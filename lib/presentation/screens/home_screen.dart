@@ -239,7 +239,6 @@ class _MushafHome extends StatelessWidget {
   }
 
   Widget _buildSkyTrackingCard(BuildContext context) {
-    final theme = Theme.of(context);
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 10, 16, 4),
       child: Container(
