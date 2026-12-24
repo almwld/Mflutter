@@ -54,6 +54,7 @@ class _ZodiacObservatoryScreenState extends State<ZodiacObservatoryScreen> {
   bool _alertsEnabled = false;
   bool _schedulingAlerts = false;
   int _scheduledAlertCount = 0;
+  List<PlanetaryIngressAlert> _upcomingIngresses = const [];
   final TextEditingController _assistantController = TextEditingController(
     text: 'اشرح مواقع الكواكب والعبور والاتصالات الحالية بلغة عربية واضحة.',
   );
@@ -113,10 +114,14 @@ class _ZodiacObservatoryScreenState extends State<ZodiacObservatoryScreen> {
       if (!mounted) return;
       setState(() { _latitude = p.latitude; _longitude = p.longitude; _recalculate(); });
       if (_alertsEnabled) {
-        final count = await PlanetaryAlertService.scheduleIngresses(
-          _findUpcomingIngresses(DateTime.now()),
-        );
-        if (mounted) setState(() => _scheduledAlertCount = count);
+        final events = _findUpcomingIngresses(DateTime.now());
+        final count = await PlanetaryAlertService.scheduleIngresses(events);
+        if (mounted) {
+          setState(() {
+            _scheduledAlertCount = count;
+            _upcomingIngresses = events;
+          });
+        }
       }
     } catch (e) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر تحديد الموقع: $e')));
@@ -173,6 +178,7 @@ class _ZodiacObservatoryScreenState extends State<ZodiacObservatoryScreen> {
       setState(() {
         _alertsEnabled = true;
         _scheduledAlertCount = count;
+        _upcomingIngresses = events;
       });
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('تمت جدولة $count تنبيهاً للعبور خلال 45 يوماً')),
@@ -626,6 +632,23 @@ class _ZodiacObservatoryScreenState extends State<ZodiacObservatoryScreen> {
       const Text('المساعد الفلكي', style: TextStyle(color: _gold, fontSize: 22, fontWeight: FontWeight.bold)),
       const SizedBox(height: 8),
       _panel(child: const Text('ملخص آلي من البيانات المحلية المحسوبة. يشرح الظواهر والرموز التراثية ولا يقدّم تنبؤات مؤكدة بالأحداث أو الصحة أو المال أو العلاقات.', style: TextStyle(color: Colors.white60, fontSize: 12, height: 1.6))),
+      const SizedBox(height: 12),
+      if (_upcomingIngresses.isNotEmpty)
+        _panel(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          const Text('العبورات القادمة', style: TextStyle(color: _gold, fontWeight: FontWeight.bold)),
+          const SizedBox(height: 8),
+          ..._upcomingIngresses.take(6).map((event) => Padding(
+            padding: const EdgeInsets.symmetric(vertical: 5),
+            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const Icon(Icons.schedule, size: 15, color: Colors.white38),
+              const SizedBox(width: 8),
+              Expanded(child: Text(
+                '${event.title} · ${event.at.toLocal().toString().substring(0, 16)}',
+                style: const TextStyle(color: Colors.white70, fontSize: 11, height: 1.5),
+              )),
+            ]),
+          )),
+        ])),
       const SizedBox(height: 12),
       _panel(child: Row(children: [
         const Icon(Icons.notifications_active_outlined, color: _gold),
