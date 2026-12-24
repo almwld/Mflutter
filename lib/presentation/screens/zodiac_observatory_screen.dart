@@ -84,6 +84,7 @@ class _ZodiacObservatoryScreenState extends State<ZodiacObservatoryScreen> {
   DateTime? _moonTrackEpochDay;
   List<CelestialBody> _moonTrackBodies = const [];
   List<int?> _moonTrackMansionIndices = const [];
+  Map<String, List<CelestialBody>> _skyTrajectoryBodies = const {};
 
 
   @override
@@ -129,6 +130,7 @@ class _ZodiacObservatoryScreenState extends State<ZodiacObservatoryScreen> {
       _moonTrackEpochDay = epochDay;
       final track = <CelestialBody>[];
       final mansionIndices = <int?>[];
+      final skyTracks = <String, List<CelestialBody>>{};
       for (var day = -7; day <= 7; day++) {
         final sampleTime = epochDay.add(Duration(days: day, hours: 12));
         final sampleBodies = AstronomyService.calculate(
@@ -139,9 +141,15 @@ class _ZodiacObservatoryScreenState extends State<ZodiacObservatoryScreen> {
           track.add(moon.first);
           mansionIndices.add(_lunarMansionIndexFromBodies(sampleBodies, sampleTime));
         }
+        for (final body in sampleBodies.where((body) => body.kind == CelestialKind.planet || body.kind == CelestialKind.sun)) {
+          skyTracks.putIfAbsent(body.id, () => <CelestialBody>[]).add(body);
+        }
       }
       _moonTrackBodies = List<CelestialBody>.unmodifiable(track);
       _moonTrackMansionIndices = List<int?>.unmodifiable(mansionIndices);
+      _skyTrajectoryBodies = Map<String, List<CelestialBody>>.unmodifiable({
+        for (final entry in skyTracks.entries) entry.key: List<CelestialBody>.unmodifiable(entry.value),
+      });
     }
   }
 
@@ -881,6 +889,7 @@ class _ZodiacObservatoryScreenState extends State<ZodiacObservatoryScreen> {
                     painter: _ConstellationSkyPainter(
                       stars: stars, bodies: skyBodies, moonTrack: _moonTrackBodies,
                       moonTrackMansionIndices: _moonTrackMansionIndices,
+                      skyTrajectories: _skyTrajectoryBodies,
                       currentMansionIndex: _lunarMansionIndexFromBodies(_bodies, _time),
                       epochYear: _time.year + _time.difference(DateTime(_time.year)).inDays / 365.25,
                       selectedBodyId: _selectedSkyBodyId,
@@ -1432,6 +1441,7 @@ class _ConstellationSkyPainter extends CustomPainter {
   final List<CelestialBody> bodies;
   final List<CelestialBody> moonTrack;
   final List<int?> moonTrackMansionIndices;
+  final Map<String, List<CelestialBody>> skyTrajectories;
   final int? currentMansionIndex;
   final double epochYear;
   final String? selectedBodyId;
@@ -1439,7 +1449,8 @@ class _ConstellationSkyPainter extends CustomPainter {
 
   const _ConstellationSkyPainter({
     required this.stars, required this.bodies, required this.moonTrack,
-    required this.moonTrackMansionIndices, required this.currentMansionIndex,
+    required this.moonTrackMansionIndices, required this.skyTrajectories,
+    required this.currentMansionIndex,
     required this.epochYear, required this.selectedBodyId,
     required this.showBoundaries, required this.showFigures,
     required this.showLabels, required this.showMansionAnchors,
@@ -1462,6 +1473,34 @@ class _ConstellationSkyPainter extends CustomPainter {
     canvas.drawRect(Offset.zero & size, Paint()..color = const Color(0xFF091426));
     final points = <String, Offset>{};
     for (final star in stars) points[star.id] = _bodyPoint(star, size);
+
+    const trailColors = <String, Color>{
+      'sun': Color(0xFFFFC45C), 'mercury': Color(0xFFAAA9A2),
+      'venus': Color(0xFFE4C58B), 'mars': Color(0xFFC65D45),
+      'jupiter': Color(0xFFD9A878), 'saturn': Color(0xFFC9B48A),
+    };
+    for (final entry in skyTrajectories.entries) {
+      final samples = entry.value;
+      if (samples.length < 2) continue;
+      final trail = Path();
+      var drawing = false;
+      Offset? previous;
+      for (final sample in samples) {
+        final point = _bodyPoint(sample, size);
+        if (previous == null || (previous.dx - point.dx).abs() > size.width / 2) {
+          trail.moveTo(point.dx, point.dy);
+          drawing = true;
+        } else if (drawing) {
+          trail.lineTo(point.dx, point.dy);
+        }
+        previous = point;
+      }
+      canvas.drawPath(trail, Paint()
+        ..color = (trailColors[entry.key] ?? Colors.white).withOpacity(.32)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.5
+        ..strokeCap = StrokeCap.round);
+    }
 
     if (showBoundaries) {
       final boundaryPaint = Paint()..color = const Color(0xFF8EA2BF).withOpacity(.22)..style = PaintingStyle.stroke..strokeWidth = .55;
@@ -1583,7 +1622,7 @@ class _ConstellationSkyPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _ConstellationSkyPainter old) =>
-    old.stars != stars || old.bodies != bodies || old.moonTrack != moonTrack || old.moonTrackMansionIndices != moonTrackMansionIndices || old.currentMansionIndex != currentMansionIndex ||
+    old.stars != stars || old.bodies != bodies || old.moonTrack != moonTrack || old.moonTrackMansionIndices != moonTrackMansionIndices || old.skyTrajectories != skyTrajectories || old.currentMansionIndex != currentMansionIndex ||
     old.epochYear != epochYear || old.selectedBodyId != selectedBodyId ||
     old.showBoundaries != showBoundaries || old.showFigures != showFigures ||
     old.showLabels != showLabels || old.showMansionAnchors != showMansionAnchors;
