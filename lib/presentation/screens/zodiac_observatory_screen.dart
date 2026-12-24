@@ -631,7 +631,14 @@ class _ZodiacObservatoryScreenState extends State<ZodiacObservatoryScreen> {
   }
 
   Widget _assistantView(List<CelestialBody> planets) {
-    final entries = planets.map((b) => '${b.nameAr}: ارتفاع ${b.altitude.toStringAsFixed(1)}°، سمت ${b.azimuth.toStringAsFixed(1)}°').join('\n');
+    final entries = planets.map((b) {
+      final longitude =
+          (_eclipticLongitude(b, _time) * 180 / math.pi + 360) % 360;
+      final sign = _zodiac[_signFor(b, _time)];
+      return '${b.nameAr}: ${sign.name} عند ${(longitude % 30).toStringAsFixed(2)}° '
+          'داخل البرج، طول كسوفي ${longitude.toStringAsFixed(2)}°، '
+          'ارتفاع ${b.altitude.toStringAsFixed(1)}°، سمت ${b.azimuth.toStringAsFixed(1)}°';
+    }).join('\\n');
     final aspectLines = <String>[];
     const aspectTargets = <(double, String)>[
       (0, 'اقتران'), (60, 'تسديس'), (90, 'تربيع'),
