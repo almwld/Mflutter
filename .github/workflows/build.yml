@@ -162,6 +162,11 @@ jobs:
 
           PY
 
+      - name: Generate original dotless Kufic font
+        run: |
+          python3 -m pip install --user fonttools==4.63.0
+          python3 tooling/fonts/build_mudabbir_old.py assets/fonts/MudabbirOld.ttf
+
       - name: Generate fixed QCF Mushaf layout
         run: python3 tool/generate_mushaf_layout.py
 
