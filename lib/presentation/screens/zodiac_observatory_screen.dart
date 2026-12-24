@@ -23,6 +23,11 @@ const _zodiac = <_Sign>[
 ];
 
 const _chaldean = <String>['زحل', 'المشتري', 'المريخ', 'الشمس', 'الزهرة', 'عطارد', 'القمر'];
+const _houseTopics = <String>[
+  'الذات والمظهر', 'الموارد والقيم', 'التواصل والتعلم', 'البيت والجذور',
+  'الإبداع والهوايات', 'العمل اليومي والعافية', 'الشراكات', 'المشاركة والتحول',
+  'السفر والمعرفة', 'المهنة والسمعة', 'الأصدقاء والمجتمع', 'العزلة والتأمل',
+];
 const _planetNames = <String, String>{
   'sun': 'الشمس', 'moon': 'القمر', 'mercury': 'عطارد',
   'venus': 'الزهرة', 'mars': 'المريخ', 'jupiter': 'المشتري', 'saturn': 'زحل',
@@ -230,7 +235,7 @@ class _ZodiacObservatoryScreenState extends State<ZodiacObservatoryScreen> {
     children: [
       const Text('عوالم النظام الشمسي', style: TextStyle(color: _gold, fontSize: 22, fontWeight: FontWeight.bold)),
       const SizedBox(height: 5),
-      const Text('تصوير كروي إيضاحي متحرك؛ الأحجام والألوان ليست مقياساً نسبياً للمسافات الحقيقية.', style: TextStyle(color: Colors.white54, fontSize: 11)),
+      const Text('تصوير كروي إيضاحي بتظليل حجمي؛ الأحجام والألوان ليست مقياساً نسبياً للمسافات الحقيقية.', style: TextStyle(color: Colors.white54, fontSize: 11)),
       const SizedBox(height: 18),
       Wrap(alignment: WrapAlignment.spaceAround, runSpacing: 18, children: [for (var i = 0; i < planets.length; i++) _planetSphere(planets[i], i)]),
       const SizedBox(height: 18),
@@ -243,6 +248,27 @@ class _ZodiacObservatoryScreenState extends State<ZodiacObservatoryScreen> {
       const Text('المواضع المدارية الدقيقة في المرصد الرئيسي تعتمد على حسابات Meeus وVSOP87. هذه اللوحة تقدم تصوراً بصرياً منفصلاً ولا تدّعي عرض صور فضائية حقيقية.', style: TextStyle(color: Colors.white38, fontSize: 11, height: 1.6)),
     ],
   );
+
+  double _ascendantLongitude() {
+    final utc = _time.toUtc();
+    final jd = utc.millisecondsSinceEpoch / 86400000.0 + 2440587.5;
+    final t = (jd - 2451545.0) / 36525.0;
+    final gmst = (280.46061837 + 360.98564736629 * (jd - 2451545.0) +
+        0.000387933 * t * t - t * t * t / 38710000) % 360;
+    final theta = ((gmst + _longitude) % 360) * math.pi / 180;
+    final latitude = _latitude * math.pi / 180;
+    const epsilon = 23.4392917 * math.pi / 180;
+    final asc = math.atan2(
+      -math.cos(theta),
+      math.sin(epsilon) * math.tan(latitude) + math.cos(epsilon) * math.sin(theta),
+    );
+    return (asc * 180 / math.pi + 360) % 360;
+  }
+
+  List<int> _houseSigns() {
+    final ascendant = _ascendantLongitude();
+    return List<int>.generate(12, (i) => (((ascendant + i * 30) % 360) ~/ 30) % 12);
+  }
 
   Widget _zodiacView() {
     final sign = _zodiac[_selectedSign];
@@ -263,7 +289,24 @@ class _ZodiacObservatoryScreenState extends State<ZodiacObservatoryScreen> {
         _fact('التحديات والتوازن', sign.balance),
       ])),
       const SizedBox(height: 12),
-      _panel(child: const Text('المنازل الفلكية الاثنتا عشرة تُحسب من الطالع ومكان ووقت الميلاد، وليست مرادفاً للأبراج الاثني عشر. هذه النسخة تعرض تقسيم الأبراج فقط؛ حساب منازل الميلاد وأنظمة Placidus وWhole Sign يحتاج إحداثيات ميلاد ووقتاً دقيقاً.', style: TextStyle(color: Colors.white60, height: 1.6, fontSize: 11))),
+      _panel(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const Text('المنازل الاثنتا عشرة — نظام البيوت المتساوية', style: TextStyle(color: _gold, fontWeight: FontWeight.bold)),
+        const SizedBox(height: 6),
+        Text('الطالع التقريبي: ${(_ascendantLongitude()).toStringAsFixed(1)}°', style: const TextStyle(color: Colors.white60, fontSize: 11)),
+        const SizedBox(height: 8),
+        ...List.generate(12, (i) => Padding(
+          padding: const EdgeInsets.symmetric(vertical: 4),
+          child: Row(children: [
+            Text('البيت ${i + 1}', style: const TextStyle(color: Colors.white70, fontSize: 12)),
+            const Spacer(),
+            Text('${_zodiac[_houseSigns()[i]].glyph} ${_zodiac[_houseSigns()[i]].name}', style: const TextStyle(color: _gold, fontSize: 12)),
+            const SizedBox(width: 8),
+            Text(_houseTopics[i], style: const TextStyle(color: Colors.white38, fontSize: 10)),
+          ]),
+        )),
+      ])),
+      const SizedBox(height: 12),
+      _panel(child: const Text('هذا عرض للبيوت المتساوية انطلاقاً من الطالع المحسوب من موقع الجهاز ووقته. ليس خريطة ميلاد شخصية؛ يلزم تاريخ ووقت ومكان الميلاد، كما تختلف النتائج باختلاف نظام البيوت. لا تتوفر هنا بعد أنظمة Placidus وWhole Sign وبيانات الميلاد.', style: TextStyle(color: Colors.white60, height: 1.6, fontSize: 11))),
     ]);
   }
 
