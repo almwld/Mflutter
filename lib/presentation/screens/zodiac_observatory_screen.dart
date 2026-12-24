@@ -153,7 +153,7 @@ class _ZodiacObservatoryScreenState extends State<ZodiacObservatoryScreen> {
         locationSettings: const LocationSettings(accuracy: LocationAccuracy.medium, timeLimit: Duration(seconds: 12)),
       );
       if (!mounted) return;
-      setState(() { _latitude = p.latitude; _longitude = p.longitude; _recalculate(); });
+      setState(() { _latitude = p.latitude; _longitude = p.longitude; _moonTrackEpochDay = null; _recalculate(); });
       if (_alertsEnabled) {
         final events = _findUpcomingIngresses(DateTime.now());
         final count = await PlanetaryAlertService.scheduleIngresses(events);
