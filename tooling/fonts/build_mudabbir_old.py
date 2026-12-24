@@ -23,9 +23,6 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 REGISTRY = ROOT / "tooling/fonts/glyph_design_registry.json"
 MASTERS = ROOT / "tooling/fonts/masters"
-REQUIRED_FORMS = {"isolated", "initial", "medial", "final"}
-
-
 def main() -> int:
     if not REGISTRY.is_file():
         print(f"ERROR: missing glyph registry: {REGISTRY}", file=sys.stderr)
@@ -40,10 +37,10 @@ def main() -> int:
     missing: list[str] = []
     for item in glyphs:
         codepoint = item.get("codepoint", "").upper().replace("U+", "")
-        joining = item.get("joining_class")
-        forms = ("isolated", "final") if joining == "right" else (
-            ("isolated",) if joining == "non" else tuple(sorted(REQUIRED_FORMS))
-        )
+        forms = item.get("contextual_forms", [])
+        if not forms:
+            missing.append(f"registry:{item.get('glyph_name', codepoint)}:contextual_forms")
+            continue
         for form in forms:
             master = MASTERS / f"uni{codepoint}.{form}.svg"
             if not master.is_file():
