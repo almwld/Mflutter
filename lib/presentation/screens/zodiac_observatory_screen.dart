@@ -917,12 +917,17 @@ class _ZodiacObservatoryScreenState extends State<ZodiacObservatoryScreen> {
                         _selectedSkyBodyId = nearest?.id;
                       });
                     } else if (nearest != null) {
-                      final starConstellation = _constellationPatterns.entries
-                        .where((entry) => entry.value.any((segment) =>
-                          segment.$1 == nearest!.id || segment.$2 == nearest.id))
-                        .map((entry) => entry.key).firstOrNull;
+                      final selectedId = nearest.id;
+                      String? starConstellation;
+                      for (final entry in _constellationPatterns.entries) {
+                        if (entry.value.any((segment) =>
+                          segment.$1 == selectedId || segment.$2 == selectedId)) {
+                          starConstellation = entry.key;
+                          break;
+                        }
+                      }
                       setState(() {
-                        _selectedSkyBodyId = nearest!.id;
+                        _selectedSkyBodyId = selectedId;
                         _selectedConstellation = starConstellation;
                       });
                     }
