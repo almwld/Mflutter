@@ -14,6 +14,7 @@ import '../../services/planetary_alert_service.dart';
 import '../../services/nucleus_service.dart';
 import '../../services/lunar_mansion_catalog.dart';
 import '../../services/iau_constellation_boundaries.dart';
+import '../../services/iau_constellation_regions.dart';
 
 const _zodiac = <_Sign>[
   _Sign('الحمل', 'Aries', '♈', 'النار', 'المريخ', 'المبادرة والشجاعة والبدايات', 'اندفاع سريع؛ يفيده التمهّل ومراجعة الأولويات.'),
@@ -407,6 +408,21 @@ class _ZodiacObservatoryScreenState extends State<ZodiacObservatoryScreen> {
     );
   }
 
+  String _constellationName(CelestialBody body) {
+    final ra = body.geocentricRightAscensionRadians ?? body.rightAscensionRadians;
+    final dec = body.geocentricDeclinationRadians ?? body.declinationRadians;
+    final epochYear = _time.year + _time.difference(DateTime(_time.year)).inDays / 365.25;
+    final b1875 = precess.position(ra, dec, epochYear, 1875.0, 0, 0);
+    final rightAscensionHours = b1875.ra * 12 / math.pi;
+    final declinationDegrees = b1875.dec * 180 / math.pi;
+    for (final region in iauConstellationRegions) {
+      if (region.raLowerHours < rightAscensionHours && rightAscensionHours < region.raUpperHours && declinationDegrees > region.declinationLowerDegrees) {
+        return iauConstellationArabicNames[region.abbreviation] ?? iauConstellationEnglishNames[region.abbreviation] ?? region.abbreviation;
+      }
+    }
+    return 'غير محددة';
+  }
+
   String _planetMotionLabel(CelestialBody body, CelestialBody? futureBody) {
     if (body.kind == CelestialKind.sun || body.kind == CelestialKind.moon || futureBody == null) return 'حركة ظاهرية مباشرة';
     var delta = (_eclipticLongitude(futureBody, _time.add(const Duration(hours: 24))) - _eclipticLongitude(body, _time)) * 180 / math.pi;
@@ -435,6 +451,7 @@ class _ZodiacObservatoryScreenState extends State<ZodiacObservatoryScreen> {
         const SizedBox(height: 7),
         Text(body.nameAr, style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w600)),
         Text('برج ${_zodiac[_signFor(body)].name}', style: const TextStyle(color: Color(0xFFE7C985), fontSize: 9)),
+        Text('كوكبة ${_constellationName(body)}', style: const TextStyle(color: Colors.white38, fontSize: 8)),
         if (body.kind == CelestialKind.planet) Text(_planetMotionLabel(body, futureBody), style: const TextStyle(color: Colors.white38, fontSize: 8)),
       ]),
     );
@@ -922,9 +939,8 @@ class _ZodiacObservatoryScreenState extends State<ZodiacObservatoryScreen> {
       final longitude =
           (_eclipticLongitude(b, _time) * 180 / math.pi + 360) % 360;
       final sign = _zodiac[_signFor(b, _time)];
-      return '${b.nameAr}: ${sign.name} عند ${(longitude % 30).toStringAsFixed(2)}° '
-          'داخل البرج، طول كسوفي ${longitude.toStringAsFixed(2)}°، '
-          'ارتفاع ${b.altitude.toStringAsFixed(1)}°، سمت ${b.azimuth.toStringAsFixed(1)}°';
+      return '${b.nameAr}: برج ${sign.name}، كوكبة ${_constellationName(b)}، عند ${(longitude % 30).toStringAsFixed(2)}° داخل البرج، '
+          'طول كسوفي ${longitude.toStringAsFixed(2)}°، ارتفاع ${b.altitude.toStringAsFixed(1)}°، سمت ${b.azimuth.toStringAsFixed(1)}°';
     }).join('\n');
     final moon = _firstBodyOfKind(CelestialKind.moon);
     final lunarMatch = _currentLunarMansion(moon);
