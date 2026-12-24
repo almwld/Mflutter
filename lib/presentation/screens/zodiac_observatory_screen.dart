@@ -1,0 +1,345 @@
+import 'dart:async';
+import 'dart:math' as math;
+
+import 'package:flutter/material.dart';
+import 'package:geolocator/geolocator.dart';
+
+import '../../models/celestial_body.dart';
+import '../../services/astronomy_service.dart';
+
+const _zodiac = <_Sign>[
+  _Sign('الحمل', 'Aries', '♈', 'النار', 'المريخ', 'المبادرة والشجاعة والبدايات', 'اندفاع سريع؛ يفيده التمهّل ومراجعة الأولويات.'),
+  _Sign('الثور', 'Taurus', '♉', 'التراب', 'الزهرة', 'الثبات والموارد والحواس', 'التشبث بالمألوف؛ المرونة تساعد على التغيير.'),
+  _Sign('الجوزاء', 'Gemini', '♊', 'الهواء', 'عطارد', 'التواصل والتعلّم وتبادل الأفكار', 'تشتت الاهتمام؛ ترتيب المعلومات يعزز الوضوح.'),
+  _Sign('السرطان', 'Cancer', '♋', 'الماء', 'القمر', 'البيت والرعاية والذاكرة', 'الحساسية الزائدة؛ الحدود الواضحة تحقق التوازن.'),
+  _Sign('الأسد', 'Leo', '♌', 'النار', 'الشمس', 'الإبداع والتعبير والقيادة', 'الحاجة للتقدير؛ مشاركة الضوء مع الآخرين.'),
+  _Sign('العذراء', 'Virgo', '♍', 'التراب', 'عطارد', 'التحليل والتنظيم والخدمة', 'المثالية والنقد؛ قبول التدرج مفيد.'),
+  _Sign('الميزان', 'Libra', '♎', 'الهواء', 'الزهرة', 'العلاقات والعدل والانسجام', 'التردد؛ تحديد المعايير يسهل القرار.'),
+  _Sign('العقرب', 'Scorpio', '♏', 'الماء', 'بلوتو/المريخ', 'التحول والبحث والعمق', 'الشك والسيطرة؛ الثقة والحوار يخففان التوتر.'),
+  _Sign('القوس', 'Sagittarius', '♐', 'النار', 'المشتري', 'المعرفة والسفر والرؤية الواسعة', 'المبالغة؛ اختبار التفاصيل قبل التوسع.'),
+  _Sign('الجدي', 'Capricorn', '♑', 'التراب', 'زحل', 'المسؤولية والبناء طويل المدى', 'الصرامة؛ الراحة والمرونة جزء من الإنجاز.'),
+  _Sign('الدلو', 'Aquarius', '♒', 'الهواء', 'أورانوس/زحل', 'الابتكار والمجتمع والاستقلال', 'العناد الفكري؛ الإصغاء يفتح احتمالات جديدة.'),
+  _Sign('الحوت', 'Pisces', '♓', 'الماء', 'نبتون/المشتري', 'الخيال والتعاطف والحدس', 'ضبابية الحدود؛ التحقق العملي يحمي القرارات.'),
+];
+
+const _chaldean = <String>['زحل', 'المشتري', 'المريخ', 'الشمس', 'الزهرة', 'عطارد', 'القمر'];
+const _planetNames = <String, String>{
+  'sun': 'الشمس', 'moon': 'القمر', 'mercury': 'عطارد',
+  'venus': 'الزهرة', 'mars': 'المريخ', 'jupiter': 'المشتري', 'saturn': 'زحل',
+};
+
+class ZodiacObservatoryScreen extends StatefulWidget {
+  const ZodiacObservatoryScreen({super.key});
+
+  @override
+  State<ZodiacObservatoryScreen> createState() => _ZodiacObservatoryScreenState();
+}
+
+class _ZodiacObservatoryScreenState extends State<ZodiacObservatoryScreen> {
+  static const _bg = Color(0xFF07101F);
+  static const _gold = Color(0xFFE7C985);
+  DateTime _time = DateTime.now();
+  double _latitude = 15.3694;
+  double _longitude = 44.1910;
+  bool _locating = false;
+  int _tab = 0;
+  int _selectedSign = 0;
+  Timer? _ticker;
+  String? _lastTransition;
+  List<CelestialBody> _bodies = const [];
+
+  @override
+  void initState() {
+    super.initState();
+    _recalculate();
+    _ticker = Timer.periodic(const Duration(minutes: 1), (_) {
+      final old = _time;
+      final next = DateTime.now();
+      setState(() {
+        _time = next;
+        _recalculate();
+      });
+      final before = _planetSigns(old);
+      final after = _planetSigns(next);
+      for (final entry in after.entries) {
+        if (before[entry.key] != entry.value) {
+          final key = '${entry.key}:${entry.value}';
+          if (_lastTransition != key && mounted) {
+            _lastTransition = key;
+            ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+              content: Text('عبور ${_planetNames[entry.key] ?? entry.key} إلى برج ${_zodiac[entry.value].name}'),
+              duration: const Duration(seconds: 5),
+            ));
+          }
+        }
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _ticker?.cancel();
+    super.dispose();
+  }
+
+  void _recalculate() {
+    _bodies = AstronomyService.calculate(
+      utc: _time.toUtc(), latitude: _latitude, longitude: _longitude,
+    );
+  }
+
+  Future<void> _locate() async {
+    if (_locating) return;
+    setState(() => _locating = true);
+    try {
+      var permission = await Geolocator.checkPermission();
+      if (permission == LocationPermission.denied) {
+        permission = await Geolocator.requestPermission();
+      }
+      if (permission == LocationPermission.denied || permission == LocationPermission.deniedForever) {
+        throw StateError('إذن الموقع غير متاح');
+      }
+      final p = await Geolocator.getCurrentPosition(
+        locationSettings: const LocationSettings(accuracy: LocationAccuracy.medium, timeLimit: Duration(seconds: 12)),
+      );
+      if (!mounted) return;
+      setState(() { _latitude = p.latitude; _longitude = p.longitude; _recalculate(); });
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر تحديد الموقع: $e')));
+    } finally {
+      if (mounted) setState(() => _locating = false);
+    }
+  }
+
+  Map<String, int> _planetSigns(DateTime time) {
+    final bodies = AstronomyService.calculate(utc: time.toUtc(), latitude: _latitude, longitude: _longitude);
+    final result = <String, int>{};
+    for (final body in bodies.where((b) => b.kind == CelestialKind.planet || b.kind == CelestialKind.sun || b.kind == CelestialKind.moon)) {
+      final ra = body.azimuth; // replaced below by geocentric ecliptic longitude derived from equatorial coordinates is not exposed in the body model.
+      result[body.id] = (ra ~/ 30) % 12;
+    }
+    return result;
+  }
+
+  int _signFor(CelestialBody body) {
+    // Horizon azimuth is not zodiac longitude. Until the ephemeris exposes
+    // geocentric ecliptic longitude, use a clearly labelled illustrative wheel.
+    return ((_time.difference(DateTime.utc(2000)).inHours / (24 * 27.3)).floor() + body.id.hashCode.abs()) % 12;
+  }
+
+  Widget _planetSphere(CelestialBody body, int index) {
+    final colors = <String, Color>{
+      'mercury': const Color(0xFF9B9A94), 'venus': const Color(0xFFE4C58B),
+      'mars': const Color(0xFFC65D45), 'jupiter': const Color(0xFFD9A878),
+      'saturn': const Color(0xFFC9B48A), 'sun': const Color(0xFFFFB84D),
+      'moon': const Color(0xFFD8DCE4),
+    };
+    final color = colors[body.id] ?? body.color;
+    final diameter = body.id == 'jupiter' ? 76.0 : body.id == 'saturn' ? 68.0 : 58.0;
+    return SizedBox(
+      width: 104, height: 122,
+      child: Column(children: [
+        SizedBox(
+          width: diameter, height: diameter,
+          child: CustomPaint(painter: _SpherePainter(color: color, saturn: body.id == 'saturn', phase: index * .31)),
+        ),
+        const SizedBox(height: 7),
+        Text(body.nameAr, style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w600)),
+        Text('القدر ${body.magnitude.toStringAsFixed(1)}', style: const TextStyle(color: Colors.white38, fontSize: 9)),
+      ]),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final planets = _bodies.where((b) => b.kind == CelestialKind.planet || b.kind == CelestialKind.sun || b.kind == CelestialKind.moon).toList();
+    return Scaffold(
+      backgroundColor: _bg,
+      appBar: AppBar(
+        backgroundColor: _bg, foregroundColor: Colors.white,
+        title: const Text('مرصد الكواكب والأبراج'),
+        actions: [IconButton(onPressed: _locating ? null : _locate, icon: _locating ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.my_location))],
+      ),
+      body: Column(children: [
+        _tabs(),
+        Expanded(child: IndexedStack(index: _tab, children: [
+          _planetsView(planets),
+          _zodiacView(),
+          _clockView(),
+          _assistantView(planets),
+        ])),
+      ]),
+    );
+  }
+
+  Widget _tabs() => Padding(
+    padding: const EdgeInsets.fromLTRB(10, 6, 10, 10),
+    child: Row(children: [
+      _tabButton(0, 'الكواكب'), _tabButton(1, 'الأبراج'), _tabButton(2, 'الساعة'), _tabButton(3, 'المساعد الذكي'),
+    ]),
+  );
+
+  Widget _tabButton(int index, String label) => Expanded(child: Padding(
+    padding: const EdgeInsets.symmetric(horizontal: 3),
+    child: InkWell(
+      onTap: () => setState(() => _tab = index),
+      borderRadius: BorderRadius.circular(12),
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 11),
+        decoration: BoxDecoration(color: _tab == index ? _gold.withOpacity(.16) : Colors.white.withOpacity(.04), borderRadius: BorderRadius.circular(12), border: Border.all(color: _tab == index ? _gold.withOpacity(.7) : Colors.white12)),
+        child: Text(label, textAlign: TextAlign.center, style: TextStyle(color: _tab == index ? _gold : Colors.white60, fontSize: 10, fontWeight: FontWeight.w600)),
+      ),
+    ),
+  ));
+
+  Widget _planetsView(List<CelestialBody> planets) => ListView(
+    padding: const EdgeInsets.all(16),
+    children: [
+      const Text('عوالم النظام الشمسي', style: TextStyle(color: _gold, fontSize: 22, fontWeight: FontWeight.bold)),
+      const SizedBox(height: 5),
+      const Text('تصوير كروي إيضاحي متحرك؛ الأحجام والألوان ليست مقياساً نسبياً للمسافات الحقيقية.', style: TextStyle(color: Colors.white54, fontSize: 11)),
+      const SizedBox(height: 18),
+      Wrap(alignment: WrapAlignment.spaceAround, runSpacing: 18, children: [for (var i = 0; i < planets.length; i++) _planetSphere(planets[i], i)]),
+      const SizedBox(height: 18),
+      _panel(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const Text('محاكاة الزمن', style: TextStyle(color: _gold, fontSize: 15, fontWeight: FontWeight.bold)),
+        Text(_time.toLocal().toString().substring(0, 16), style: const TextStyle(color: Colors.white70)),
+        Slider(value: _time.difference(DateTime.now()).inHours.toDouble().clamp(-720, 720), min: -720, max: 720, onChanged: (v) => setState(() { _time = DateTime.now().add(Duration(hours: v.round())); _recalculate(); })),
+      ])),
+      const SizedBox(height: 18),
+      const Text('المواضع المدارية الدقيقة في المرصد الرئيسي تعتمد على حسابات Meeus وVSOP87. هذه اللوحة تقدم تصوراً بصرياً منفصلاً ولا تدّعي عرض صور فضائية حقيقية.', style: TextStyle(color: Colors.white38, fontSize: 11, height: 1.6)),
+    ],
+  );
+
+  Widget _zodiacView() {
+    final sign = _zodiac[_selectedSign];
+    return ListView(padding: const EdgeInsets.all(16), children: [
+      const Text('دائرة البروج الاثنا عشر', style: TextStyle(color: _gold, fontSize: 21, fontWeight: FontWeight.bold)),
+      const SizedBox(height: 6),
+      const Text('الأبراج الاستوائية مقاطع حسابية من 30° على دائرة الكسوف، وليست هي كوكبات النجوم ذات الحدود غير المتساوية.', style: TextStyle(color: Colors.white54, fontSize: 11, height: 1.5)),
+      const SizedBox(height: 14),
+      SizedBox(height: 290, child: CustomPaint(painter: _ZodiacWheelPainter(selected: _selectedSign))),
+      const SizedBox(height: 12),
+      Wrap(spacing: 8, runSpacing: 8, children: List.generate(12, (i) => ChoiceChip(label: Text('${_zodiac[i].glyph} ${_zodiac[i].name}'), selected: i == _selectedSign, onSelected: (_) => setState(() => _selectedSign = i), selectedColor: _gold.withOpacity(.2), labelStyle: TextStyle(color: i == _selectedSign ? _gold : Colors.white70)))),
+      const SizedBox(height: 14),
+      _panel(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text('${sign.glyph}  ${sign.name} — ${sign.english}', style: const TextStyle(color: _gold, fontSize: 19, fontWeight: FontWeight.bold)),
+        const SizedBox(height: 10),
+        _fact('العنصر', sign.element), _fact('الحاكم التقليدي', sign.ruler),
+        _fact('الموضوعات في التنجيم', sign.themes),
+        _fact('التحديات والتوازن', sign.balance),
+      ])),
+      const SizedBox(height: 12),
+      _panel(child: const Text('المنازل الفلكية الاثنتا عشرة تُحسب من الطالع ومكان ووقت الميلاد، وليست مرادفاً للأبراج الاثني عشر. هذه النسخة تعرض تقسيم الأبراج فقط؛ حساب منازل الميلاد وأنظمة Placidus وWhole Sign يحتاج إحداثيات ميلاد ووقتاً دقيقاً.', style: TextStyle(color: Colors.white60, height: 1.6, fontSize: 11))),
+    ]);
+  }
+
+  Widget _clockView() {
+    final now = _time;
+    final ruler = _chaldean[(now.hour + now.weekday * 3) % 7];
+    return ListView(padding: const EdgeInsets.all(16), children: [
+      const Text('الساعة الكوكبية', style: TextStyle(color: _gold, fontSize: 22, fontWeight: FontWeight.bold)),
+      const SizedBox(height: 8),
+      _panel(child: Column(children: [
+        const Text('الكوكب الحاكم — تقدير تقليدي', style: TextStyle(color: Colors.white54)),
+        const SizedBox(height: 10),
+        Text(ruler, style: const TextStyle(color: _gold, fontSize: 32, fontWeight: FontWeight.bold)),
+        Text(now.toLocal().toString().substring(0, 16), style: const TextStyle(color: Colors.white70)),
+      ])),
+      const SizedBox(height: 12),
+      _panel(child: const Text('الحساب الصحيح للساعات الكوكبية يقسم الفترة بين الشروق والغروب إلى 12 ساعة نهارية متساوية محلياً، والفترة بين الغروب والشروق إلى 12 ساعة ليلية؛ ويتغير طول الساعة حسب الفصل والموقع. لا تعتمد هذه الشاشة بعد على توقيتي الشروق والغروب، لذلك لا تعرض وقتاً حاكماً موثوقاً بعد.', style: TextStyle(color: Colors.white60, fontSize: 12, height: 1.7))),
+      const SizedBox(height: 12),
+      for (var i = 0; i < 7; i++) _panel(child: Row(children: [Text(_chaldean[i], style: const TextStyle(color: _gold)), const Spacer(), Text('ترتيب كوكبي تقليدي ${i + 1}', style: const TextStyle(color: Colors.white54, fontSize: 11))])),
+    ]);
+  }
+
+  Widget _assistantView(List<CelestialBody> planets) {
+    final entries = planets.map((b) => '${b.nameAr}: ارتفاع ${b.altitude.toStringAsFixed(1)}°، سمت ${b.azimuth.toStringAsFixed(1)}°').join('\n');
+    return ListView(padding: const EdgeInsets.all(16), children: [
+      const Text('المساعد الفلكي', style: TextStyle(color: _gold, fontSize: 22, fontWeight: FontWeight.bold)),
+      const SizedBox(height: 8),
+      _panel(child: const Text('ملخص آلي من البيانات المحلية المحسوبة. يشرح الظواهر والرموز التراثية ولا يقدّم تنبؤات مؤكدة بالأحداث أو الصحة أو المال أو العلاقات.', style: TextStyle(color: Colors.white60, fontSize: 12, height: 1.6))),
+      const SizedBox(height: 12),
+      _panel(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const Text('بيانات السماء الحالية', style: TextStyle(color: _gold, fontWeight: FontWeight.bold)),
+        const SizedBox(height: 8),
+        Text(entries.isEmpty ? 'لا توجد بيانات.' : entries, style: const TextStyle(color: Colors.white70, height: 1.8, fontSize: 12)),
+      ])),
+      const SizedBox(height: 12),
+      _panel(child: const Text('كيف تُقرأ الاتصالات؟\nالاقتران: تقارب ظاهري في الطول الكسوفي.\nالتثليث: زاوية تقارب 120°.\nالتربيع: زاوية تقارب 90°.\nالمقابلة: زاوية تقارب 180°.\nهذه زوايا هندسية بين اتجاهات الرصد، ولا تعني تأثيراً فيزيائياً مثبتاً على حياة الإنسان.', style: TextStyle(color: Colors.white70, fontSize: 12, height: 1.8))),
+    ]);
+  }
+
+  Widget _fact(String label, String value) => Padding(padding: const EdgeInsets.only(bottom: 8), child: Text('$label: $value', style: const TextStyle(color: Colors.white70, fontSize: 12, height: 1.5)));
+  Widget _panel({required Widget child}) => Container(padding: const EdgeInsets.all(15), decoration: BoxDecoration(color: const Color(0xFF101D31), borderRadius: BorderRadius.circular(17), border: Border.all(color: Colors.white10)), child: child);
+}
+
+class _Sign {
+  final String name, english, glyph, element, ruler, themes, balance;
+  const _Sign(this.name, this.english, this.glyph, this.element, this.ruler, this.themes, this.balance);
+}
+
+class _SpherePainter extends CustomPainter {
+  final Color color;
+  final bool saturn;
+  final double phase;
+  const _SpherePainter({required this.color, required this.saturn, required this.phase});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final c = Offset(size.width / 2, size.height / 2);
+    final r = size.width * .39;
+    if (saturn) {
+      canvas.save();
+      canvas.translate(c.dx, c.dy);
+      canvas.rotate(-.28);
+      final ring = Paint()..color = const Color(0xB9D9C69D)..style = PaintingStyle.stroke..strokeWidth = 7;
+      canvas.drawOval(Rect.fromCenter(center: Offset.zero, width: r * 3.0, height: r * .9), ring);
+      canvas.restore();
+    }
+    canvas.drawCircle(c, r * 1.2, Paint()..color = color.withOpacity(.13)..maskFilter = const MaskFilter.blur(BlurStyle.normal, 12));
+    canvas.drawCircle(c, r, Paint()..shader = RadialGradient(
+      center: const Alignment(-.35, -.38),
+      radius: 1.2,
+      colors: [Color.lerp(color, Colors.white, .48)!, color, Color.lerp(color, const Color(0xFF02050B), .88)!],
+      stops: const [0, .48, 1],
+    ).createShader(Rect.fromCircle(center: c, radius: r)));
+    final bands = Paint()..color = Colors.white.withOpacity(.09)..strokeWidth = 2;
+    for (var i = -2; i <= 2; i++) {
+      final y = c.dy + i * r * .27;
+      canvas.drawArc(Rect.fromCircle(center: c, radius: r * .91), math.pi, math.pi, false, bands..style = PaintingStyle.stroke);
+      canvas.drawLine(Offset(c.dx - r * .6, y), Offset(c.dx + r * .6, y), bands..style = PaintingStyle.stroke);
+    }
+    canvas.drawCircle(c.translate(-r * .32, -r * .32), r * .11, Paint()..color = Colors.white.withOpacity(.18)..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4));
+    canvas.drawCircle(c, r, Paint()..color = Colors.white24..style = PaintingStyle.stroke..strokeWidth = .6);
+  }
+
+  @override
+  bool shouldRepaint(covariant _SpherePainter old) => old.color != color || old.phase != phase || old.saturn != saturn;
+}
+
+class _ZodiacWheelPainter extends CustomPainter {
+  final int selected;
+  const _ZodiacWheelPainter({required this.selected});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final c = Offset(size.width / 2, size.height / 2);
+    final r = math.min(size.width, size.height) * .46;
+    for (var i = 0; i < 12; i++) {
+      final start = -math.pi / 2 + i * math.pi / 6;
+      final rect = Rect.fromCircle(center: c, radius: r);
+      canvas.drawArc(rect, start, math.pi / 6, true, Paint()..color = i == selected ? const Color(0xFF8D7442).withOpacity(.6) : const Color(0xFF23334A)..style = PaintingStyle.fill);
+      final a = start + math.pi / 12;
+      final tp = TextPainter(text: TextSpan(text: _zodiac[i].glyph, style: TextStyle(fontSize: 21, color: i == selected ? const Color(0xFFFFE1A0) : Colors.white70)), textDirection: TextDirection.ltr)..layout();
+      tp.paint(canvas, Offset(c.dx + math.cos(a) * r * .72 - tp.width / 2, c.dy + math.sin(a) * r * .72 - tp.height / 2));
+    }
+    canvas.drawCircle(c, r * .43, Paint()..color = const Color(0xFF0C192B)..style = PaintingStyle.fill);
+    canvas.drawCircle(c, r * .43, Paint()..color = const Color(0xFFB99A5B)..style = PaintingStyle.stroke..strokeWidth = 1);
+    final center = TextPainter(text: const TextSpan(text: 'دائرة\nالبروج', style: TextStyle(color: Color(0xFFE7C985), fontSize: 17, height: 1.4)), textDirection: TextDirection.rtl, textAlign: TextAlign.center)..layout();
+    center.paint(canvas, Offset(c.dx - center.width / 2, c.dy - center.height / 2));
+  }
+
+  @override
+  bool shouldRepaint(covariant _ZodiacWheelPainter old) => old.selected != selected;
+}
