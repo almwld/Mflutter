@@ -48,6 +48,8 @@ class _MushafScreenState extends State<MushafScreen> with TickerProviderStateMix
   late final TransformationController _mushafZoomController;
   bool _zoomMode = false;
   bool _readerControlsVisible = true;
+  Timer? _controlsHideTimer;
+  static const Duration _controlsAutoHideDelay = Duration(seconds: 3);
   QuranPageTheme _pageTheme = QuranPageTheme.paper;
   Color? _customTextColor;
   Color? _customPageColor;
@@ -113,19 +115,43 @@ class _MushafScreenState extends State<MushafScreen> with TickerProviderStateMix
     _restorePageTheme();
     _restoreCustomColors();
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _scheduleControlsAutoHide());
   }
 
-  Future<void> _toggleReaderControls() async {
-    final show = !_readerControlsVisible;
-    if (mounted) setState(() => _readerControlsVisible = show);
+  void _scheduleControlsAutoHide() {
+    _controlsHideTimer?.cancel();
+    if (!_readerControlsVisible) return;
+    _controlsHideTimer = Timer(_controlsAutoHideDelay, () {
+      if (mounted) _setReaderControlsVisible(false);
+    });
+  }
+
+  Future<void> _setReaderControlsVisible(bool visible) async {
+    if (!mounted) return;
+    _controlsHideTimer?.cancel();
+    if (_readerControlsVisible != visible) {
+      setState(() => _readerControlsVisible = visible);
+    }
     await SystemChrome.setEnabledSystemUIMode(
-      show ? SystemUiMode.edgeToEdge : SystemUiMode.immersiveSticky,
+      visible ? SystemUiMode.edgeToEdge : SystemUiMode.immersiveSticky,
     );
+    if (visible) _scheduleControlsAutoHide();
+  }
+
+  Future<void> _toggleReaderControls() =>
+      _setReaderControlsVisible(!_readerControlsVisible);
+
+  bool _handleReaderScroll(ScrollNotification notification) {
+    if (notification is ScrollStartNotification && notification.dragDetails != null) {
+      if (_readerControlsVisible) _setReaderControlsVisible(false);
+    }
+    return false;
   }
 
   @override
   void dispose() {
     // Never leave system status/navigation bars hidden after exiting the reader.
+    _controlsHideTimer?.cancel();
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
     _livingPulse.dispose();
     _livingGlow.dispose();
@@ -562,10 +588,7 @@ class _MushafScreenState extends State<MushafScreen> with TickerProviderStateMix
       key: _scaffoldKey,
       backgroundColor: pageBackground,
       body: SafeArea(
-        child: GestureDetector(
-          behavior: HitTestBehavior.translucent,
-          onTap: _toggleReaderControls,
-          child: Stack(
+        child: Stack(
           children: [
             const Positioned.fill(
               child: MushafNebula(),
@@ -593,8 +616,11 @@ class _MushafScreenState extends State<MushafScreen> with TickerProviderStateMix
                     ],
                   );
                 },
-                child: RepaintBoundary(
-                  child: InteractiveViewer(
+                child: GestureDetector(
+                  behavior: HitTestBehavior.translucent,
+                  onTap: _toggleReaderControls,
+                  child: RepaintBoundary(
+                    child: InteractiveViewer(
                   key: _mushafViewportKey,
                   transformationController: _mushafZoomController,
                   panEnabled: _zoomMode,
@@ -603,7 +629,9 @@ class _MushafScreenState extends State<MushafScreen> with TickerProviderStateMix
                   maxScale: 3.0,
                   boundaryMargin: const EdgeInsets.all(120),
                   constrained: true,
-                  child: QuranPageView(
+                  child: NotificationListener<ScrollNotification>(
+                    onNotification: _handleReaderScroll,
+                    child: QuranPageView(
                   pageController: _pageController,
                   highlights: _highlights,
                   scrollDirection: Axis.horizontal,
@@ -697,25 +725,32 @@ class _MushafScreenState extends State<MushafScreen> with TickerProviderStateMix
                     _saveAyahCoordinate(surah, ayah, details.globalPosition);
                     _showAyahMenu(surah, ayah, details.globalPosition);
                   },
+                    ),
+                  ),
                   ),
                 ),
                 ),
               ),
             ),
-            if (_readerControlsVisible) _topOverlay(),
-            if (_readerControlsVisible)
-              Positioned(
-                top: 48,
-                right: 18,
-                child: _roundButton(
-                  icon: Icons.palette_outlined,
-                  onPressed: _showColorCustomizationSheet,
+            _topOverlay(),
+            Positioned(
+              top: 48,
+              right: 18,
+              child: AnimatedOpacity(
+                opacity: _readerControlsVisible ? 1 : 0,
+                duration: const Duration(milliseconds: 260),
+                child: IgnorePointer(
+                  ignoring: !_readerControlsVisible,
+                  child: _roundButton(
+                    icon: Icons.palette_outlined,
+                    onPressed: _showColorCustomizationSheet,
+                  ),
                 ),
               ),
-            if (_readerControlsVisible) _pageProgress(),
-            if (_readerControlsVisible) _bottomOverlay(),
+            ),
+            _pageProgress(),
+            _bottomOverlay(),
           ],
-          ),
         ),
       ),
     );
@@ -734,8 +769,12 @@ class _MushafScreenState extends State<MushafScreen> with TickerProviderStateMix
       top: 8,
       left: 18,
       right: 18,
-      child: IgnorePointer(
-        child: ValueListenableBuilder<int>(
+      child: AnimatedOpacity(
+        opacity: _readerControlsVisible ? 1 : 0,
+        duration: const Duration(milliseconds: 260),
+        child: IgnorePointer(
+          ignoring: !_readerControlsVisible,
+          child: ValueListenableBuilder<int>(
           valueListenable: _currentPage,
           builder: (_, page, __) {
             return Row(
@@ -752,6 +791,7 @@ class _MushafScreenState extends State<MushafScreen> with TickerProviderStateMix
               ],
             );
           },
+          ),
         ),
       ),
     );
@@ -764,10 +804,15 @@ class _MushafScreenState extends State<MushafScreen> with TickerProviderStateMix
       left: 22,
       right: 22,
       bottom: 56,
-      child: ValueListenableBuilder<int>(
-        valueListenable: _currentPage,
-        builder: (_, page, __) {
-          final maxPage = MushafSource.totalPages;
+      child: AnimatedOpacity(
+        opacity: _readerControlsVisible ? 1 : 0,
+        duration: const Duration(milliseconds: 260),
+        child: IgnorePointer(
+          ignoring: !_readerControlsVisible,
+          child: ValueListenableBuilder<int>(
+            valueListenable: _currentPage,
+            builder: (_, page, __) {
+              final maxPage = MushafSource.totalPages;
           return Material(
             color: Colors.transparent,
             child: Container(
@@ -818,7 +863,9 @@ class _MushafScreenState extends State<MushafScreen> with TickerProviderStateMix
               ),
             ),
           );
-        },
+            },
+          ),
+        ),
       ),
     );
   }
@@ -828,8 +875,13 @@ class _MushafScreenState extends State<MushafScreen> with TickerProviderStateMix
       bottom: 8,
       left: 18,
       right: 18,
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      child: AnimatedOpacity(
+        opacity: _readerControlsVisible ? 1 : 0,
+        duration: const Duration(milliseconds: 260),
+        child: IgnorePointer(
+          ignoring: !_readerControlsVisible,
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           _roundButton(
             icon: Icons.chevron_right_rounded,
@@ -890,8 +942,10 @@ class _MushafScreenState extends State<MushafScreen> with TickerProviderStateMix
           _roundButton(
             icon: Icons.chevron_left_rounded,
             onPressed: () => _goToPage(_currentPage.value + 1),
+            ),
+          ],
           ),
-        ],
+        ),
       ),
     );
   }
