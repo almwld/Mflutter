@@ -630,7 +630,8 @@ class _ZodiacObservatoryScreenState extends State<ZodiacObservatoryScreen> {
       }
     }
     return 'في القراءة التنجيمية التراثية: يرمز ${_planetArchetype(planet)} '
-        'عند مروره بموضوعات ${sign.themes}، مع تحديات رمزية مثل ${sign.balance}. '
+        'عند مروره ببرج ${sign.name} ذي عنصر ${sign.element} وحاكم تقليدي ${sign.ruler}. '
+        'موضوعات البرج: ${sign.themes}. التحديات الرمزية: ${sign.balance}. '
         'هذا تأويل ثقافي لا يثبت أثراً فيزيائياً ولا يتنبأ بحدث شخصي.';
   }
 
