@@ -881,6 +881,7 @@ class _ZodiacObservatoryScreenState extends State<ZodiacObservatoryScreen> {
                     painter: _ConstellationSkyPainter(
                       stars: stars, bodies: skyBodies, moonTrack: _moonTrackBodies,
                       moonTrackMansionIndices: _moonTrackMansionIndices,
+                      currentMansionIndex: _lunarMansionIndexFromBodies(_bodies, _time),
                       epochYear: _time.year + _time.difference(DateTime(_time.year)).inDays / 365.25,
                       selectedBodyId: _selectedSkyBodyId,
                       showBoundaries: _showIauBoundaries,
@@ -1431,13 +1432,14 @@ class _ConstellationSkyPainter extends CustomPainter {
   final List<CelestialBody> bodies;
   final List<CelestialBody> moonTrack;
   final List<int?> moonTrackMansionIndices;
+  final int? currentMansionIndex;
   final double epochYear;
   final String? selectedBodyId;
   final bool showBoundaries, showFigures, showLabels, showMansionAnchors;
 
   const _ConstellationSkyPainter({
     required this.stars, required this.bodies, required this.moonTrack,
-    required this.moonTrackMansionIndices,
+    required this.moonTrackMansionIndices, required this.currentMansionIndex,
     required this.epochYear, required this.selectedBodyId,
     required this.showBoundaries, required this.showFigures,
     required this.showLabels, required this.showMansionAnchors,
@@ -1513,6 +1515,13 @@ class _ConstellationSkyPainter extends CustomPainter {
         final p = _bodyPoint(currentMoon.first, size);
         canvas.drawCircle(p, 8, Paint()..color = const Color(0xFF72BFE8).withOpacity(.18));
         canvas.drawCircle(p, 5, Paint()..color = const Color(0xFF72BFE8)..style = PaintingStyle.stroke..strokeWidth = 1.6);
+        if (currentMansionIndex != null) {
+          final currentLabel = TextPainter(
+            text: TextSpan(text: 'م\${currentMansionIndex! + 1}', style: const TextStyle(color: Color(0xFFBDEBFF), fontSize: 9, fontWeight: FontWeight.bold)),
+            textDirection: TextDirection.rtl,
+          )..layout();
+          currentLabel.paint(canvas, p + const Offset(9, 5));
+        }
       }
     }
 
@@ -1574,7 +1583,7 @@ class _ConstellationSkyPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _ConstellationSkyPainter old) =>
-    old.stars != stars || old.bodies != bodies || old.moonTrack != moonTrack || old.moonTrackMansionIndices != moonTrackMansionIndices ||
+    old.stars != stars || old.bodies != bodies || old.moonTrack != moonTrack || old.moonTrackMansionIndices != moonTrackMansionIndices || old.currentMansionIndex != currentMansionIndex ||
     old.epochYear != epochYear || old.selectedBodyId != selectedBodyId ||
     old.showBoundaries != showBoundaries || old.showFigures != showFigures ||
     old.showLabels != showLabels || old.showMansionAnchors != showMansionAnchors;
