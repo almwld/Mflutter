@@ -24,13 +24,15 @@ class _MushafVariantScreenState extends State<MushafVariantScreen> {
   MushafVariantMode _mode = MushafVariantMode.kufi;
 
   static const _paper = Color(0xFFF8F1E4);
-  Color get _pageBackground => QuranPageThemeService.background(_pageTheme);
-  Color get _pageTextColor => QuranPageThemeService.text(_pageTheme);
+  Color get _pageBackground => _customPageColor ?? QuranPageThemeService.background(_pageTheme);
+  Color get _pageTextColor => _customTextColor ?? QuranPageThemeService.text(_pageTheme);
   Color get _headerInk => _pageTheme == QuranPageTheme.paper
       ? const Color(0xFF241A12)
       : _pageTextColor;
   QuranPageTheme _pageTheme = QuranPageTheme.paper;
   bool _systemBarsVisible = false;
+  Color? _customTextColor;
+  Color? _customPageColor;
 
   Future<void> _setImmersiveMode(bool immersive) async {
     await SystemChrome.setEnabledSystemUIMode(
@@ -50,11 +52,20 @@ class _MushafVariantScreenState extends State<MushafVariantScreen> {
     _controller = PageController(initialPage: _page - 1);
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
     _restorePageTheme();
+    _restoreCustomColors();
   }
 
   Future<void> _restorePageTheme() async {
     final theme = await QuranPageThemeService.load();
     if (mounted) setState(() => _pageTheme = theme);
+  }
+
+  Future<void> _restoreCustomColors() async {
+    final colors = await QuranPageThemeService.loadCustomColors();
+    if (mounted) setState(() {
+      _customTextColor = colors.$1;
+      _customPageColor = colors.$2;
+    });
   }
 
   @override
