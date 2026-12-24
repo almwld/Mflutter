@@ -5,6 +5,33 @@ enum QuranPageTheme { paper, black, navy, deepGreen, pearl, amber }
 
 class QuranPageThemeService {
   static const _key = 'quran.page_theme';
+  static const _textColorKey = 'quran.custom_text_color';
+  static const _pageColorKey = 'quran.custom_page_color';
+
+  static Future<(Color?, Color?)> loadCustomColors() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final text = prefs.getInt(_textColorKey);
+      final page = prefs.getInt(_pageColorKey);
+      return (text == null ? null : Color(text), page == null ? null : Color(page));
+    } catch (error) {
+      debugPrint('QuranPageThemeService: could not load custom colors: $error');
+      return (null, null);
+    }
+  }
+
+  static Future<void> saveCustomColor({required bool textColor, required Color color}) async {
+    final prefs = await SharedPreferences.getInstance();
+    final key = textColor ? _textColorKey : _pageColorKey;
+    final saved = await prefs.setInt(key, color.value);
+    if (!saved) throw StateError('تعذر حفظ اللون المحدد محليًا.');
+  }
+
+  static Future<void> clearCustomColors() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove(_textColorKey);
+    await prefs.remove(_pageColorKey);
+  }
 
   static Future<QuranPageTheme> load() async {
     try {
