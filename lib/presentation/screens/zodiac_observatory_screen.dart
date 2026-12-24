@@ -138,6 +138,20 @@ class _ZodiacObservatoryScreenState extends State<ZodiacObservatoryScreen> {
     return (degrees ~/ 30) % 12;
   }
 
+  double _eclipticLongitude(CelestialBody body) {
+    const epsilon = 23.4392917 * math.pi / 180;
+    return math.atan2(
+      math.sin(body.rightAscensionRadians) * math.cos(epsilon) +
+          math.tan(body.declinationRadians) * math.sin(epsilon),
+      math.cos(body.rightAscensionRadians),
+    );
+  }
+
+  double _angularSeparation(double first, double second) {
+    final difference = ((first - second) * 180 / math.pi).abs() % 360;
+    return difference > 180 ? 360 - difference : difference;
+  }
+
   int _planetaryHourIndex(DateTime localTime) {
     final date = DateTime(localTime.year, localTime.month, localTime.day);
     final dayOfYear = date.difference(DateTime(date.year)).inDays + 1;
@@ -334,6 +348,28 @@ class _ZodiacObservatoryScreenState extends State<ZodiacObservatoryScreen> {
 
   Widget _assistantView(List<CelestialBody> planets) {
     final entries = planets.map((b) => '${b.nameAr}: ارتفاع ${b.altitude.toStringAsFixed(1)}°، سمت ${b.azimuth.toStringAsFixed(1)}°').join('\n');
+    final aspectLines = <String>[];
+    const aspectTargets = <(double, String)>[
+      (0, 'اقتران'), (60, 'تسديس'), (90, 'تربيع'),
+      (120, 'تثليث'), (180, 'مقابلة'),
+    ];
+    for (var i = 0; i < planets.length; i++) {
+      for (var j = i + 1; j < planets.length; j++) {
+        final separation = _angularSeparation(
+          _eclipticLongitude(planets[i]), _eclipticLongitude(planets[j]),
+        );
+        for (final target in aspectTargets) {
+          final orb = (separation - target.$1).abs();
+          if (orb <= 6) {
+            aspectLines.add(
+              '${planets[i].nameAr} — ${planets[j].nameAr}: ${target.$2} '
+              '(${separation.toStringAsFixed(1)}°، هامش ${orb.toStringAsFixed(1)}°)',
+            );
+            break;
+          }
+        }
+      }
+    }
     return ListView(padding: const EdgeInsets.all(16), children: [
       const Text('المساعد الفلكي', style: TextStyle(color: _gold, fontSize: 22, fontWeight: FontWeight.bold)),
       const SizedBox(height: 8),
@@ -345,6 +381,11 @@ class _ZodiacObservatoryScreenState extends State<ZodiacObservatoryScreen> {
         Text(entries.isEmpty ? 'لا توجد بيانات.' : entries, style: const TextStyle(color: Colors.white70, height: 1.8, fontSize: 12)),
       ])),
       const SizedBox(height: 12),
+      _panel(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const Text('الاتصالات المرصودة الآن', style: TextStyle(color: _gold, fontWeight: FontWeight.bold)),
+        const SizedBox(height: 8),
+        Text(aspectLines.isEmpty ? 'لا توجد اتصالات ضمن هامش 6 درجات في اللحظة المختارة.' : aspectLines.join('\\n'), style: const TextStyle(color: Colors.white70, height: 1.8, fontSize: 12)),
+      ])),
       _panel(child: const Text('كيف تُقرأ الاتصالات؟\nالاقتران: تقارب ظاهري في الطول الكسوفي.\nالتثليث: زاوية تقارب 120°.\nالتربيع: زاوية تقارب 90°.\nالمقابلة: زاوية تقارب 180°.\nهذه زوايا هندسية بين اتجاهات الرصد، ولا تعني تأثيراً فيزيائياً مثبتاً على حياة الإنسان.', style: TextStyle(color: Colors.white70, fontSize: 12, height: 1.8))),
     ]);
   }
