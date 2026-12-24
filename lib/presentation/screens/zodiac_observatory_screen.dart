@@ -7,6 +7,7 @@ import 'package:geolocator/geolocator.dart';
 
 import '../../models/celestial_body.dart';
 import '../../services/astronomy_service.dart';
+import '../../services/planetary_alert_service.dart';
 
 const _zodiac = <_Sign>[
   _Sign('الحمل', 'Aries', '♈', 'النار', 'المريخ', 'المبادرة والشجاعة والبدايات', 'اندفاع سريع؛ يفيده التمهّل ومراجعة الأولويات.'),
@@ -48,6 +49,9 @@ class _ZodiacObservatoryScreenState extends State<ZodiacObservatoryScreen> {
   double _latitude = 15.3694;
   double _longitude = 44.1910;
   bool _locating = false;
+  bool _alertsEnabled = false;
+  bool _schedulingAlerts = false;
+  int _scheduledAlertCount = 0;
   int _tab = 0;
   int _selectedSign = 0;
   Timer? _ticker;
@@ -100,6 +104,12 @@ class _ZodiacObservatoryScreenState extends State<ZodiacObservatoryScreen> {
       );
       if (!mounted) return;
       setState(() { _latitude = p.latitude; _longitude = p.longitude; _recalculate(); });
+      if (_alertsEnabled) {
+        final count = await PlanetaryAlertService.scheduleIngresses(
+          _findUpcomingIngresses(DateTime.now()),
+        );
+        if (mounted) setState(() => _scheduledAlertCount = count);
+      }
     } catch (e) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر تحديد الموقع: $e')));
     } finally {
@@ -125,6 +135,97 @@ class _ZodiacObservatoryScreenState extends State<ZodiacObservatoryScreen> {
           duration: const Duration(seconds: 5),
         ));
     }
+  }
+
+  Future<void> _toggleIngressAlerts() async {
+    if (_alertsEnabled) {
+      await PlanetaryAlertService.cancelAll();
+      if (mounted) {
+        setState(() {
+          _alertsEnabled = false;
+          _scheduledAlertCount = 0;
+        });
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('تم إيقاف تنبيهات عبور الكواكب')),
+        );
+      }
+      return;
+    }
+
+    setState(() => _schedulingAlerts = true);
+    try {
+      final granted =
+          await PlanetaryAlertService.initializeAndRequestPermission();
+      if (!granted) {
+        throw StateError('لم يتم منح إذن الإشعارات');
+      }
+      final events = _findUpcomingIngresses(DateTime.now());
+      final count = await PlanetaryAlertService.scheduleIngresses(events);
+      if (!mounted) return;
+      setState(() {
+        _alertsEnabled = true;
+        _scheduledAlertCount = count;
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('تمت جدولة $count تنبيهاً للعبور خلال 45 يوماً')),
+      );
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('تعذر تفعيل التنبيهات: $error')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _schedulingAlerts = false);
+    }
+  }
+
+  List<PlanetaryIngressAlert> _findUpcomingIngresses(DateTime start) {
+    const horizonHours = 24 * 45;
+    const stepHours = 6;
+    var intervalStart = start.toUtc();
+    var currentSigns = _planetSigns(intervalStart);
+    final alerts = <PlanetaryIngressAlert>[];
+
+    for (var elapsed = stepHours;
+        elapsed <= horizonHours;
+        elapsed += stepHours) {
+      final intervalEnd = start.toUtc().add(Duration(hours: elapsed));
+      final nextSigns = _planetSigns(intervalEnd);
+      for (final entry in nextSigns.entries) {
+        final oldSign = currentSigns[entry.key];
+        if (oldSign == null || oldSign == entry.value) continue;
+
+        var left = intervalStart;
+        var right = intervalEnd;
+        while (right.difference(left).inSeconds > 60) {
+          final midpoint = left.add(
+            Duration(seconds: right.difference(left).inSeconds ~/ 2),
+          );
+          final midpointSign = _planetSigns(midpoint)[entry.key];
+          if (midpointSign == oldSign) {
+            left = midpoint;
+          } else {
+            right = midpoint;
+          }
+        }
+
+        final planet = _planetNames[entry.key] ?? entry.key;
+        final sign = _zodiac[entry.value].name;
+        alerts.add(PlanetaryIngressAlert(
+          title: 'عبور $planet إلى برج $sign',
+          body: 'موعد العبور المحسوب فلكياً: '
+              '${right.toLocal().toString().substring(0, 16)}. '
+              'هذا وصف لموضع سماوي، وليس تنبؤاً بأحداث شخصية.',
+          at: right,
+        ));
+      }
+      intervalStart = intervalEnd;
+      currentSigns = nextSigns;
+    }
+
+    alerts.sort((a, b) => a.at.compareTo(b.at));
+    return alerts;
   }
 
   Map<String, int> _planetSigns(DateTime time) {
@@ -241,7 +342,16 @@ class _ZodiacObservatoryScreenState extends State<ZodiacObservatoryScreen> {
       appBar: AppBar(
         backgroundColor: _bg, foregroundColor: Colors.white,
         title: const Text('مرصد الكواكب والأبراج'),
-        actions: [IconButton(onPressed: _locating ? null : _locate, icon: _locating ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.my_location))],
+        actions: [
+          IconButton(
+            tooltip: _alertsEnabled ? 'إيقاف تنبيهات العبور' : 'تفعيل تنبيهات العبور',
+            onPressed: _schedulingAlerts ? null : _toggleIngressAlerts,
+            icon: _schedulingAlerts
+                ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                : Icon(_alertsEnabled ? Icons.notifications_active : Icons.notifications_none),
+          ),
+          IconButton(onPressed: _locating ? null : _locate, icon: _locating ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.my_location)),
+        ],
       ),
       body: Column(children: [
         _tabs(),
@@ -462,6 +572,17 @@ class _ZodiacObservatoryScreenState extends State<ZodiacObservatoryScreen> {
       const Text('المساعد الفلكي', style: TextStyle(color: _gold, fontSize: 22, fontWeight: FontWeight.bold)),
       const SizedBox(height: 8),
       _panel(child: const Text('ملخص آلي من البيانات المحلية المحسوبة. يشرح الظواهر والرموز التراثية ولا يقدّم تنبؤات مؤكدة بالأحداث أو الصحة أو المال أو العلاقات.', style: TextStyle(color: Colors.white60, fontSize: 12, height: 1.6))),
+      const SizedBox(height: 12),
+      _panel(child: Row(children: [
+        const Icon(Icons.notifications_active_outlined, color: _gold),
+        const SizedBox(width: 10),
+        Expanded(child: Text(
+          _alertsEnabled
+              ? 'تنبيهات الخلفية مفعلة: $_scheduledAlertCount حدثاً مجدولاً خلال 45 يوماً.'
+              : 'تنبيهات العبور غير مفعلة. استخدم رمز الجرس أعلى الشاشة لجدولة الانتقالات القادمة.',
+          style: const TextStyle(color: Colors.white70, fontSize: 11, height: 1.5),
+        )),
+      ])),
       const SizedBox(height: 12),
       _panel(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         const Text('بيانات السماء الحالية', style: TextStyle(color: _gold, fontWeight: FontWeight.bold)),
