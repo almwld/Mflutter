@@ -1,28 +1,17 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="620" viewBox="0 0 1600 620">
-  <title>MudabbirOld — first four dotless master skeleton studies</title>
-  <desc>Original interpretive vector studies for alif, beh, teh and theh. These are design drafts, not direct manuscript tracings.</desc>
-  <rect width="1600" height="620" fill="#eadfca"/>
-  <rect x="34" y="34" width="1532" height="552" rx="8" fill="none" stroke="#9b8768" stroke-width="2"/>
-  <g fill="#201b15" stroke="#201b15" stroke-linecap="square" stroke-linejoin="miter">
-    <!-- Alif: right-joining, isolated master -->
-    <path d="M190 455 L218 455 L218 180 L198 145 L178 180 L178 455 Z"/>
-    <path d="M165 455 L235 455 L235 478 L165 478 Z"/>
-    <!-- Beh-family shared undotted body: broad low bowl with raised terminals -->
-    <path d="M470 300 L505 300 L505 395 L550 430 L760 430 L805 395 L805 300 L840 300 L840 405 L780 470 L535 470 L470 405 Z"/>
-    <path d="M470 300 L505 300 L505 395 L470 395 Z"/>
-    <path d="M805 395 L840 395 L840 300 L805 300 Z"/>
-    <!-- The same body is repeated for visual comparison; dots intentionally omitted -->
-    <path d="M1000 300 L1035 300 L1035 395 L1080 430 L1290 430 L1335 395 L1335 300 L1370 300 L1370 405 L1310 470 L1065 470 L1000 405 Z"/>
-    <path d="M1000 300 L1035 300 L1035 395 L1000 395 Z"/>
-    <path d="M1335 395 L1370 395 L1370 300 L1335 300 Z"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="520" viewBox="0 0 1400 520" role="img" aria-labelledby="title desc">
+  <title id="title">MudabbirOld — withdrawn geometric placeholder sheet</title>
+  <desc id="desc">The previous geometric shapes are explicitly withdrawn. This sheet contains no glyph outlines and must not be used as a font source.</desc>
+  <rect width="1400" height="520" fill="#eee5d4"/>
+  <rect x="28" y="28" width="1344" height="464" rx="5" fill="none" stroke="#8d3027" stroke-width="3"/>
+  <g fill="#64231e" font-family="serif" text-anchor="middle">
+    <text x="700" y="115" font-size="42">MudabbirOld — دراسة مرفوضة</text>
+    <text x="700" y="175" font-size="28">WITHDRAWN: GEOMETRIC PLACEHOLDERS ARE NOT GLYPHS</text>
   </g>
-  <g fill="#6d5740" font-family="serif" font-size="28" text-anchor="middle">
-    <text x="205" y="535">ا — ALIF</text>
-    <text x="655" y="535">ب — BEH BODY</text>
-    <text x="1185" y="535">ت / ث — SHARED BODY</text>
+  <g fill="#30271e" font-family="sans-serif" text-anchor="middle" font-size="22">
+    <text x="700" y="255">الأشكال السابقة مستطيلات وأقواس هندسية مصطنعة، وليست مسارات خطية كوفية.</text>
+    <text x="700" y="300">لا تُستخدم هذه اللوحة في بناء الخط أو في أي معاينة للمصحف.</text>
+    <text x="700" y="365">الحالة الحالية: لا توجد حدود حروف معتمدة في هذه اللوحة.</text>
+    <text x="700" y="405">يبدأ الرسم الصحيح من قصاصات المخطوط، ثم تتبّع يدوي موثّق لكل شكل سياقي.</text>
   </g>
-  <g fill="#8b765b" font-family="sans-serif" font-size="17">
-    <text x="72" y="82">MASTER SKELETON STUDY · VERSION 01 · DOTS SEPARATED</text>
-    <text x="72" y="112">Interpretive geometry for review; not a historical facsimile or approved font outline.</text>
-  </g>
+  <path d="M180 445 L1220 445" stroke="#8d3027" stroke-width="2"/>
 </svg>
