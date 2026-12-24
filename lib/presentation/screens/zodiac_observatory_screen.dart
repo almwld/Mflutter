@@ -902,7 +902,8 @@ class _ZodiacObservatoryScreenState extends State<ZodiacObservatoryScreen> {
                         final lengthSquared = delta.dx * delta.dx + delta.dy * delta.dy;
                         if (lengthSquared == 0) continue;
                         final projection = (((point.dx - a.dx) * delta.dx +
-                          (point.dy - a.dy) * delta.dy) / lengthSquared).clamp(0.0, 1.0);
+                          (point.dy - a.dy) * delta.dy) / lengthSquared)
+                          .clamp(0.0, 1.0).toDouble();
                         final closest = a + delta * projection;
                         final distance = (point - closest).distance;
                         if (distance < nearestLineDistance) {
