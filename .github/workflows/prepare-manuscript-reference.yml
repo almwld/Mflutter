@@ -1,0 +1,49 @@
+name: Prepare historical Kufic manuscript reference
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: manuscript-reference-{{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  prepare-reference:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout selected recovery branch
+        uses: actions/checkout@v4
+        with:
+          ref: recovery/unified-three-months-2026-12-16
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install image-processing dependencies
+        run: python -m pip install --disable-pip-version-check -r tooling/fonts/reference-requirements.txt
+
+      - name: Download and prepare verified folio
+        run: |
+          python tooling/fonts/prepare_manuscript_reference.py
+          test -s tooling/fonts/reference_work/david_folio.jpg
+          test -s tooling/fonts/reference_work/david_early_kufic/manifest.json
+
+      - name: Package research material
+        run: |
+          cd tooling/fonts
+          zip -r ../../historical-kufic-reference.zip reference_work
+
+      - name: Upload reference archive
+        uses: actions/upload-artifact@v4
+        with:
+          name: historical-kufic-reference
+          path: historical-kufic-reference.zip
+          if-no-files-found: error
+          retention-days: 14
