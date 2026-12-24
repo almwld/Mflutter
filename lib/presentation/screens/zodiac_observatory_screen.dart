@@ -60,26 +60,13 @@ class _ZodiacObservatoryScreenState extends State<ZodiacObservatoryScreen> {
     super.initState();
     _recalculate();
     _ticker = Timer.periodic(const Duration(minutes: 1), (_) {
-      final old = _time;
+      final previous = _time;
       final next = DateTime.now().add(Duration(minutes: (_simulationOffsetHours * 60).round()));
       setState(() {
         _time = next;
         _recalculate();
       });
-      final before = _planetSigns(old);
-      final after = _planetSigns(next);
-      for (final entry in after.entries) {
-        if (before[entry.key] != entry.value) {
-          final key = '${entry.key}:${entry.value}';
-          if (_lastTransition != key && mounted) {
-            _lastTransition = key;
-            ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-              content: Text('عبور ${_planetNames[entry.key] ?? entry.key} إلى برج ${_zodiac[entry.value].name}'),
-              duration: const Duration(seconds: 5),
-            ));
-          }
-        }
-      }
+      _announceTransitions(previous, next);
     });
   }
 
@@ -116,6 +103,26 @@ class _ZodiacObservatoryScreenState extends State<ZodiacObservatoryScreen> {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر تحديد الموقع: $e')));
     } finally {
       if (mounted) setState(() => _locating = false);
+    }
+  }
+
+  void _announceTransitions(DateTime previous, DateTime next) {
+    if (!mounted || !next.isAfter(previous)) return;
+    final before = _planetSigns(previous);
+    final after = _planetSigns(next);
+    for (final entry in after.entries) {
+      if (before[entry.key] == entry.value) continue;
+      final key = '${entry.key}:${entry.value}';
+      if (_lastTransition == key) continue;
+      _lastTransition = key;
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(
+          content: Text(
+            'عبور ${_planetNames[entry.key] ?? entry.key} إلى برج ${_zodiac[entry.value].name}',
+          ),
+          duration: const Duration(seconds: 5),
+        ));
     }
   }
 
@@ -162,8 +169,12 @@ class _ZodiacObservatoryScreenState extends State<ZodiacObservatoryScreen> {
     final equationMinutes = 9.87 * math.sin(2 * b) - 7.53 * math.cos(b) - 1.5 * math.sin(b);
     final declination = 0.4091 * math.sin(2 * math.pi * (dayOfYear - 81) / 365);
     final lat = _latitude * math.pi / 180;
-    final cosHourAngle = ((math.cos(90.833 * math.pi / 180) - math.sin(lat) * math.sin(declination)) /
-        (math.cos(lat) * math.cos(declination))).clamp(-1.0, 1.0);
+    final denominator = math.cos(lat) * math.cos(declination);
+    if (denominator.abs() < 1e-10) return -1;
+    final cosHourAngle = (math.cos(90.833 * math.pi / 180) -
+        math.sin(lat) * math.sin(declination)) / denominator;
+    // Do not manufacture a sunrise/sunset by clamping polar-day/night cases.
+    if (cosHourAngle < -1 || cosHourAngle > 1) return -1;
     final hourAngleDegrees = math.acos(cosHourAngle) * 180 / math.pi;
     final solarNoon = 720 - 4 * _longitude - equationMinutes + date.timeZoneOffset.inMinutes;
     final sunrise = solarNoon - 4 * hourAngleDegrees;
@@ -275,12 +286,14 @@ class _ZodiacObservatoryScreenState extends State<ZodiacObservatoryScreen> {
             onPressed: _simulationTimer == null ? () {
               _simulationTimer = Timer.periodic(const Duration(seconds: 1), (_) {
                 if (!mounted) return;
+                final previous = _time;
                 setState(() {
                   _simulationOffsetHours += 1;
                   if (_simulationOffsetHours > 720) _simulationOffsetHours = -720;
                   _time = DateTime.now().add(Duration(minutes: (_simulationOffsetHours * 60).round()));
                   _recalculate();
                 });
+                _announceTransitions(previous, _time);
               });
               setState(() {});
             } : null,
@@ -381,17 +394,18 @@ class _ZodiacObservatoryScreenState extends State<ZodiacObservatoryScreen> {
   Widget _clockView() {
     final now = _time;
     final planetaryHour = _planetaryHourIndex(now);
-    final ruler = _chaldean[planetaryHour];
+    final ruler = planetaryHour < 0 ? null : _chaldean[planetaryHour];
     return ListView(padding: const EdgeInsets.all(16), children: [
       const Text('الساعة الكوكبية', style: TextStyle(color: _gold, fontSize: 22, fontWeight: FontWeight.bold)),
       const SizedBox(height: 8),
       _panel(child: Column(children: [
         const Text('الكوكب الحاكم — محسوب من الشروق والغروب محلياً', style: TextStyle(color: Colors.white54)),
         const SizedBox(height: 10),
-        Text(ruler, style: const TextStyle(color: _gold, fontSize: 32, fontWeight: FontWeight.bold)),
+        Text(ruler ?? 'غير متاحة عند غياب الشروق أو الغروب', textAlign: TextAlign.center, style: const TextStyle(color: _gold, fontSize: 20, fontWeight: FontWeight.bold)),
         Text(now.toLocal().toString().substring(0, 16), style: const TextStyle(color: Colors.white70)),
         const SizedBox(height: 5),
-        Text('الساعة الكوكبية رقم ${planetaryHour + 1} من 24', style: const TextStyle(color: Colors.white54, fontSize: 11)),
+        if (planetaryHour >= 0)
+          Text('الساعة الكوكبية رقم ${planetaryHour + 1} من 24', style: const TextStyle(color: Colors.white54, fontSize: 11)),
       ])),
       const SizedBox(height: 12),
       _panel(child: const Text('تُقدّر أوقات الشروق والغروب بخوارزمية شمسية قياسية مع تصحيح الانكسار عند الأفق، ثم تُقسم الفترتان إلى 12 ساعة نهارية و12 ليلية وفق ترتيب الكواكب التقليدي. قرب الدائرة القطبية قد لا تكون النتيجة صالحة.', style: TextStyle(color: Colors.white60, fontSize: 12, height: 1.7))),
