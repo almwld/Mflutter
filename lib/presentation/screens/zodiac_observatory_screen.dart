@@ -50,6 +50,8 @@ class _ZodiacObservatoryScreenState extends State<ZodiacObservatoryScreen> {
   int _tab = 0;
   int _selectedSign = 0;
   Timer? _ticker;
+  Timer? _simulationTimer;
+  double _simulationOffsetHours = 0;
   String? _lastTransition;
   List<CelestialBody> _bodies = const [];
 
@@ -59,7 +61,7 @@ class _ZodiacObservatoryScreenState extends State<ZodiacObservatoryScreen> {
     _recalculate();
     _ticker = Timer.periodic(const Duration(minutes: 1), (_) {
       final old = _time;
-      final next = DateTime.now();
+      final next = DateTime.now().add(Duration(minutes: (_simulationOffsetHours * 60).round()));
       setState(() {
         _time = next;
         _recalculate();
@@ -84,6 +86,7 @@ class _ZodiacObservatoryScreenState extends State<ZodiacObservatoryScreen> {
   @override
   void dispose() {
     _ticker?.cancel();
+    _simulationTimer?.cancel();
     super.dispose();
   }
 
@@ -256,7 +259,58 @@ class _ZodiacObservatoryScreenState extends State<ZodiacObservatoryScreen> {
       _panel(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         const Text('محاكاة الزمن', style: TextStyle(color: _gold, fontSize: 15, fontWeight: FontWeight.bold)),
         Text(_time.toLocal().toString().substring(0, 16), style: const TextStyle(color: Colors.white70)),
-        Slider(value: _time.difference(DateTime.now()).inHours.toDouble().clamp(-720.0, 720.0).toDouble(), min: -720, max: 720, onChanged: (v) => setState(() { _time = DateTime.now().add(Duration(hours: v.round())); _recalculate(); })),
+        Slider(
+          value: _simulationOffsetHours.clamp(-720.0, 720.0),
+          min: -720, max: 720, divisions: 1440,
+          label: '${_simulationOffsetHours.toStringAsFixed(1)} ساعة',
+          onChanged: (v) => setState(() {
+            _simulationOffsetHours = v;
+            _time = DateTime.now().add(Duration(minutes: (v * 60).round()));
+            _recalculate();
+          }),
+        ),
+        Row(children: [
+          IconButton(
+            tooltip: 'تشغيل المحاكاة',
+            onPressed: _simulationTimer == null ? () {
+              _simulationTimer = Timer.periodic(const Duration(seconds: 1), (_) {
+                if (!mounted) return;
+                setState(() {
+                  _simulationOffsetHours += 1;
+                  if (_simulationOffsetHours > 720) _simulationOffsetHours = -720;
+                  _time = DateTime.now().add(Duration(minutes: (_simulationOffsetHours * 60).round()));
+                  _recalculate();
+                });
+              });
+              setState(() {});
+            } : null,
+            icon: const Icon(Icons.play_arrow, color: _gold),
+          ),
+          IconButton(
+            tooltip: 'إيقاف المحاكاة',
+            onPressed: _simulationTimer == null ? null : () {
+              _simulationTimer?.cancel();
+              _simulationTimer = null;
+              setState(() {});
+            },
+            icon: const Icon(Icons.pause, color: Colors.white70),
+          ),
+          IconButton(
+            tooltip: 'العودة إلى الوقت الحالي',
+            onPressed: () {
+              _simulationTimer?.cancel();
+              _simulationTimer = null;
+              setState(() {
+                _simulationOffsetHours = 0;
+                _time = DateTime.now();
+                _recalculate();
+              });
+            },
+            icon: const Icon(Icons.restart_alt, color: Colors.white70),
+          ),
+          const Spacer(),
+          Text(_simulationTimer == null ? 'متوقفة' : 'تتحرك ساعة كل ثانية', style: const TextStyle(color: Colors.white54, fontSize: 11)),
+        ]),
       ])),
       const SizedBox(height: 18),
       const Text('المواضع المدارية الدقيقة في المرصد الرئيسي تعتمد على حسابات Meeus وVSOP87. هذه اللوحة تقدم تصوراً بصرياً منفصلاً ولا تدّعي عرض صور فضائية حقيقية.', style: TextStyle(color: Colors.white38, fontSize: 11, height: 1.6)),
