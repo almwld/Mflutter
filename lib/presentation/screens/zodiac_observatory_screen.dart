@@ -405,7 +405,7 @@ class _ZodiacWheelPainter extends CustomPainter {
     for (var i = 0; i < 12; i++) {
       final start = -math.pi / 2 + i * math.pi / 6;
       final rect = Rect.fromCircle(center: c, radius: r);
-      canvas.drawArc(rect, start, math.pi / 6, true, Paint()..color = i == selected ? const Color(0xFF8D7442).withOpacity(.6) : const Color(0xFF23334A)..style = PaintingStyle.fill);
+      final sectorPaint = Paint()..color = i == selected ? const Color(0xFF8D7442).withOpacity(.6) : const Color(0xFF23334A);\n      sectorPaint.style = PaintingStyle.fill;\n      canvas.drawArc(rect, start, math.pi / 6, true, sectorPaint);
       final a = start + math.pi / 12;
       final tp = TextPainter(text: TextSpan(text: _zodiac[i].glyph, style: TextStyle(fontSize: 21, color: i == selected ? const Color(0xFFFFE1A0) : Colors.white70)), textDirection: TextDirection.ltr)..layout();
       tp.paint(canvas, Offset(c.dx + math.cos(a) * r * .72 - tp.width / 2, c.dy + math.sin(a) * r * .72 - tp.height / 2));
