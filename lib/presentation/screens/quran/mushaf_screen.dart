@@ -224,6 +224,19 @@ class _MushafScreenState extends State<MushafScreen> with TickerProviderStateMix
                   _chooseCustomColor(textColor: false);
                 },
               ),
+              ListTile(
+                leading: const CircleAvatar(
+                  backgroundColor: Color(0xFFF8F1E4),
+                  child: Icon(Icons.auto_awesome_rounded, color: Color(0xFF8C6A2D)),
+                ),
+                title: const Text('المظاهر الجاهزة'),
+                subtitle: const Text('ورقي، أسود، كحلي، أخضر، لؤلؤي وعنبر'),
+                trailing: const Icon(Icons.chevron_left_rounded),
+                onTap: () {
+                  Navigator.pop(sheetContext);
+                  _showPageThemePicker();
+                },
+              ),
               TextButton.icon(
                 onPressed: () async {
                   setState(() {
@@ -290,8 +303,13 @@ class _MushafScreenState extends State<MushafScreen> with TickerProviderStateMix
                       ? const Icon(Icons.check_circle, color: Color(0xFF8C6A2D))
                       : null,
                   onTap: () async {
-                    setState(() => _pageTheme = theme);
+                    setState(() {
+                      _pageTheme = theme;
+                      _customTextColor = null;
+                      _customPageColor = null;
+                    });
                     await QuranPageThemeService.save(theme);
+                    await QuranPageThemeService.clearCustomColors();
                     if (sheetContext.mounted) Navigator.pop(sheetContext);
                   },
                 ),
