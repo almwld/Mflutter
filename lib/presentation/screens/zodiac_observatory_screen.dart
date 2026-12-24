@@ -82,6 +82,7 @@ class _ZodiacObservatoryScreenState extends State<ZodiacObservatoryScreen> {
   bool _showStarLabels = true;
   bool _showMansionAnchors = true;
   DateTime? _moonTrackEpochDay;
+  DateTime? _lastSkyTrackBuildAt;
   List<CelestialBody> _moonTrackBodies = const [];
   List<int?> _moonTrackMansionIndices = const [];
   Map<String, List<CelestialBody>> _skyTrajectoryBodies = const {};
@@ -126,8 +127,12 @@ class _ZodiacObservatoryScreenState extends State<ZodiacObservatoryScreen> {
       }
     }
     final epochDay = DateTime.utc(_time.year, _time.month, _time.day);
-    if (_moonTrackEpochDay != epochDay) {
+    final wallNow = DateTime.now();
+    final refreshSkyTracks = _moonTrackEpochDay != epochDay &&
+      (_lastSkyTrackBuildAt == null || wallNow.difference(_lastSkyTrackBuildAt!) >= const Duration(seconds: 30) || _moonTrackBodies.isEmpty);
+    if (refreshSkyTracks) {
       _moonTrackEpochDay = epochDay;
+      _lastSkyTrackBuildAt = wallNow;
       final track = <CelestialBody>[];
       final mansionIndices = <int?>[];
       final skyTracks = <String, List<CelestialBody>>{};
@@ -168,7 +173,7 @@ class _ZodiacObservatoryScreenState extends State<ZodiacObservatoryScreen> {
         locationSettings: const LocationSettings(accuracy: LocationAccuracy.medium, timeLimit: Duration(seconds: 12)),
       );
       if (!mounted) return;
-      setState(() { _latitude = p.latitude; _longitude = p.longitude; _moonTrackEpochDay = null; _recalculate(); });
+      setState(() { _latitude = p.latitude; _longitude = p.longitude; _moonTrackEpochDay = null; _lastSkyTrackBuildAt = null; _recalculate(); });
       if (_alertsEnabled) {
         final events = _findUpcomingIngresses(DateTime.now());
         final count = await PlanetaryAlertService.scheduleIngresses(events);
