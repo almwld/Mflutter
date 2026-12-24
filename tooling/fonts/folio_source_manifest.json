@@ -19,7 +19,24 @@
     "commons_file_page": "https://commons.wikimedia.org/wiki/File:Parchment_leaf_from_a_copy_of_the_Quran_written_in_early_Kufic_script,_Syria,_early_8th_century,_ufa_in_AH_75_(695),_The_David_Collection,_Copenhagen_(35599513863).jpg",
     "image_sha1": "849f734baf0cd70f1998ffcf7b0081d0df85383f",
     "acquisition_status": "source_verified_online; binary_download_blocked_in_current_execution_environment",
-    "download_note": "The Commons page confirms the 4000x3923 original and CC BY 2.0. The working container has no DNS/network access to upload.wikimedia.org, so no pixel-level crop or glyph trace has been produced."
+    "download_note": "The Commons page confirms the 4000x3923 original and CC BY 2.0. The working container has no DNS/network access to upload.wikimedia.org, so no pixel-level crop or glyph trace has been produced.",
+    "companion_reference": {
+      "institution": "The David Collection, Copenhagen",
+      "accession": "26/2003",
+      "description": "Companion early-Kufic parchment image from the same accession/manuscript group; do not assume it is the reverse of the primary photographed leaf without catalogue confirmation.",
+      "source_page": "https://commons.wikimedia.org/wiki/File:Parchment_leaf_from_a_copy_of_the_Quran_written_in_early_Kufic_script,_Syria,_early_8th_century,_ufa_in_AH_75_(694),_The_David_Collection,_Copenhagen_(36239419192).jpg",
+      "original_file_url": "https://upload.wikimedia.org/wikipedia/commons/4/49/Parchment_leaf_from_a_copy_of_the_Quran_written_in_early_Kufic_script%2C_Syria%2C_early_8th_century%2C_ufa_in_AH_75_%28694%29%2C_The_David_Collection%2C_Copenhagen_%2836239419192%29.jpg",
+      "original_dimensions_px": [
+        5998,
+        3998
+      ],
+      "photographer": "Richard Mortel",
+      "photograph_date": "2017-06-29",
+      "license": "CC BY 2.0",
+      "attribution": "Photograph by Richard Mortel; attribution and indication of modifications required.",
+      "acquisition_status": "metadata_verified_online; binary_download_blocked_in_current_execution_environment"
+    },
+    "note": "The companion reference is a separate high-resolution image associated with the same collection accession. Its relationship to the primary leaf (same leaf/reverse/adjacent folio) remains unconfirmed; it may be used for comparative ductus only until catalogue-level identity is verified."
   },
   "method": {
     "trace_policy": "Manual Bézier tracing over verified ink contours only",
