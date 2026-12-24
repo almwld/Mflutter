@@ -662,6 +662,83 @@ class _MushafScreenState extends State<MushafScreen> with TickerProviderStateMix
                     color: quranTextColor,
                     fontSize: pageFontSize,
                   ),
+                  // Preserve canonical QCF positions; customize only their decoration.
+                  ayahNumberAlignment: PlaceholderAlignment.middle,
+                  ayahNumberBuilder: (context, surahNumber, verseNumber, glyph, isDark) {
+                    final markerColor = isDark
+                        ? const Color(0xFFD8C49A)
+                        : const Color(0xFF8A6A3F);
+                    return SizedBox(
+                      width: 27,
+                      height: 27,
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: markerColor.withOpacity(.07),
+                          border: Border.all(
+                            color: markerColor.withOpacity(.72),
+                            width: .85,
+                          ),
+                        ),
+                        child: Center(
+                          child: Text(
+                            getVerseEndSymbol(verseNumber),
+                            textAlign: TextAlign.center,
+                            style: QuranTextStyles.hafsStyle(
+                              color: markerColor,
+                              fontSize: 11.5,
+                            ),
+                          ),
+                        ),
+                      ),
+                    );
+                  },
+                  surahHeaderBuilder: (context, surahNumber) {
+                    final ornamentColor = isDark
+                        ? const Color(0xFFD8C49A)
+                        : const Color(0xFF8A6A3F);
+                    return Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 9,
+                        vertical: 4,
+                      ),
+                      child: Container(
+                        constraints: const BoxConstraints(minHeight: 42),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 5,
+                        ),
+                        decoration: BoxDecoration(
+                          color: ornamentColor.withOpacity(.055),
+                          border: Border.symmetric(
+                            horizontal: BorderSide(
+                              color: ornamentColor.withOpacity(.72),
+                              width: 1,
+                            ),
+                          ),
+                        ),
+                        child: Row(
+                          textDirection: TextDirection.rtl,
+                          children: [
+                            Icon(Icons.auto_awesome, size: 13, color: ornamentColor),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                'سُورَةُ ${getSurahNameArabic(surahNumber)}',
+                                textAlign: TextAlign.center,
+                                style: QuranTextStyles.hafsStyle(
+                                  color: quranTextColor,
+                                  fontSize: 17,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Icon(Icons.auto_awesome, size: 13, color: ornamentColor),
+                          ],
+                        ),
+                      ),
+                    );
+                  },
                   customHighlightDecoration: (highlightColor) {
                     final pulse = 0.5 + 0.5 * _livingGlow.value;
                     final isGreat = _highlights.isNotEmpty &&
@@ -698,9 +775,20 @@ class _MushafScreenState extends State<MushafScreen> with TickerProviderStateMix
                         borderRadius: BorderRadius.circular(5),
                         // Avoid a blurred shadow on every QCF page; it can trigger expensive GPU layers.
                       ),
-                      child: DecoratedBox(
-                        decoration: BoxDecoration(color: pageBackground, border: Border.all(color: _frame.withOpacity(.30), width: .55)),
-                        child: pageContent,
+                      child: CustomPaint(
+                        foregroundPainter: _MushafPageOrnamentPainter(
+                          color: _frame.withOpacity(.78),
+                        ),
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            color: pageBackground,
+                            border: Border.all(
+                              color: _frame.withOpacity(.30),
+                              width: .55,
+                            ),
+                          ),
+                          child: pageContent,
+                        ),
                       ),
                     );
                   },
@@ -1004,3 +1092,61 @@ class _MushafScreenState extends State<MushafScreen> with TickerProviderStateMix
   }
 }
 
+
+/// Fine page-corner ornaments kept outside the QCF text layout.
+class _MushafPageOrnamentPainter extends CustomPainter {
+  const _MushafPageOrnamentPainter({required this.color});
+
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (size.width < 32 || size.height < 32) return;
+    final paint = Paint()
+      ..color = color.withOpacity(.58)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = .65;
+
+    const inset = 5.5;
+    final rect = Rect.fromLTWH(
+      inset,
+      inset,
+      size.width - inset * 2,
+      size.height - inset * 2,
+    );
+    canvas.drawRect(rect, paint);
+
+    const corner = 13.0;
+    final corners = <Offset>[
+      Offset(rect.left, rect.top),
+      Offset(rect.right, rect.top),
+      Offset(rect.left, rect.bottom),
+      Offset(rect.right, rect.bottom),
+    ];
+    for (var i = 0; i < corners.length; i++) {
+      final point = corners[i];
+      final sx = i.isEven ? 1.0 : -1.0;
+      final sy = i < 2 ? 1.0 : -1.0;
+      final path = Path()
+        ..moveTo(point.dx + sx * corner, point.dy)
+        ..quadraticBezierTo(
+          point.dx + sx * 2.5,
+          point.dy + sy * 2.5,
+          point.dx,
+          point.dy + sy * corner,
+        )
+        ..moveTo(point.dx + sx * 4, point.dy + sy * 4)
+        ..lineTo(point.dx + sx * 7, point.dy + sy * 7);
+      canvas.drawPath(path, paint);
+      canvas.drawCircle(
+        Offset(point.dx + sx * 2.2, point.dy + sy * 2.2),
+        1.15,
+        Paint()..color = color.withOpacity(.68),
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _MushafPageOrnamentPainter oldDelegate) =>
+      oldDelegate.color != color;
+}
