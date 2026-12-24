@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:astronomia/sidereal.dart' as sidereal;
 import 'package:astronomia/nutation.dart' as nutation;
 import 'package:geolocator/geolocator.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../models/celestial_body.dart';
 import '../../services/astronomy_service.dart';
@@ -72,6 +73,7 @@ class _ZodiacObservatoryScreenState extends State<ZodiacObservatoryScreen> {
   void initState() {
     super.initState();
     _recalculate();
+    _restoreIngressAlerts();
     _ticker = Timer.periodic(const Duration(minutes: 1), (_) {
       final previous = _time;
       final next = DateTime.now().add(Duration(minutes: (_simulationOffsetHours * 60).round()));
@@ -150,9 +152,32 @@ class _ZodiacObservatoryScreenState extends State<ZodiacObservatoryScreen> {
     }
   }
 
+  Future<void> _restoreIngressAlerts() async {
+    try {
+      final preferences = await SharedPreferences.getInstance();
+      if (preferences.getBool('zodiac_ingress_alerts_enabled') != true) return;
+      final granted = await PlanetaryAlertService.initializeAndRequestPermission();
+      if (!granted) return;
+      final events = _findUpcomingIngresses(DateTime.now());
+      final count = await PlanetaryAlertService.scheduleIngresses(events);
+      final preferences = await SharedPreferences.getInstance();
+      await preferences.setBool('zodiac_ingress_alerts_enabled', true);
+      if (!mounted) return;
+      setState(() {
+        _alertsEnabled = true;
+        _scheduledAlertCount = count;
+        _upcomingIngresses = events;
+      });
+    } catch (_) {
+      // Keep the observatory usable even if notification permission is absent.
+    }
+  }
+
   Future<void> _toggleIngressAlerts() async {
     if (_alertsEnabled) {
       await PlanetaryAlertService.cancelAll();
+      final preferences = await SharedPreferences.getInstance();
+      await preferences.setBool('zodiac_ingress_alerts_enabled', false);
       if (mounted) {
         setState(() {
           _alertsEnabled = false;
