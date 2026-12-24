@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Download and prepare verified David Collection early-Kufic folio references.
 
-Only line-level research crops are produced. This tool does not identify glyphs,
+Primary and alternate Wikimedia originals are resolved through the Commons API.\nOnly line-level research crops are produced. This tool does not identify glyphs,
 trace letterforms, or generate font outlines.
 """
 from __future__ import annotations
