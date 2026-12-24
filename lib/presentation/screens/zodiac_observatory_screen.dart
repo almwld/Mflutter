@@ -149,6 +149,10 @@ class _ZodiacObservatoryScreenState extends State<ZodiacObservatoryScreen> {
 
   int? _lunarMansionIndexAt(DateTime at) {
     final bodies = AstronomyService.calculate(utc: at.toUtc(), latitude: _latitude, longitude: _longitude);
+    return _lunarMansionIndexFromBodies(bodies, at);
+  }
+
+  int? _lunarMansionIndexFromBodies(List<CelestialBody> bodies, DateTime at) {
     CelestialBody? moon;
     CelestialBody? sharatanA;
     CelestialBody? sharatanB;
@@ -173,7 +177,7 @@ class _ZodiacObservatoryScreenState extends State<ZodiacObservatoryScreen> {
   void _announceLunarMansionTransition(DateTime previous, DateTime next) {
     if (!mounted || !next.isAfter(previous)) return;
     final oldIndex = _lunarMansionIndexAt(previous);
-    final newIndex = _lunarMansionIndexAt(next);
+    final newIndex = _lunarMansionIndexFromBodies(_bodies, next);
     if (oldIndex == null || newIndex == null || oldIndex == newIndex) return;
     final oldName = arabicLunarMansions[oldIndex].name;
     final newName = arabicLunarMansions[newIndex].name;
