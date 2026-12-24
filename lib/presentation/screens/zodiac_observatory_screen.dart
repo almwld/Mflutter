@@ -363,7 +363,7 @@ class _ZodiacObservatoryScreenState extends State<ZodiacObservatoryScreen> {
     );
   }
 
-  Widget _planetSphere(CelestialBody body, int index) {
+  Widget _planetSphere(CelestialBody body) {
     final colors = <String, Color>{
       'mercury': const Color(0xFF9B9A94), 'venus': const Color(0xFFE4C58B),
       'mars': const Color(0xFFC65D45), 'jupiter': const Color(0xFFD9A878),
@@ -377,7 +377,7 @@ class _ZodiacObservatoryScreenState extends State<ZodiacObservatoryScreen> {
       child: Column(children: [
         SizedBox(
           width: diameter, height: diameter,
-          child: CustomPaint(painter: _SpherePainter(color: color, saturn: body.id == 'saturn', phase: index * .31)),
+          child: CustomPaint(painter: _SpherePainter(color: color, saturn: body.id == 'saturn', moon: body.id == 'moon', moonWaxing: body.phaseName?.contains('متزايد') == true || body.phaseName == 'التربيع الأول', phase: body.illuminatedFraction ?? 1)),
         ),
         const SizedBox(height: 7),
         Text(body.nameAr, style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w600)),
@@ -445,7 +445,7 @@ class _ZodiacObservatoryScreenState extends State<ZodiacObservatoryScreen> {
       const SizedBox(height: 5),
       const Text('تصوير كروي إيضاحي بتظليل حجمي؛ الأحجام والألوان ليست مقياساً نسبياً للمسافات الحقيقية.', style: TextStyle(color: Colors.white54, fontSize: 11)),
       const SizedBox(height: 18),
-      Wrap(alignment: WrapAlignment.spaceAround, runSpacing: 18, children: [for (var i = 0; i < planets.length; i++) _planetSphere(planets[i], i)]),
+      Wrap(alignment: WrapAlignment.spaceAround, runSpacing: 18, children: [for (final body in planets) _planetSphere(body)]),
       const SizedBox(height: 14),
       _orbitVisualization(planets),
       const SizedBox(height: 18),
@@ -955,8 +955,10 @@ class _Sign {
 class _SpherePainter extends CustomPainter {
   final Color color;
   final bool saturn;
+  final bool moon;
+  final bool moonWaxing;
   final double phase;
-  const _SpherePainter({required this.color, required this.saturn, required this.phase});
+  const _SpherePainter({required this.color, required this.saturn, required this.moon, required this.moonWaxing, required this.phase});
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -977,6 +979,14 @@ class _SpherePainter extends CustomPainter {
       colors: [Color.lerp(color, Colors.white, .48)!, color, Color.lerp(color, const Color(0xFF02050B), .88)!],
       stops: const [0, .48, 1],
     ).createShader(Rect.fromCircle(center: c, radius: r)));
+    if (moon) {
+      canvas.save();
+      canvas.clipPath(Path()..addOval(Rect.fromCircle(center: c, radius: r)));
+      final illumination = phase.clamp(0.0, 1.0).toDouble();
+      final shadowOffset = (moonWaxing ? -1.0 : 1.0) * 2 * illumination * r;
+      canvas.drawCircle(c.translate(shadowOffset, 0), r, Paint()..color = const Color(0xFF111722).withOpacity(.94));
+      canvas.restore();
+    }
     final bands = Paint()..color = Colors.white.withOpacity(.09)..strokeWidth = 2;
     for (var i = -2; i <= 2; i++) {
       final y = c.dy + i * r * .27;
@@ -988,7 +998,7 @@ class _SpherePainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant _SpherePainter old) => old.color != color || old.phase != phase || old.saturn != saturn;
+  bool shouldRepaint(covariant _SpherePainter old) => old.color != color || old.phase != phase || old.saturn != saturn || old.moon != moon || old.moonWaxing != moonWaxing;
 }
 
 class _OrbitAspectPainter extends CustomPainter {
@@ -1031,15 +1041,15 @@ class _OrbitAspectPainter extends CustomPainter {
   bool shouldRepaint(covariant _OrbitAspectPainter old) => old.longitudes.toString() != longitudes.toString() || old.aspects.length != aspects.length || old.aspects.toString() != aspects.toString();
 }
 
-const _constellationPatterns = <String, List<String>>{
-  'الجبار': ['betelgeuse', 'alnilam', 'alnitak', 'mintaka', 'rigel', 'saiph'],
-  'الدب الأكبر': ['dubhe', 'merak', 'phecda', 'megrez', 'alioth', 'mizar', 'alkaid'],
-  'ذات الكرسي': ['schedar', 'caph', 'gamma_cas', 'ruchbah', 'segin'],
-  'التوأمان': ['castor', 'pollux'],
-  'الأسد': ['regulus', 'algieba', 'denebola'],
-  'العقرب': ['antares', 'shaula', 'sargas'],
-  'العقاب': ['alshain', 'altair', 'tarazed'],
-  'القيثارة': ['vega', 'sheliak', 'sulafat'],
+const _constellationPatterns = <String, List<(String, String)>>{
+  'الجبار': [('betelgeuse', 'bellatrix'), ('betelgeuse', 'alnilam'), ('bellatrix', 'mintaka'), ('alnilam', 'alnitak'), ('alnilam', 'rigel'), ('alnitak', 'saiph'), ('rigel', 'saiph')],
+  'الدب الأكبر': [('dubhe', 'merak'), ('dubhe', 'megrez'), ('megrez', 'alioth'), ('alioth', 'mizar'), ('mizar', 'alkaid'), ('merak', 'phecda'), ('phecda', 'megrez')],
+  'ذات الكرسي': [('schedar', 'caph'), ('caph', 'gamma_cas'), ('gamma_cas', 'ruchbah'), ('ruchbah', 'segin')],
+  'التوأمان': [('castor', 'pollux')],
+  'الأسد': [('regulus', 'algieba'), ('algieba', 'denebola')],
+  'العقرب': [('antares', 'shaula'), ('shaula', 'sargas')],
+  'العقاب': [('alshain', 'altair'), ('altair', 'tarazed')],
+  'القيثارة': [('vega', 'sheliak'), ('sheliak', 'sulafat')],
 };
 
 class _ConstellationSkyPainter extends CustomPainter {
@@ -1053,10 +1063,12 @@ class _ConstellationSkyPainter extends CustomPainter {
       final ra = s.rightAscensionRadians % (2 * math.pi);
       points[s.id] = Offset(size.width * (1 - ra / (2 * math.pi)), size.height * (.5 - s.declinationRadians / math.pi));
     }
-    for (final ids in _constellationPatterns.values) {
-      final found = ids.where(points.containsKey).toList();
-      for (var i = 1; i < found.length; i++) {
-        canvas.drawLine(points[found[i - 1]]!, points[found[i]]!, Paint()..color = const Color(0xFF6D86A8).withOpacity(.65)..strokeWidth = 1);
+    for (final segments in _constellationPatterns.values) {
+      for (final segment in segments) {
+        final a = points[segment.$1], b = points[segment.$2];
+        if (a != null && b != null) {
+          canvas.drawLine(a, b, Paint()..color = const Color(0xFF6D86A8).withOpacity(.65)..strokeWidth = 1);
+        }
       }
     }
     for (final s in stars) {
@@ -1066,7 +1078,7 @@ class _ConstellationSkyPainter extends CustomPainter {
       canvas.drawCircle(p, r, Paint()..color = s.color);
     }
     for (final e in _constellationPatterns.entries) {
-      final ids = e.value.where(points.containsKey).toList();
+      final ids = e.value.map((segment) => segment.$1).where(points.containsKey).toList();
       if (ids.isEmpty) continue;
       final tp = TextPainter(text: TextSpan(text: e.key, style: const TextStyle(color: Color(0xFFB8C7DC), fontSize: 9)), textDirection: TextDirection.rtl)..layout(maxWidth: 65);
       tp.paint(canvas, points[ids.first]! + const Offset(4, 4));
