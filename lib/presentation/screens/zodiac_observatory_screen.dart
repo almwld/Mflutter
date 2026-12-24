@@ -160,8 +160,6 @@ class _ZodiacObservatoryScreenState extends State<ZodiacObservatoryScreen> {
       if (!granted) return;
       final events = _findUpcomingIngresses(DateTime.now());
       final count = await PlanetaryAlertService.scheduleIngresses(events);
-      final preferences = await SharedPreferences.getInstance();
-      await preferences.setBool('zodiac_ingress_alerts_enabled', true);
       if (!mounted) return;
       setState(() {
         _alertsEnabled = true;
@@ -199,6 +197,8 @@ class _ZodiacObservatoryScreenState extends State<ZodiacObservatoryScreen> {
       }
       final events = _findUpcomingIngresses(DateTime.now());
       final count = await PlanetaryAlertService.scheduleIngresses(events);
+      final preferences = await SharedPreferences.getInstance();
+      await preferences.setBool('zodiac_ingress_alerts_enabled', true);
       if (!mounted) return;
       setState(() {
         _alertsEnabled = true;
