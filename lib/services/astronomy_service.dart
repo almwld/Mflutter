@@ -170,6 +170,17 @@ class AstronomyService {
     _StarSpec('scheat', 'ساق الفرس', 'Scheat', 23.062889, 28.0828, 2.42, 0xFFFFC18A, null, null, 'بيتا الفرس؛ مرجع الفرغ المقدم.'),
     _StarSpec('markab', 'منكب الفرس', 'Markab', 23.079333, 15.2053, 2.49, 0xFFEAF2FF, null, null, 'ألفا الفرس؛ مرجع الفرغ المؤخر.'),
     _StarSpec('algenib', 'جنب الفرس', 'Algenib', 0.220611, 15.1836, 2.83, 0xFFEAF2FF, null, null, 'غاما الفرس؛ مرجع الفرغ المقدم.'),
+
+    _StarSpec('beta_ari', 'الشرطان', 'Sheratan', 1.910667, 20.8080, 2.64, 0xFFEAF2FF, null, null, 'بيتا الحمل؛ أحد نجمي الشرطين.'),
+    _StarSpec('gamma_ari', 'مشارتي', 'Mesarthim', 1.892167, 19.2939, 3.88, 0xFFEAF2FF, null, null, 'غاما الحمل؛ أحد نجمي الشرطين.'),
+    _StarSpec('delta_ari', 'بوتين', 'Botein', 3.193444, 19.7267, 4.35, 0xFFFFD6A0, null, null, 'دلتا الحمل؛ مرجع البطين.'),
+    _StarSpec('epsilon_ari', 'إبسيلون الحمل', 'Epsilon Arietis', 2.940472, 21.3403, 4.63, 0xFFEAF2FF, null, null, 'مرجع نجمي للبطين.'),
+    _StarSpec('praesepe', 'النثرة', 'Praesepe Cluster', 8.673333, 19.6667, 3.70, 0xFFEAF2FF, null, null, 'عنقود خلية النحل المفتوح في السرطان؛ إحداثيات مركز العنقود.'),
+    _StarSpec('alpha_lib', 'الزبانا الجنوبية', 'Zubenelgenubi', 14.847972, -16.0418, 2.75, 0xFFEAF2FF, null, null, 'ألفا الميزان؛ أحد مخالب العقرب التقليدية.'),
+    _StarSpec('beta_lib', 'الزبانا الشمالية', 'Zubeneschamali', 15.283444, -9.3829, 2.61, 0xFFBFDFFF, null, null, 'بيتا الميزان؛ أحد مخالب العقرب التقليدية.'),
+    _StarSpec('lesath', 'لسعة العقرب', 'Lesath', 17.512722, -37.2958, 2.70, 0xFFBFDFFF, null, null, 'أبسلون العقرب؛ نجم مجاور للشولة.'),
+    _StarSpec('ascella', 'الإبط', 'Ascella', 19.043528, -29.8801, 2.60, 0xFFEAF2FF, null, null, 'زيتا القوس؛ مرجع النعائم.'),
+    _StarSpec('alrescha', 'الرشاء', 'Alrescha', 2.034111, 2.7638, 3.82, 0xFFEAF2FF, null, null, 'ألفا الحوت؛ عقدة شريطي كوكبة الحوت.'),
   ];
 
   static List<CelestialBody> calculate({
