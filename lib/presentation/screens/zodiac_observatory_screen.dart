@@ -616,7 +616,7 @@ class _ZodiacObservatoryScreenState extends State<ZodiacObservatoryScreen> {
     // Traditional Arabian station belt indexed from the Pleiades. This is a
     // navigational approximation, not a claim of equal historical asterisms.
     final offset = (moonLongitude - anchorLongitude + width / 2 + 360) % 360;
-    final index = (offset / width).floor().clamp(0, 27);
+    final index = (offset / width).floor().clamp(0, 27).toInt();
     final progress = (offset - index * width) / width;
     return (mansion: arabicLunarMansions[index], longitude: moonLongitude, progress: progress);
   }
@@ -629,13 +629,13 @@ class _ZodiacObservatoryScreenState extends State<ZodiacObservatoryScreen> {
       const SizedBox(height: 6),
       Text(current == null
           ? 'بيانات القمر أو مرجع الثريا غير متاح.'
-          : 'المنزلة \${current.mansion.number}: \${current.mansion.name} — \${current.mansion.asterism}. الطول الكسوفي للقمر \${current.longitude.toStringAsFixed(2)}°.',
+          : 'المنزلة ${current.mansion.number}: ${current.mansion.name} — ${current.mansion.asterism}. الطول الكسوفي للقمر ${current.longitude.toStringAsFixed(2)}°.',
         style: const TextStyle(color: Colors.white70, fontSize: 12, height: 1.6)),
       if (current != null) ...[
         const SizedBox(height: 7),
         ClipRRect(borderRadius: BorderRadius.circular(6), child: LinearProgressIndicator(value: current.progress, minHeight: 6, backgroundColor: Colors.white12, color: _gold)),
         const SizedBox(height: 4),
-        Text('تقدم القمر داخل القطاع التقريبي: \${(current.progress * 100).toStringAsFixed(0)}%', style: const TextStyle(color: Colors.white38, fontSize: 10)),
+        Text('تقدم القمر داخل القطاع التقريبي: ${(current.progress * 100).toStringAsFixed(0)}%', style: const TextStyle(color: Colors.white38, fontSize: 10)),
       ],
       const SizedBox(height: 4),
       const Text('نموذج فهرسة تقريبي يبدأ من الثريا بخطوات 12.857°؛ النجوم المرجعية تصف الأشكال التراثية ولا تجعل حدودها قطاعات متساوية.', style: TextStyle(color: Colors.white38, fontSize: 10)),
