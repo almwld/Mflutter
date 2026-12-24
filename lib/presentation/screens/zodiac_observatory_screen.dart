@@ -653,7 +653,7 @@ class _ZodiacObservatoryScreenState extends State<ZodiacObservatoryScreen> {
     return ListView(padding: const EdgeInsets.all(16), children: [
       const Text('الكوكبات ومنازل القمر', style: TextStyle(color: _gold, fontSize: 21, fontWeight: FontWeight.bold)),
       const SizedBox(height: 5),
-      const Text('خريطة إحداثية استوائية للنجوم المدرجة في فهرس المرصد. خطوط الكوكبات توضيحية وليست حدود IAU الرسمية.', style: TextStyle(color: Colors.white54, fontSize: 11, height: 1.6)),
+      const Text('خريطة إحداثية استوائية لفهرس النجوم. تشمل أشكالاً إرشادية لكوكبات البروج ومجموعات نجمية أخرى؛ الدوائر الذهبية تميّز نجوم مراجع المنازل القمرية. هذه الخطوط ليست حدود IAU الرسمية.', style: TextStyle(color: Colors.white54, fontSize: 11, height: 1.6)),
       const SizedBox(height: 12),
       _panel(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         const Text('خريطة النجوم', style: TextStyle(color: _gold, fontWeight: FontWeight.bold)),
@@ -1074,7 +1074,7 @@ const _constellationPatterns = <String, List<(String, String)>>{
   'الحمل': [('beta_ari', 'gamma_ari'), ('gamma_ari', 'hamal')],
   'الثور': [('maia', 'electra'), ('aldebaran', 'elnath')],
   'الجوزاء': [('castor', 'pollux'), ('pollux', 'gamma_gem'), ('gamma_gem', 'xi_gem')],
-  'السرطان': [('praesepe', 'praesepe')],
+  'السرطان': [('acubens', 'asellus_borealis'), ('asellus_borealis', 'asellus_australis'), ('asellus_australis', 'praesepe')],
   'الجبار': [('betelgeuse', 'bellatrix'), ('betelgeuse', 'alnilam'), ('bellatrix', 'mintaka'), ('alnilam', 'alnitak'), ('alnilam', 'rigel'), ('alnitak', 'saiph'), ('rigel', 'saiph')],
   'الدب الأكبر': [('dubhe', 'merak'), ('dubhe', 'megrez'), ('megrez', 'alioth'), ('alioth', 'mizar'), ('mizar', 'alkaid'), ('merak', 'phecda'), ('phecda', 'megrez')],
   'ذات الكرسي': [('schedar', 'caph'), ('caph', 'gamma_cas'), ('gamma_cas', 'ruchbah'), ('ruchbah', 'segin')],
@@ -1086,7 +1086,7 @@ const _constellationPatterns = <String, List<(String, String)>>{
   'القوس': [('kaus_australis', 'nunki'), ('nunki', 'ascella')],
   'الجدي': [('dabih', 'deneb_algedi')],
   'الدلو': [('sadalmelik', 'sadalsuud'), ('sadalsuud', 'sadachbia'), ('sadachbia', 'skat')],
-  'الحوت': [('alrescha', 'fomalhaut')],
+  'الحوت': [('alrescha', 'beta_psc'), ('beta_psc', 'gamma_psc'), ('gamma_psc', 'iota_psc')],
   'العقاب': [('alshain', 'altair'), ('altair', 'tarazed')],
   'القيثارة': [('vega', 'sheliak'), ('sheliak', 'sulafat')],
 };
@@ -1110,11 +1110,19 @@ class _ConstellationSkyPainter extends CustomPainter {
         }
       }
     }
+    final stationAnchors = arabicLunarMansions.expand((m) => m.anchorStarIds).toSet();
     for (final s in stars) {
       final p = points[s.id]!;
       final r = (4.2 - s.magnitude * .55).clamp(1.1, 4.5).toDouble();
       canvas.drawCircle(p, r + 2, Paint()..color = s.color.withOpacity(.12)..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3));
       canvas.drawCircle(p, r, Paint()..color = s.color);
+      if (stationAnchors.contains(s.id)) {
+        canvas.drawCircle(p, r + 4, Paint()..color = const Color(0xFFE7C985)..style = PaintingStyle.stroke..strokeWidth = .8);
+      }
+      if (s.magnitude <= 2.25 || stationAnchors.contains(s.id)) {
+        final label = TextPainter(text: TextSpan(text: s.nameAr, style: TextStyle(color: stationAnchors.contains(s.id) ? const Color(0xFFE7C985) : const Color(0xFF9EADC3), fontSize: 7)), textDirection: TextDirection.rtl)..layout(maxWidth: 58);
+        label.paint(canvas, p + const Offset(4, 3));
+      }
     }
     for (final e in _constellationPatterns.entries) {
       final ids = e.value.map((segment) => segment.$1).where(points.containsKey).toList();
