@@ -145,7 +145,8 @@ class _QuranMultiModeScreenState extends State<QuranMultiModeScreen> {
       fontWeight: _currentMode == QuranMode.uthmaniGold ? FontWeight.bold : FontWeight.normal,
       color: modeColors[_currentMode],
       height: 2.2,
-      letterSpacing: _currentMode == QuranMode.musnad ? 4 :
+      letterSpacing: _currentMode == QuranMode.oldArabic ? 0 :
+                     _currentMode == QuranMode.musnad ? 4 :
                      _currentMode == QuranMode.hieroglyphic ? 6 : 1.5,
     );
   }

@@ -116,6 +116,7 @@ class _QuranProScreenState extends State<QuranProScreen>
       fontWeight: _mode == QuranDisplayMode.kufi
           ? FontWeight.normal
           : FontWeight.bold,
+      fontFamilyFallback: _mode == QuranDisplayMode.kufi ? const ['Amiri'] : null,
       color: _mode == QuranDisplayMode.uthmaniGold
           ? const Color(0xFFFFD700)
           : _mode == QuranDisplayMode.musnadAncient
@@ -124,11 +125,13 @@ class _QuranProScreenState extends State<QuranProScreen>
                   ? const Color(0xFFCD853F)
                   : const Color(0xFFDAA520),
       height: 2.2,
-      letterSpacing: _mode == QuranDisplayMode.musnadAncient
-          ? 4
-          : _mode == QuranDisplayMode.hieroglyphic
-              ? 2.5
-              : 1.5,
+      letterSpacing: _mode == QuranDisplayMode.kufi
+          ? 0
+          : _mode == QuranDisplayMode.musnadAncient
+              ? 4
+              : _mode == QuranDisplayMode.hieroglyphic
+                  ? 2.5
+                  : 1.5,
     );
   }
 
