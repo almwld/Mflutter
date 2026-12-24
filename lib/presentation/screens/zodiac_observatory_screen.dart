@@ -696,16 +696,33 @@ class _ZodiacObservatoryScreenState extends State<ZodiacObservatoryScreen> {
         body.id: (_eclipticLongitude(body, _time) * 180 / math.pi + 360) % 360,
     };
     final aspects = <_AspectVisual>[];
+    final futureBodies = AstronomyService.calculate(
+      utc: _time.toUtc().add(const Duration(hours: 6)),
+      latitude: _latitude, longitude: _longitude,
+    );
+    final futureById = {for (final body in futureBodies) body.id: body};
     const targets = <(double, int)>[(0, 0), (60, 1), (90, 2), (120, 3), (180, 4)];
     for (var i = 0; i < planets.length; i++) {
       for (var j = i + 1; j < planets.length; j++) {
+        final first = planets[i], second = planets[j];
         final separation = _angularSeparation(
-          positions[planets[i].id]! * math.pi / 180,
-          positions[planets[j].id]! * math.pi / 180,
+          _eclipticLongitude(first, _time), _eclipticLongitude(second, _time),
         );
+        final futureFirst = futureById[first.id], futureSecond = futureById[second.id];
+        final futureSeparation = futureFirst == null || futureSecond == null
+          ? separation
+          : _angularSeparation(
+              _eclipticLongitude(futureFirst, _time.add(const Duration(hours: 6))),
+              _eclipticLongitude(futureSecond, _time.add(const Duration(hours: 6))),
+            );
         for (final target in targets) {
-          if ((separation - target.$1).abs() <= 6) {
-            aspects.add(_AspectVisual(first: planets[i].id, second: planets[j].id, kind: target.$2));
+          final orb = (separation - target.$1).abs();
+          if (orb <= 6) {
+            final futureOrb = (futureSeparation - target.$1).abs();
+            aspects.add(_AspectVisual(
+              first: first.id, second: second.id, kind: target.$2,
+              applying: futureOrb < orb,
+            ));
             break;
           }
         }
@@ -717,7 +734,8 @@ class _ZodiacObservatoryScreenState extends State<ZodiacObservatoryScreen> {
       const Text('إسقاط تخطيطي للطول الكسوفي؛ أنصاف الحلقات موزعة بصرياً ولا تمثل أنصاف أقطار المدارات أو المسافات الحقيقية.', style: TextStyle(color: Colors.white54, fontSize: 10)),
       const SizedBox(height: 8),
       SizedBox(height: 245, width: double.infinity, child: CustomPaint(painter: _OrbitAspectPainter(longitudes: positions, aspects: aspects, trails: _trajectoryHistory.map((key, value) => MapEntry(key, List<double>.unmodifiable(value))))),
-      Text('الاتصالات الهندسية الحالية ضمن هامش 6°: ${aspects.length}', style: const TextStyle(color: Colors.white60, fontSize: 11)),
+      Text('الاتصالات ضمن هامش 6°: ${aspects.length} · المتقاربة: ${aspects.where((a) => a.applying).length} · المنفصلة: ${aspects.where((a) => !a.applying).length}', style: const TextStyle(color: Colors.white60, fontSize: 11)),
+      const Text('يُحدد التقارب والانفصال بمقارنة هامش الزاوية بعد ست ساعات مع الهامش الحالي.', style: TextStyle(color: Colors.white38, fontSize: 10)),
     ]));
   }
 
@@ -1268,7 +1286,8 @@ class _ZodiacObservatoryScreenState extends State<ZodiacObservatoryScreen> {
 class _AspectVisual {
   final String first, second;
   final int kind;
-  const _AspectVisual({required this.first, required this.second, required this.kind});
+  final bool applying;
+  const _AspectVisual({required this.first, required this.second, required this.kind, required this.applying});
 }
 
 class _Sign {
@@ -1366,7 +1385,7 @@ class _OrbitAspectPainter extends CustomPainter {
     }
     for (final a in aspects) {
       final p = points[a.first], q = points[a.second];
-      if (p != null && q != null) canvas.drawLine(p, q, Paint()..color = colors[a.kind].withOpacity(.75)..strokeWidth = 1.2);
+      if (p != null && q != null) canvas.drawLine(p, q, Paint()..color = colors[a.kind].withOpacity(a.applying ? .95 : .38)..strokeWidth = a.applying ? 1.8 : 1.0);
     }
     for (final e in points.entries) {
       final color = planetColors[e.key] ?? Colors.white;
