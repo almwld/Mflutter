@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:astronomia/sidereal.dart' as sidereal;
 import 'package:geolocator/geolocator.dart';
 
 import '../../models/celestial_body.dart';
@@ -162,35 +163,51 @@ class _ZodiacObservatoryScreenState extends State<ZodiacObservatoryScreen> {
     return difference > 180 ? 360 - difference : difference;
   }
 
-  int _planetaryHourIndex(DateTime localTime) {
+  ({int rulerIndex, int hourNumber})? _planetaryHour(DateTime localTime) {
     final date = DateTime(localTime.year, localTime.month, localTime.day);
     final dayOfYear = date.difference(DateTime(date.year)).inDays + 1;
     final b = 2 * math.pi * (dayOfYear - 81) / 364;
-    final equationMinutes = 9.87 * math.sin(2 * b) - 7.53 * math.cos(b) - 1.5 * math.sin(b);
-    final declination = 0.4091 * math.sin(2 * math.pi * (dayOfYear - 81) / 365);
+    final equationMinutes = 9.87 * math.sin(2 * b) -
+        7.53 * math.cos(b) - 1.5 * math.sin(b);
+    final declination = 0.4091 *
+        math.sin(2 * math.pi * (dayOfYear - 81) / 365);
     final lat = _latitude * math.pi / 180;
     final denominator = math.cos(lat) * math.cos(declination);
-    if (denominator.abs() < 1e-10) return -1;
+    if (denominator.abs() < 1e-10) return null;
     final cosHourAngle = (math.cos(90.833 * math.pi / 180) -
         math.sin(lat) * math.sin(declination)) / denominator;
-    // Do not manufacture a sunrise/sunset by clamping polar-day/night cases.
-    if (cosHourAngle < -1 || cosHourAngle > 1) return -1;
+    // No ordinary sunrise/sunset exists during polar day or polar night.
+    if (cosHourAngle < -1 || cosHourAngle > 1) return null;
     final hourAngleDegrees = math.acos(cosHourAngle) * 180 / math.pi;
-    final solarNoon = 720 - 4 * _longitude - equationMinutes + date.timeZoneOffset.inMinutes;
+    final solarNoon = 720 - 4 * _longitude - equationMinutes +
+        date.timeZoneOffset.inMinutes;
     final sunrise = solarNoon - 4 * hourAngleDegrees;
     final sunset = solarNoon + 4 * hourAngleDegrees;
     final minute = localTime.hour * 60 + localTime.minute;
-    final weekdayRulers = <String>['الشمس', 'القمر', 'المريخ', 'عطارد', 'المشتري', 'الزهرة', 'زحل'];
-    final weekdayRuler = weekdayRulers[localTime.weekday % 7];
-    final startIndex = _chaldean.indexOf(weekdayRuler);
+    // DateTime.weekday: Monday=1 ... Sunday=7. The Chaldean day rulers
+    // are Sun, Moon, Mars, Mercury, Jupiter, Venus, Saturn from Sunday.
+    final weekdayRulers = <String>[
+      'الشمس', 'القمر', 'المريخ', 'عطارد', 'المشتري', 'الزهرة', 'زحل',
+    ];
+    final startIndex = _chaldean.indexOf(weekdayRulers[localTime.weekday % 7]);
     if (minute >= sunrise && minute < sunset) {
-      final hour = ((minute - sunrise) / ((sunset - sunrise) / 12)).floor().clamp(0, 11).toInt();
-      return (startIndex + hour) % 7;
+      final daylightHour = ((minute - sunrise) /
+          ((sunset - sunrise) / 12)).floor().clamp(0, 11).toInt();
+      return (
+        rulerIndex: (startIndex + daylightHour) % 7,
+        hourNumber: daylightHour + 1,
+      );
     }
     final nightLength = 1440 - (sunset - sunrise);
-    final nightElapsed = minute >= sunset ? minute - sunset : minute + 1440 - sunset;
-    final nightHour = (nightElapsed / (nightLength / 12)).floor().clamp(0, 11).toInt();
-    return (startIndex + 12 + nightHour) % 7;
+    final nightElapsed = minute >= sunset
+        ? minute - sunset
+        : minute + 1440 - sunset;
+    final nightHour = (nightElapsed / (nightLength / 12))
+        .floor().clamp(0, 11).toInt();
+    return (
+      rulerIndex: (startIndex + 12 + nightHour) % 7,
+      hourNumber: 13 + nightHour,
+    );
   }
 
   Widget _planetSphere(CelestialBody body, int index) {
@@ -333,10 +350,11 @@ class _ZodiacObservatoryScreenState extends State<ZodiacObservatoryScreen> {
   double _ascendantLongitude() {
     final utc = _time.toUtc();
     final jd = utc.millisecondsSinceEpoch / 86400000.0 + 2440587.5;
-    final t = (jd - 2451545.0) / 36525.0;
-    final gmst = (280.46061837 + 360.98564736629 * (jd - 2451545.0) +
-        0.000387933 * t * t - t * t * t / 38710000) % 360;
-    final theta = ((gmst + _longitude) % 360) * math.pi / 180;
+    // Apparent Greenwich sidereal time includes nutation; use the same
+    // sidereal-time convention as AstronomyService before adding east longitude.
+    final apparentSiderealDegrees = sidereal.apparent(jd) / 240.0;
+    final theta = ((apparentSiderealDegrees + _longitude) % 360) *
+        math.pi / 180;
     final latitude = _latitude * math.pi / 180;
     const epsilon = 23.4392917 * math.pi / 180;
     final asc = math.atan2(
@@ -393,8 +411,10 @@ class _ZodiacObservatoryScreenState extends State<ZodiacObservatoryScreen> {
 
   Widget _clockView() {
     final now = _time;
-    final planetaryHour = _planetaryHourIndex(now);
-    final ruler = planetaryHour < 0 ? null : _chaldean[planetaryHour];
+    final planetaryHour = _planetaryHour(now);
+    final ruler = planetaryHour == null
+        ? null
+        : _chaldean[planetaryHour.rulerIndex];
     return ListView(padding: const EdgeInsets.all(16), children: [
       const Text('الساعة الكوكبية', style: TextStyle(color: _gold, fontSize: 22, fontWeight: FontWeight.bold)),
       const SizedBox(height: 8),
@@ -404,8 +424,8 @@ class _ZodiacObservatoryScreenState extends State<ZodiacObservatoryScreen> {
         Text(ruler ?? 'غير متاحة عند غياب الشروق أو الغروب', textAlign: TextAlign.center, style: const TextStyle(color: _gold, fontSize: 20, fontWeight: FontWeight.bold)),
         Text(now.toLocal().toString().substring(0, 16), style: const TextStyle(color: Colors.white70)),
         const SizedBox(height: 5),
-        if (planetaryHour >= 0)
-          Text('الساعة الكوكبية رقم ${planetaryHour + 1} من 24', style: const TextStyle(color: Colors.white54, fontSize: 11)),
+        if (planetaryHour != null)
+          Text('الساعة الكوكبية رقم ${planetaryHour.hourNumber} من 24', style: const TextStyle(color: Colors.white54, fontSize: 11)),
       ])),
       const SizedBox(height: 12),
       _panel(child: const Text('تُقدّر أوقات الشروق والغروب بخوارزمية شمسية قياسية مع تصحيح الانكسار عند الأفق، ثم تُقسم الفترتان إلى 12 ساعة نهارية و12 ليلية وفق ترتيب الكواكب التقليدي. قرب الدائرة القطبية قد لا تكون النتيجة صالحة.', style: TextStyle(color: Colors.white60, fontSize: 12, height: 1.7))),
