@@ -1433,16 +1433,22 @@ class _ZodiacObservatoryScreenState extends State<ZodiacObservatoryScreen> {
         _panel(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           const Text('العبورات القادمة', style: TextStyle(color: _gold, fontWeight: FontWeight.bold)),
           const SizedBox(height: 8),
-          ..._upcomingIngresses.take(6).map((event) => Padding(
-            padding: const EdgeInsets.symmetric(vertical: 5),
-            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              const Icon(Icons.schedule, size: 15, color: Colors.white38),
-              const SizedBox(width: 8),
-              Expanded(child: Text(
-                '${event.title} · ${event.at.toLocal().toString().substring(0, 16)}\n${_ingressInterpretation(event)}',
-                style: const TextStyle(color: Colors.white70, fontSize: 11, height: 1.5),
-              )),
-            ]),
+          ..._upcomingIngresses.take(6).map((event) => InkWell(
+            onTap: () => _seekToIngress(event),
+            borderRadius: BorderRadius.circular(8),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 7, horizontal: 4),
+              child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                const Icon(Icons.schedule, size: 15, color: Colors.white38),
+                const SizedBox(width: 8),
+                Expanded(child: Text(
+                  '${event.title} · ${event.at.toLocal().toString().substring(0, 16)}\n${_ingressInterpretation(event)}',
+                  style: const TextStyle(color: Colors.white70, fontSize: 11, height: 1.5),
+                )),
+                const SizedBox(width: 6),
+                const Icon(Icons.play_arrow_rounded, size: 16, color: Colors.white38),
+              ]),
+            ),
           )),
         ])),
       const SizedBox(height: 12),
