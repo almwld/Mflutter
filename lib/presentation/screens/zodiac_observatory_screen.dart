@@ -87,6 +87,10 @@ class _ZodiacObservatoryScreenState extends State<ZodiacObservatoryScreen> {
   List<CelestialBody> _moonTrackBodies = const [];
   List<int?> _moonTrackMansionIndices = const [];
   Map<String, List<CelestialBody>> _skyTrajectoryBodies = const {};
+  DateTime? _timelineCacheDay;
+  double? _timelineCacheLatitude;
+  double? _timelineCacheLongitude;
+  List<_ObservatoryTimelineEvent> _timelineCache = const [];
 
 
   @override
@@ -687,6 +691,8 @@ class _ZodiacObservatoryScreenState extends State<ZodiacObservatoryScreen> {
 
   List<_ObservatoryTimelineEvent> _buildExtendedTimeline() {
     final now = DateTime.now();
+    final cacheDay = DateTime(now.year, now.month, now.day);
+    if (_timelineCacheDay == cacheDay && _timelineCacheLatitude == _latitude && _timelineCacheLongitude == _longitude) return _timelineCache;
     final horizon = now.add(const Duration(days: 30));
     final events = <_ObservatoryTimelineEvent>[];
     var left = now;
@@ -715,13 +721,13 @@ class _ZodiacObservatoryScreenState extends State<ZodiacObservatoryScreen> {
           final mid = lo.add(Duration(seconds: hi.difference(lo).inSeconds ~/ 2));
           final midBodies = AstronomyService.calculate(utc: mid.toUtc(), latitude: _latitude, longitude: _longitude);
           final orb = _aspectOrbs(midBodies, mid)[entry.key];
-          if (orb == null || orb > 0.05) { lo = mid; } else { hi = mid; }
+          if (orb == null || orb > 1.0) { lo = mid; } else { hi = mid; }
         }
         final parts = entry.key.split('|');
         final names = parts.take(2).map((id) => _planetNames[id] ?? id).join(' مع ');
         final aspectNames = ['اقتران', 'تسديس', 'تربيع', 'تثليث', 'مقابلة'];
         final aspectIndex = int.tryParse(parts.last) ?? 0;
-        events.add(_ObservatoryTimelineEvent(title: 'اتصال ${aspectNames[aspectIndex]}: $names', detail: 'اقتراب الزاوية من القيمة الدقيقة ضمن دقة النموذج.', at: hi, kind: _TimelineEventKind.aspect));
+        events.add(_ObservatoryTimelineEvent(title: 'اقتراب اتصال ${aspectNames[aspectIndex]}: $names', detail: 'دخل الهامش الزاوي البالغ درجة واحدة؛ وقت العبور تقديري بدقة النموذج.', at: hi, kind: _TimelineEventKind.aspect));
       }
       left = right; leftBodies = rightBodies; leftMansion = rightMansion; leftAspects = rightAspects;
     }
