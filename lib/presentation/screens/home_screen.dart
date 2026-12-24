@@ -22,7 +22,6 @@ import 'occult_explorer_screen.dart';
 import 'elements_screen.dart';
 import 'numbers_screen.dart';
 import 'zodiac_screen.dart';
-import 'sky_observer_screen.dart';
 import 'sky_atlas_screen.dart';
 import 'quran_screen.dart';
 import 'quran_page_screen.dart';
