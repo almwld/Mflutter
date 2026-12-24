@@ -23,6 +23,7 @@ import 'elements_screen.dart';
 import 'numbers_screen.dart';
 import 'zodiac_screen.dart';
 import 'sky_atlas_screen.dart';
+import 'zodiac_observatory_screen.dart';
 import 'quran_screen.dart';
 import 'quran_page_screen.dart';
 import 'surah_index_screen.dart';
@@ -289,7 +290,7 @@ class _MushafHome extends StatelessWidget {
                     ),
                     onPressed: () => Navigator.push(
                       context,
-                      MaterialPageRoute(builder: (_) => _withLumaExperience(const ZodiacScreen())),
+                      MaterialPageRoute(builder: (_) => const ZodiacObservatoryScreen()),
                     ),
                     icon: const Icon(Icons.explore_outlined),
                     label: const Text('استكشاف السماء'),
@@ -429,6 +430,7 @@ class _MushafHome extends StatelessWidget {
       ('تصفح القرآن', Icons.menu_book_rounded, const QuranIndexScreen()),
       ('علم العناصر', Icons.water_drop_outlined, const ElementsScreen()),
       ('علم الأعداد', Icons.numbers_rounded, const NumbersScreen()),
+      ('مرصد الكواكب والأبراج', Icons.public_rounded, const ZodiacObservatoryScreen()),
       ('علم الأبراج', Icons.auto_awesome_rounded, const ZodiacScreen()),
       ('مرصد Star Walk', Icons.nights_stay_rounded, const SkyAtlasScreen()),
       ('التدبر والبصائر', Icons.lightbulb_outline_rounded, const InsightScreen()),
