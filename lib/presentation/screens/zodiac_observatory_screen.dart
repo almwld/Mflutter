@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:astronomia/sidereal.dart' as sidereal;
 import 'package:astronomia/nutation.dart' as nutation;
+import 'package:astronomia/precess.dart' as precess;
 import 'package:geolocator/geolocator.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -12,6 +13,7 @@ import '../../services/astronomy_service.dart';
 import '../../services/planetary_alert_service.dart';
 import '../../services/nucleus_service.dart';
 import '../../services/lunar_mansion_catalog.dart';
+import '../../services/iau_constellation_boundaries.dart';
 
 const _zodiac = <_Sign>[
   _Sign('الحمل', 'Aries', '♈', 'النار', 'المريخ', 'المبادرة والشجاعة والبدايات', 'اندفاع سريع؛ يفيده التمهّل ومراجعة الأولويات.'),
@@ -735,13 +737,15 @@ class _ZodiacObservatoryScreenState extends State<ZodiacObservatoryScreen> {
     return ListView(padding: const EdgeInsets.all(16), children: [
       const Text('الكوكبات ومنازل القمر', style: TextStyle(color: _gold, fontSize: 21, fontWeight: FontWeight.bold)),
       const SizedBox(height: 5),
-      const Text('خريطة إحداثية استوائية لفهرس النجوم. تشمل أشكالاً إرشادية لكوكبات البروج ومجموعات نجمية أخرى؛ الدوائر الذهبية تميّز نجوم مراجع المنازل القمرية. هذه الخطوط ليست حدود IAU الرسمية.', style: TextStyle(color: Colors.white54, fontSize: 11, height: 1.6)),
+      const Text('خريطة السماء بحدود الكوكبات الرسمية الـ88 وفق إحداثيات J2000، مع أشكال نجمية إرشادية. الدوائر الذهبية تميّز مراجع المنازل القمرية العربية.', style: TextStyle(color: Colors.white54, fontSize: 11, height: 1.6)),
       const SizedBox(height: 12),
       _panel(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         const Text('خريطة النجوم', style: TextStyle(color: _gold, fontWeight: FontWeight.bold)),
         const SizedBox(height: 8),
-        SizedBox(height: 260, width: double.infinity, child: CustomPaint(painter: _ConstellationSkyPainter(stars: stars))),
-        const Text('الإسقاط لا يعبّر عن المسافات ثلاثية الأبعاد.', style: TextStyle(color: Colors.white38, fontSize: 10)),
+        SizedBox(height: 260, width: double.infinity, child: CustomPaint(painter: _ConstellationSkyPainter(stars: stars, epochYear: _time.year + _time.difference(DateTime(_time.year)).inDays / 365.25))),
+        const Text('الحدود الرسمية مناطق سماوية وليست خطوط توصيل النجوم. إسقاط الخريطة لا يعبّر عن المسافات ثلاثية الأبعاد.', style: TextStyle(color: Colors.white38, fontSize: 10)),
+        const SizedBox(height: 8),
+        Wrap(spacing: 5, runSpacing: 5, children: [for (final entry in iauConstellationArabicNames.entries) Container(padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4), decoration: BoxDecoration(color: Colors.white.withOpacity(.05), borderRadius: BorderRadius.circular(8)), child: Text('${entry.value} · ${entry.key}', style: const TextStyle(color: Colors.white60, fontSize: 9)))]),
       ])),
       const SizedBox(height: 12),
       _lunarMansionPanel(),
@@ -1204,14 +1208,35 @@ const _constellationPatterns = <String, List<(String, String)>>{
 
 class _ConstellationSkyPainter extends CustomPainter {
   final List<CelestialBody> stars;
-  const _ConstellationSkyPainter({required this.stars});
+  final double epochYear;
+  const _ConstellationSkyPainter({required this.stars, required this.epochYear});
   @override
   void paint(Canvas canvas, Size size) {
     canvas.drawRect(Offset.zero & size, Paint()..color = const Color(0xFF091426));
     final points = <String, Offset>{};
     for (final s in stars) {
-      final ra = s.rightAscensionRadians % (2 * math.pi);
-      points[s.id] = Offset(size.width * (1 - ra / (2 * math.pi)), size.height * (.5 - s.declinationRadians / math.pi));
+      final j2000 = precess.position(s.rightAscensionRadians, s.declinationRadians, epochYear, 2000.0, 0, 0);
+      final ra = j2000.ra % (2 * math.pi);
+      points[s.id] = Offset(size.width * (1 - ra / (2 * math.pi)), size.height * (.5 - j2000.dec / math.pi));
+    }
+    final boundaryPaint = Paint()..color = const Color(0xFF8EA2BF).withOpacity(.22)..style = PaintingStyle.stroke..strokeWidth = .55;
+    for (final boundary in iauConstellationBoundaries) {
+      for (var i = 1; i < boundary.points.length; i++) {
+        final a = boundary.points[i - 1], b = boundary.points[i];
+        final p = Offset(size.width * (1 - a.$1 / 24), size.height * (.5 - a.$2 / 180));
+        final q = Offset(size.width * (1 - b.$1 / 24), size.height * (.5 - b.$2 / 180));
+        if ((p.dx - q.dx).abs() > size.width / 2) {
+          if (p.dx < q.dx) {
+            canvas.drawLine(p, Offset(q.dx - size.width, q.dy), boundaryPaint);
+            canvas.drawLine(Offset(p.dx + size.width, p.dy), q, boundaryPaint);
+          } else {
+            canvas.drawLine(p, Offset(q.dx + size.width, q.dy), boundaryPaint);
+            canvas.drawLine(Offset(p.dx - size.width, p.dy), q, boundaryPaint);
+          }
+        } else {
+          canvas.drawLine(p, q, boundaryPaint);
+        }
+      }
     }
     for (final segments in _constellationPatterns.values) {
       for (final segment in segments) {
@@ -1243,7 +1268,7 @@ class _ConstellationSkyPainter extends CustomPainter {
     }
   }
   @override
-  bool shouldRepaint(covariant _ConstellationSkyPainter old) => old.stars != stars;
+  bool shouldRepaint(covariant _ConstellationSkyPainter old) => old.stars != stars || old.epochYear != epochYear;
 }
 
 class _ZodiacWheelPainter extends CustomPainter {
