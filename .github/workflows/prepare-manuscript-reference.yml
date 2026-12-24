@@ -1,4 +1,4 @@
-name: Prepare historical Kufic manuscript reference (Flickr original fallback)
+name: Prepare historical Kufic manuscript reference (CDN fallback)
 
 on:
   push:
@@ -15,7 +15,7 @@ permissions:
 
 concurrency:
   group: manuscript-reference-recovery
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   prepare-reference:
