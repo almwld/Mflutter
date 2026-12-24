@@ -22,6 +22,8 @@ import 'occult_explorer_screen.dart';
 import 'elements_screen.dart';
 import 'numbers_screen.dart';
 import 'zodiac_screen.dart';
+import 'zodiac_astronomy_panel.dart';
+import 'sky_observer_screen.dart';
 import 'quran_screen.dart';
 import 'quran_page_screen.dart';
 import 'surah_index_screen.dart';
@@ -152,6 +154,7 @@ class _MushafHome extends StatelessWidget {
       slivers: [
         SliverToBoxAdapter(child: _buildHeader(context)),
         SliverToBoxAdapter(child: _buildContinueCard(context)),
+        SliverToBoxAdapter(child: _buildSkyTrackingCard(context)),
         SliverToBoxAdapter(child: _buildSectionTitle(context, 'الوصول السريع', Icons.bolt_rounded)),
         SliverToBoxAdapter(child: _buildQuickActions(context)),
         SliverToBoxAdapter(child: _buildSectionTitle(context, 'رحلة التدبر', Icons.auto_awesome_rounded)),
@@ -230,6 +233,88 @@ class _MushafHome extends StatelessWidget {
               ],
             ),
           ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSkyTrackingCard(BuildContext context) {
+    final theme = Theme.of(context);
+    final accent = theme.colorScheme.primary;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 10, 16, 4),
+      child: Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            colors: [const Color(0xFF10213D), const Color(0xFF182E50)],
+            begin: AlignmentDirectional.topStart,
+            end: AlignmentDirectional.bottomEnd,
+          ),
+          borderRadius: BorderRadius.circular(22),
+          border: Border.all(color: const Color(0xFF78A9E8).withOpacity(.38)),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                const Icon(Icons.public_rounded, color: Color(0xFF9BC8FF), size: 26),
+                const SizedBox(width: 10),
+                const Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('السماء الآن', style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w800)),
+                      SizedBox(height: 3),
+                      Text('الأبراج • مواقع الشمس والقمر والكواكب • خريطة النجوم', style: TextStyle(color: Color(0xFFD0DDF0), fontSize: 11)),
+                    ],
+                  ),
+                ),
+                const Icon(Icons.auto_awesome, color: Color(0xFF9BC8FF)),
+              ],
+            ),
+            const SizedBox(height: 13),
+            const Text(
+              'تابع المواضع الفلكية المحسوبة، وافتح مرصد السماء بالكاميرا والبوصلة والجيروسكوب.',
+              textDirection: TextDirection.rtl,
+              style: TextStyle(color: Color(0xFFD0DDF0), fontSize: 12, height: 1.5),
+            ),
+            const SizedBox(height: 13),
+            Row(
+              children: [
+                Expanded(
+                  child: FilledButton.icon(
+                    style: FilledButton.styleFrom(
+                      backgroundColor: const Color(0xFF9BC8FF),
+                      foregroundColor: const Color(0xFF10213D),
+                    ),
+                    onPressed: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (_) => _withLumaExperience(const ZodiacScreen())),
+                    ),
+                    icon: const Icon(Icons.explore_outlined),
+                    label: const Text('استكشاف السماء'),
+                  ),
+                ),
+                const SizedBox(width: 9),
+                Expanded(
+                  child: OutlinedButton.icon(
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: Colors.white,
+                      side: const BorderSide(color: Color(0xFF789CC8)),
+                    ),
+                    onPressed: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (_) => const SkyObserverScreen()),
+                    ),
+                    icon: const Icon(Icons.camera_alt_outlined),
+                    label: const Text('مرصد Star Walk'),
+                  ),
+                ),
+              ],
+            ),
+          ],
         ),
       ),
     );
