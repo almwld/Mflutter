@@ -33,11 +33,15 @@ def resolve_original(title: str) -> str:
 def download_source(destination: Path):
     sources=[
       (PRIMARY,PRIMARY_SHA1,(4000,3923),[
-        "https://images.weserv.nl/?url=upload.wikimedia.org%2Fwikipedia%2Fcommons%2F4%2F48%2FParchment_leaf_from_a_copy_of_the_Quran_written_in_early_Kufic_script%252C_Syria%252C_early_8th_century%252C_ufa_in_AH_75_%2528695%2529%252C_The_David_Collection%252C_Copenhagen_%252835599513863%2529.jpg",\n        "https://live.staticflickr.com/4354/35599513863_2d51c5ba36_o.jpg",\n        "https://live.staticflickr.com/4354/35599513863_2d51c5ba36_k.jpg",
+        "https://images.weserv.nl/?url=upload.wikimedia.org%2Fwikipedia%2Fcommons%2F4%2F48%2FParchment_leaf_from_a_copy_of_the_Quran_written_in_early_Kufic_script%252C_Syria%252C_early_8th_century%252C_ufa_in_AH_75_%2528695%2529%252C_The_David_Collection%252C_Copenhagen_%252835599513863%2529.jpg",
+        "https://live.staticflickr.com/4354/35599513863_2d51c5ba36_o.jpg",
+        "https://live.staticflickr.com/4354/35599513863_2d51c5ba36_k.jpg",
         "https://live.staticflickr.com/4354/35599513863_2d51c5ba36_h.jpg",
         "https://live.staticflickr.com/4354/35599513863_2d51c5ba36_b.jpg"]),
       (ALTERNATE,None,(5998,3998),[
-        "https://images.weserv.nl/?url=upload.wikimedia.org%2Fwikipedia%2Fcommons%2F4%2F49%2FParchment_leaf_from_a_copy_of_the_Quran_written_in_early_Kufic_script%252C_Syria%252C_early_8th_century%252C_ufa_in_AH_75_%2528694%2529%252C_The_David_Collection%252C_Copenhagen_%252836239419192%2529.jpg",\n        "https://live.staticflickr.com/4387/36239419192_b888ee0f44_o.jpg",\n        "https://live.staticflickr.com/4387/36239419192_b888ee0f44_k.jpg",
+        "https://images.weserv.nl/?url=upload.wikimedia.org%2Fwikipedia%2Fcommons%2F4%2F49%2FParchment_leaf_from_a_copy_of_the_Quran_written_in_early_Kufic_script%252C_Syria%252C_early_8th_century%252C_ufa_in_AH_75_%2528694%2529%252C_The_David_Collection%252C_Copenhagen_%252836239419192%2529.jpg",
+        "https://live.staticflickr.com/4387/36239419192_b888ee0f44_o.jpg",
+        "https://live.staticflickr.com/4387/36239419192_b888ee0f44_k.jpg",
         "https://live.staticflickr.com/4387/36239419192_b888ee0f44_h.jpg",
         "https://live.staticflickr.com/4387/36239419192_b888ee0f44_b.jpg"])
     ]
