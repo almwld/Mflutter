@@ -284,8 +284,8 @@ class _ZodiacObservatoryScreenState extends State<ZodiacObservatoryScreen> {
     // Coordinates are apparent equatorial positions; rotate them using the
     // true obliquity of the same date (mean obliquity + nutation in obliquity).
     final epsilon = _trueObliquity(at ?? _time);
-    final ra = body.rightAscensionRadians;
-    final dec = body.declinationRadians;
+    final ra = body.geocentricRightAscensionRadians ?? body.rightAscensionRadians;
+    final dec = body.geocentricDeclinationRadians ?? body.declinationRadians;
     final longitude = math.atan2(
       math.sin(ra) * math.cos(epsilon) + math.tan(dec) * math.sin(epsilon),
       math.cos(ra),
@@ -297,9 +297,9 @@ class _ZodiacObservatoryScreenState extends State<ZodiacObservatoryScreen> {
   double _eclipticLongitude(CelestialBody body, [DateTime? at]) {
     final epsilon = _trueObliquity(at ?? _time);
     return math.atan2(
-      math.sin(body.rightAscensionRadians) * math.cos(epsilon) +
-          math.tan(body.declinationRadians) * math.sin(epsilon),
-      math.cos(body.rightAscensionRadians),
+      math.sin(body.geocentricRightAscensionRadians ?? body.rightAscensionRadians) * math.cos(epsilon) +
+          math.tan(body.geocentricDeclinationRadians ?? body.declinationRadians) * math.sin(epsilon),
+      math.cos(body.geocentricRightAscensionRadians ?? body.rightAscensionRadians),
     );
   }
 
