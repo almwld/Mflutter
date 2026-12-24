@@ -175,7 +175,7 @@ class _ZodiacObservatoryScreenState extends State<ZodiacObservatoryScreen> {
 
   Future<void> _toggleIngressAlerts() async {
     if (_alertsEnabled) {
-      await PlanetaryAlertService.cancelAll();
+      await PlanetaryAlertService.cancelIngresses();
       final preferences = await SharedPreferences.getInstance();
       await preferences.setBool('zodiac_ingress_alerts_enabled', false);
       if (mounted) {
@@ -650,6 +650,7 @@ class _ZodiacObservatoryScreenState extends State<ZodiacObservatoryScreen> {
       'الموقع: خط العرض ${_latitude}، خط الطول ${_longitude}.',
       'المواضع: $entries',
       'الاتصالات الهندسية: ${aspectLines.isEmpty ? 'لا توجد ضمن هامش 6 درجات' : aspectLines.join('؛ ')}',
+      'العبورات القادمة: ${_upcomingIngresses.take(12).map((e) => '${e.title} في ${e.at.toUtc().toIso8601String()}').join('؛ ')}',
       'الأبراج الاستوائية: ${_zodiac.map((s) => '${s.name}: العنصر ${s.element}، الحاكم ${s.ruler}، الموضوعات ${s.themes}، التحديات ${s.balance}').join('\n')}',
       'تنبيه منهجي: الاتصالات والعبور مواقع هندسية فلكية؛ صفات الأبراج والتأويلات التنجيمية تراث رمزي غير مثبت علمياً.',
     ].join('\n\n');
