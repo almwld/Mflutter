@@ -1,4 +1,4 @@
-name: Prepare historical Kufic manuscript reference
+name: Prepare historical Kufic manuscript reference (Flickr original fallback)
 
 on:
   push:
