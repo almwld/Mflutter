@@ -534,6 +534,9 @@ class _ZodiacObservatoryScreenState extends State<ZodiacObservatoryScreen> {
 
   Widget _zodiacView() {
     final sign = _zodiac[_selectedSign];
+    final ascendant = _ascendantLongitude();
+    final ascendantSign = _zodiac[(ascendant ~/ 30) % 12];
+    final houseSigns = _houseSigns();
     return ListView(padding: const EdgeInsets.all(16), children: [
       const Text('دائرة البروج الاثنا عشر', style: TextStyle(color: _gold, fontSize: 21, fontWeight: FontWeight.bold)),
       const SizedBox(height: 6),
@@ -554,14 +557,14 @@ class _ZodiacObservatoryScreenState extends State<ZodiacObservatoryScreen> {
       _panel(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         const Text('المنازل الاثنتا عشرة — نظام البيوت المتساوية', style: TextStyle(color: _gold, fontWeight: FontWeight.bold)),
         const SizedBox(height: 6),
-        Text('الطالع التقريبي: ${(_ascendantLongitude()).toStringAsFixed(1)}°', style: const TextStyle(color: Colors.white60, fontSize: 11)),
+        Text('الطالع الشرقي: ${ascendantSign.glyph} ${ascendantSign.name} عند ${(ascendant % 30).toStringAsFixed(2)}° — الطول ${ascendant.toStringAsFixed(2)}°', style: const TextStyle(color: Colors.white60, fontSize: 11)),
         const SizedBox(height: 8),
         ...List.generate(12, (i) => Padding(
           padding: const EdgeInsets.symmetric(vertical: 4),
           child: Row(children: [
             Text('البيت ${i + 1}', style: const TextStyle(color: Colors.white70, fontSize: 12)),
             const Spacer(),
-            Text('${_zodiac[_houseSigns()[i]].glyph} ${_zodiac[_houseSigns()[i]].name}', style: const TextStyle(color: _gold, fontSize: 12)),
+            Text('${_zodiac[houseSigns[i]].glyph} ${_zodiac[houseSigns[i]].name} · ${((ascendant + i * 30) % 360 % 30).toStringAsFixed(1)}°', style: const TextStyle(color: _gold, fontSize: 12)),
             const SizedBox(width: 8),
             Text(_houseTopics[i], style: const TextStyle(color: Colors.white38, fontSize: 10)),
           ]),
