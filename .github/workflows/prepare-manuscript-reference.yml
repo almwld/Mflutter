@@ -1,13 +1,20 @@
 name: Prepare historical Kufic manuscript reference
 
 on:
+  push:
+    branches:
+      - recovery/unified-three-months-2026-12-16
+    paths:
+      - "tooling/fonts/prepare_manuscript_reference.py"
+      - "tooling/fonts/reference-requirements.txt"
+      - ".github/workflows/prepare-manuscript-reference.yml"
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: manuscript-reference-{{ github.ref }}
+  group: manuscript-reference-recovery
   cancel-in-progress: true
 
 jobs:
