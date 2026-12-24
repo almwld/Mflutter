@@ -1,0 +1,582 @@
+{
+  "schema": "mudabbir-manuscript-glyph-registry/v1",
+  "project": "MudabbirOld",
+  "branch": "recovery/unified-three-months-2026-12-16",
+  "purpose": "Complete production inventory for manually reviewed vector glyph construction.",
+  "design_direction": "Modern documented hybrid informed by early Kufic structure and restrained early Hijazi ductus; not claimed as a historical hand.",
+  "important_limit": "This registry defines scope and joining behavior only. It does not claim that any outline has been traced, historically verified, or approved for Qur'anic production.",
+  "rules": [
+    "Draw each consonant body independently of i'jam dots.",
+    "Keep hamza, madda, alif-wasla, harakat, shadda, sukun, tanwin, verse and recitation signs as distinct glyph layers.",
+    "Never merge Unicode characters merely because dotless outlines look alike.",
+    "Use only contextual forms allowed by the joining class; do not fabricate four forms for right-joining or non-joining characters.",
+    "Record source folio, crop coordinates, trace/reconstruction status, advance width, anchors and reviewer decision for every approved outline.",
+    "Do not fill damaged or missing manuscript strokes by guesswork; mark reconstructions explicitly.",
+    "Do not replace the shipped Mushaf font until shaping, mark positioning, full-text coverage and specialist review pass."
+  ],
+  "glyphs": [
+    {
+      "codepoint": "U+0621",
+      "character": "ء",
+      "glyph_name": "hamza",
+      "joining_class": "non_joining",
+      "contextual_forms": [
+        "isolated"
+      ],
+      "base_policy": "dotless_consonant_skeleton_only",
+      "dots": "separate_optional_marks",
+      "outline_status": "not_traced",
+      "source_status": "requires_folio_crop_or_explicit_reconstruction"
+    },
+    {
+      "codepoint": "U+0622",
+      "character": "آ",
+      "glyph_name": "alef_madda",
+      "joining_class": "right",
+      "contextual_forms": [
+        "isolated",
+        "final"
+      ],
+      "base_policy": "dotless_consonant_skeleton_only",
+      "dots": "separate_optional_marks",
+      "outline_status": "not_traced",
+      "source_status": "requires_folio_crop_or_explicit_reconstruction"
+    },
+    {
+      "codepoint": "U+0623",
+      "character": "أ",
+      "glyph_name": "alef_hamza_above",
+      "joining_class": "right",
+      "contextual_forms": [
+        "isolated",
+        "final"
+      ],
+      "base_policy": "dotless_consonant_skeleton_only",
+      "dots": "separate_optional_marks",
+      "outline_status": "not_traced",
+      "source_status": "requires_folio_crop_or_explicit_reconstruction"
+    },
+    {
+      "codepoint": "U+0624",
+      "character": "ؤ",
+      "glyph_name": "waw_hamza",
+      "joining_class": "right",
+      "contextual_forms": [
+        "isolated",
+        "final"
+      ],
+      "base_policy": "dotless_consonant_skeleton_only",
+      "dots": "separate_optional_marks",
+      "outline_status": "not_traced",
+      "source_status": "requires_folio_crop_or_explicit_reconstruction"
+    },
+    {
+      "codepoint": "U+0625",
+      "character": "إ",
+      "glyph_name": "alef_hamza_below",
+      "joining_class": "right",
+      "contextual_forms": [
+        "isolated",
+        "final"
+      ],
+      "base_policy": "dotless_consonant_skeleton_only",
+      "dots": "separate_optional_marks",
+      "outline_status": "not_traced",
+      "source_status": "requires_folio_crop_or_explicit_reconstruction"
+    },
+    {
+      "codepoint": "U+0626",
+      "character": "ئ",
+      "glyph_name": "yeh_hamza",
+      "joining_class": "dual",
+      "contextual_forms": [
+        "isolated",
+        "initial",
+        "medial",
+        "final"
+      ],
+      "base_policy": "dotless_consonant_skeleton_only",
+      "dots": "separate_optional_marks",
+      "outline_status": "not_traced",
+      "source_status": "requires_folio_crop_or_explicit_reconstruction"
+    },
+    {
+      "codepoint": "U+0627",
+      "character": "ا",
+      "glyph_name": "alef",
+      "joining_class": "right",
+      "contextual_forms": [
+        "isolated",
+        "final"
+      ],
+      "base_policy": "dotless_consonant_skeleton_only",
+      "dots": "separate_optional_marks",
+      "outline_status": "not_traced",
+      "source_status": "requires_folio_crop_or_explicit_reconstruction"
+    },
+    {
+      "codepoint": "U+0628",
+      "character": "ب",
+      "glyph_name": "beh",
+      "joining_class": "dual",
+      "contextual_forms": [
+        "isolated",
+        "initial",
+        "medial",
+        "final"
+      ],
+      "base_policy": "dotless_consonant_skeleton_only",
+      "dots": "separate_optional_marks",
+      "outline_status": "not_traced",
+      "source_status": "requires_folio_crop_or_explicit_reconstruction"
+    },
+    {
+      "codepoint": "U+0629",
+      "character": "ة",
+      "glyph_name": "teh_marbuta",
+      "joining_class": "right",
+      "contextual_forms": [
+        "isolated",
+        "final"
+      ],
+      "base_policy": "dotless_consonant_skeleton_only",
+      "dots": "separate_optional_marks",
+      "outline_status": "not_traced",
+      "source_status": "requires_folio_crop_or_explicit_reconstruction"
+    },
+    {
+      "codepoint": "U+062A",
+      "character": "ت",
+      "glyph_name": "teh",
+      "joining_class": "dual",
+      "contextual_forms": [
+        "isolated",
+        "initial",
+        "medial",
+        "final"
+      ],
+      "base_policy": "dotless_consonant_skeleton_only",
+      "dots": "separate_optional_marks",
+      "outline_status": "not_traced",
+      "source_status": "requires_folio_crop_or_explicit_reconstruction"
+    },
+    {
+      "codepoint": "U+062B",
+      "character": "ث",
+      "glyph_name": "theh",
+      "joining_class": "dual",
+      "contextual_forms": [
+        "isolated",
+        "initial",
+        "medial",
+        "final"
+      ],
+      "base_policy": "dotless_consonant_skeleton_only",
+      "dots": "separate_optional_marks",
+      "outline_status": "not_traced",
+      "source_status": "requires_folio_crop_or_explicit_reconstruction"
+    },
+    {
+      "codepoint": "U+062C",
+      "character": "ج",
+      "glyph_name": "jeem",
+      "joining_class": "dual",
+      "contextual_forms": [
+        "isolated",
+        "initial",
+        "medial",
+        "final"
+      ],
+      "base_policy": "dotless_consonant_skeleton_only",
+      "dots": "separate_optional_marks",
+      "outline_status": "not_traced",
+      "source_status": "requires_folio_crop_or_explicit_reconstruction"
+    },
+    {
+      "codepoint": "U+062D",
+      "character": "ح",
+      "glyph_name": "hah",
+      "joining_class": "dual",
+      "contextual_forms": [
+        "isolated",
+        "initial",
+        "medial",
+        "final"
+      ],
+      "base_policy": "dotless_consonant_skeleton_only",
+      "dots": "separate_optional_marks",
+      "outline_status": "not_traced",
+      "source_status": "requires_folio_crop_or_explicit_reconstruction"
+    },
+    {
+      "codepoint": "U+062E",
+      "character": "خ",
+      "glyph_name": "khah",
+      "joining_class": "dual",
+      "contextual_forms": [
+        "isolated",
+        "initial",
+        "medial",
+        "final"
+      ],
+      "base_policy": "dotless_consonant_skeleton_only",
+      "dots": "separate_optional_marks",
+      "outline_status": "not_traced",
+      "source_status": "requires_folio_crop_or_explicit_reconstruction"
+    },
+    {
+      "codepoint": "U+062F",
+      "character": "د",
+      "glyph_name": "dal",
+      "joining_class": "right",
+      "contextual_forms": [
+        "isolated",
+        "final"
+      ],
+      "base_policy": "dotless_consonant_skeleton_only",
+      "dots": "separate_optional_marks",
+      "outline_status": "not_traced",
+      "source_status": "requires_folio_crop_or_explicit_reconstruction"
+    },
+    {
+      "codepoint": "U+0630",
+      "character": "ذ",
+      "glyph_name": "thal",
+      "joining_class": "right",
+      "contextual_forms": [
+        "isolated",
+        "final"
+      ],
+      "base_policy": "dotless_consonant_skeleton_only",
+      "dots": "separate_optional_marks",
+      "outline_status": "not_traced",
+      "source_status": "requires_folio_crop_or_explicit_reconstruction"
+    },
+    {
+      "codepoint": "U+0631",
+      "character": "ر",
+      "glyph_name": "reh",
+      "joining_class": "right",
+      "contextual_forms": [
+        "isolated",
+        "final"
+      ],
+      "base_policy": "dotless_consonant_skeleton_only",
+      "dots": "separate_optional_marks",
+      "outline_status": "not_traced",
+      "source_status": "requires_folio_crop_or_explicit_reconstruction"
+    },
+    {
+      "codepoint": "U+0632",
+      "character": "ز",
+      "glyph_name": "zain",
+      "joining_class": "right",
+      "contextual_forms": [
+        "isolated",
+        "final"
+      ],
+      "base_policy": "dotless_consonant_skeleton_only",
+      "dots": "separate_optional_marks",
+      "outline_status": "not_traced",
+      "source_status": "requires_folio_crop_or_explicit_reconstruction"
+    },
+    {
+      "codepoint": "U+0633",
+      "character": "س",
+      "glyph_name": "seen",
+      "joining_class": "dual",
+      "contextual_forms": [
+        "isolated",
+        "initial",
+        "medial",
+        "final"
+      ],
+      "base_policy": "dotless_consonant_skeleton_only",
+      "dots": "separate_optional_marks",
+      "outline_status": "not_traced",
+      "source_status": "requires_folio_crop_or_explicit_reconstruction"
+    },
+    {
+      "codepoint": "U+0634",
+      "character": "ش",
+      "glyph_name": "sheen",
+      "joining_class": "dual",
+      "contextual_forms": [
+        "isolated",
+        "initial",
+        "medial",
+        "final"
+      ],
+      "base_policy": "dotless_consonant_skeleton_only",
+      "dots": "separate_optional_marks",
+      "outline_status": "not_traced",
+      "source_status": "requires_folio_crop_or_explicit_reconstruction"
+    },
+    {
+      "codepoint": "U+0635",
+      "character": "ص",
+      "glyph_name": "sad",
+      "joining_class": "dual",
+      "contextual_forms": [
+        "isolated",
+        "initial",
+        "medial",
+        "final"
+      ],
+      "base_policy": "dotless_consonant_skeleton_only",
+      "dots": "separate_optional_marks",
+      "outline_status": "not_traced",
+      "source_status": "requires_folio_crop_or_explicit_reconstruction"
+    },
+    {
+      "codepoint": "U+0636",
+      "character": "ض",
+      "glyph_name": "dad",
+      "joining_class": "dual",
+      "contextual_forms": [
+        "isolated",
+        "initial",
+        "medial",
+        "final"
+      ],
+      "base_policy": "dotless_consonant_skeleton_only",
+      "dots": "separate_optional_marks",
+      "outline_status": "not_traced",
+      "source_status": "requires_folio_crop_or_explicit_reconstruction"
+    },
+    {
+      "codepoint": "U+0637",
+      "character": "ط",
+      "glyph_name": "tah",
+      "joining_class": "dual",
+      "contextual_forms": [
+        "isolated",
+        "initial",
+        "medial",
+        "final"
+      ],
+      "base_policy": "dotless_consonant_skeleton_only",
+      "dots": "separate_optional_marks",
+      "outline_status": "not_traced",
+      "source_status": "requires_folio_crop_or_explicit_reconstruction"
+    },
+    {
+      "codepoint": "U+0638",
+      "character": "ظ",
+      "glyph_name": "zah",
+      "joining_class": "dual",
+      "contextual_forms": [
+        "isolated",
+        "initial",
+        "medial",
+        "final"
+      ],
+      "base_policy": "dotless_consonant_skeleton_only",
+      "dots": "separate_optional_marks",
+      "outline_status": "not_traced",
+      "source_status": "requires_folio_crop_or_explicit_reconstruction"
+    },
+    {
+      "codepoint": "U+0639",
+      "character": "ع",
+      "glyph_name": "ain",
+      "joining_class": "dual",
+      "contextual_forms": [
+        "isolated",
+        "initial",
+        "medial",
+        "final"
+      ],
+      "base_policy": "dotless_consonant_skeleton_only",
+      "dots": "separate_optional_marks",
+      "outline_status": "not_traced",
+      "source_status": "requires_folio_crop_or_explicit_reconstruction"
+    },
+    {
+      "codepoint": "U+063A",
+      "character": "غ",
+      "glyph_name": "ghain",
+      "joining_class": "dual",
+      "contextual_forms": [
+        "isolated",
+        "initial",
+        "medial",
+        "final"
+      ],
+      "base_policy": "dotless_consonant_skeleton_only",
+      "dots": "separate_optional_marks",
+      "outline_status": "not_traced",
+      "source_status": "requires_folio_crop_or_explicit_reconstruction"
+    },
+    {
+      "codepoint": "U+0641",
+      "character": "ف",
+      "glyph_name": "feh",
+      "joining_class": "dual",
+      "contextual_forms": [
+        "isolated",
+        "initial",
+        "medial",
+        "final"
+      ],
+      "base_policy": "dotless_consonant_skeleton_only",
+      "dots": "separate_optional_marks",
+      "outline_status": "not_traced",
+      "source_status": "requires_folio_crop_or_explicit_reconstruction"
+    },
+    {
+      "codepoint": "U+0642",
+      "character": "ق",
+      "glyph_name": "qaf",
+      "joining_class": "dual",
+      "contextual_forms": [
+        "isolated",
+        "initial",
+        "medial",
+        "final"
+      ],
+      "base_policy": "dotless_consonant_skeleton_only",
+      "dots": "separate_optional_marks",
+      "outline_status": "not_traced",
+      "source_status": "requires_folio_crop_or_explicit_reconstruction"
+    },
+    {
+      "codepoint": "U+0643",
+      "character": "ك",
+      "glyph_name": "kaf",
+      "joining_class": "dual",
+      "contextual_forms": [
+        "isolated",
+        "initial",
+        "medial",
+        "final"
+      ],
+      "base_policy": "dotless_consonant_skeleton_only",
+      "dots": "separate_optional_marks",
+      "outline_status": "not_traced",
+      "source_status": "requires_folio_crop_or_explicit_reconstruction"
+    },
+    {
+      "codepoint": "U+0644",
+      "character": "ل",
+      "glyph_name": "lam",
+      "joining_class": "dual",
+      "contextual_forms": [
+        "isolated",
+        "initial",
+        "medial",
+        "final"
+      ],
+      "base_policy": "dotless_consonant_skeleton_only",
+      "dots": "separate_optional_marks",
+      "outline_status": "not_traced",
+      "source_status": "requires_folio_crop_or_explicit_reconstruction"
+    },
+    {
+      "codepoint": "U+0645",
+      "character": "م",
+      "glyph_name": "meem",
+      "joining_class": "dual",
+      "contextual_forms": [
+        "isolated",
+        "initial",
+        "medial",
+        "final"
+      ],
+      "base_policy": "dotless_consonant_skeleton_only",
+      "dots": "separate_optional_marks",
+      "outline_status": "not_traced",
+      "source_status": "requires_folio_crop_or_explicit_reconstruction"
+    },
+    {
+      "codepoint": "U+0646",
+      "character": "ن",
+      "glyph_name": "noon",
+      "joining_class": "dual",
+      "contextual_forms": [
+        "isolated",
+        "initial",
+        "medial",
+        "final"
+      ],
+      "base_policy": "dotless_consonant_skeleton_only",
+      "dots": "separate_optional_marks",
+      "outline_status": "not_traced",
+      "source_status": "requires_folio_crop_or_explicit_reconstruction"
+    },
+    {
+      "codepoint": "U+0647",
+      "character": "ه",
+      "glyph_name": "heh",
+      "joining_class": "dual",
+      "contextual_forms": [
+        "isolated",
+        "initial",
+        "medial",
+        "final"
+      ],
+      "base_policy": "dotless_consonant_skeleton_only",
+      "dots": "separate_optional_marks",
+      "outline_status": "not_traced",
+      "source_status": "requires_folio_crop_or_explicit_reconstruction"
+    },
+    {
+      "codepoint": "U+0648",
+      "character": "و",
+      "glyph_name": "waw",
+      "joining_class": "right",
+      "contextual_forms": [
+        "isolated",
+        "final"
+      ],
+      "base_policy": "dotless_consonant_skeleton_only",
+      "dots": "separate_optional_marks",
+      "outline_status": "not_traced",
+      "source_status": "requires_folio_crop_or_explicit_reconstruction"
+    },
+    {
+      "codepoint": "U+0649",
+      "character": "ى",
+      "glyph_name": "alef_maksura",
+      "joining_class": "right",
+      "contextual_forms": [
+        "isolated",
+        "final"
+      ],
+      "base_policy": "dotless_consonant_skeleton_only",
+      "dots": "separate_optional_marks",
+      "outline_status": "not_traced",
+      "source_status": "requires_folio_crop_or_explicit_reconstruction"
+    },
+    {
+      "codepoint": "U+064A",
+      "character": "ي",
+      "glyph_name": "yeh",
+      "joining_class": "dual",
+      "contextual_forms": [
+        "isolated",
+        "initial",
+        "medial",
+        "final"
+      ],
+      "base_policy": "dotless_consonant_skeleton_only",
+      "dots": "separate_optional_marks",
+      "outline_status": "not_traced",
+      "source_status": "requires_folio_crop_or_explicit_reconstruction"
+    },
+    {
+      "codepoint": "U+0671",
+      "character": "ٱ",
+      "glyph_name": "alef_wasla",
+      "joining_class": "right",
+      "contextual_forms": [
+        "isolated",
+        "final"
+      ],
+      "base_policy": "dotless_consonant_skeleton_only",
+      "dots": "separate_optional_marks",
+      "outline_status": "not_traced",
+      "source_status": "requires_folio_crop_or_explicit_reconstruction"
+    }
+  ]
+}
