@@ -191,9 +191,11 @@ class _QuranPageScreenState extends State<QuranPageScreen> {
                           style: TextStyle(
                             fontSize: _fontSize.toDouble(),
                             fontFamily: _verseFontFamily,
-                            fontWeight: _selectedFont == MudabbirFont.kufi ? FontWeight.normal : FontWeight.bold,
+                            fontWeight: FontWeight.normal,
+                            fontFamilyFallback: _selectedFont == MudabbirFont.kufi ? const ['Amiri'] : null,
                             color: _parchmentText,
                             height: 1.8,
+                            letterSpacing: 0,
                           ),
                           ),
                         ),
