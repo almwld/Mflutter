@@ -75,6 +75,7 @@ class _ZodiacObservatoryScreenState extends State<ZodiacObservatoryScreen> {
   List<CelestialBody> _bodies = const [];
   final Map<String, List<double>> _trajectoryHistory = <String, List<double>>{};
   String? _selectedSkyBodyId;
+  final TransformationController _skyTransformationController = TransformationController();
   bool _showIauBoundaries = true;
   bool _showConstellationFigures = true;
   bool _showStarLabels = true;
@@ -105,6 +106,7 @@ class _ZodiacObservatoryScreenState extends State<ZodiacObservatoryScreen> {
     _ticker?.cancel();
     _simulationTimer?.cancel();
     _assistantController.dispose();
+    _skyTransformationController.dispose();
     super.dispose();
   }
 
@@ -788,8 +790,10 @@ class _ZodiacObservatoryScreenState extends State<ZodiacObservatoryScreen> {
     final skyBodies = _bodies.where((b) =>
       b.kind == CelestialKind.star || b.kind == CelestialKind.planet ||
       b.kind == CelestialKind.sun || b.kind == CelestialKind.moon).toList();
-    final selected = _selectedSkyBodyId == null ? null :
-      skyBodies.where((body) => body.id == _selectedSkyBodyId).firstOrNull;
+    CelestialBody? selected;
+    for (final body in skyBodies) {
+      if (body.id == _selectedSkyBodyId) { selected = body; break; }
+    }
     final available = stars.map((s) => s.id).toSet();
     return ListView(padding: const EdgeInsets.all(16), children: [
       const Text('خريطة السماء التفاعلية', style: TextStyle(color: _gold, fontSize: 21, fontWeight: FontWeight.bold)),
@@ -799,7 +803,7 @@ class _ZodiacObservatoryScreenState extends State<ZodiacObservatoryScreen> {
       _panel(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
           const Expanded(child: Text('خريطة السماء', style: TextStyle(color: _gold, fontWeight: FontWeight.bold))),
-          IconButton(tooltip: 'إعادة ضبط التكبير', onPressed: () => setState(() {}), icon: const Icon(Icons.center_focus_strong, color: Colors.white70, size: 19)),
+          IconButton(tooltip: 'إعادة ضبط التكبير', onPressed: () { _skyTransformationController.value = Matrix4.identity(); }, icon: const Icon(Icons.center_focus_strong, color: Colors.white70, size: 19)),
         ]),
         Wrap(spacing: 5, runSpacing: 2, children: [
           _skyLayerChip('حدود IAU', _showIauBoundaries, (v) => setState(() => _showIauBoundaries = v)),
@@ -816,6 +820,7 @@ class _ZodiacObservatoryScreenState extends State<ZodiacObservatoryScreen> {
             return ClipRRect(
               borderRadius: BorderRadius.circular(10),
               child: InteractiveViewer(
+                transformationController: _skyTransformationController,
                 minScale: 1, maxScale: 8, boundaryMargin: const EdgeInsets.all(80),
                 child: GestureDetector(
                   behavior: HitTestBehavior.opaque,
