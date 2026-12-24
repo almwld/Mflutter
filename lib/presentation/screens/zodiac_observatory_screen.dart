@@ -9,6 +9,7 @@ import 'package:geolocator/geolocator.dart';
 import '../../models/celestial_body.dart';
 import '../../services/astronomy_service.dart';
 import '../../services/planetary_alert_service.dart';
+import '../../services/nucleus_service.dart';
 
 const _zodiac = <_Sign>[
   _Sign('الحمل', 'Aries', '♈', 'النار', 'المريخ', 'المبادرة والشجاعة والبدايات', 'اندفاع سريع؛ يفيده التمهّل ومراجعة الأولويات.'),
@@ -53,6 +54,11 @@ class _ZodiacObservatoryScreenState extends State<ZodiacObservatoryScreen> {
   bool _alertsEnabled = false;
   bool _schedulingAlerts = false;
   int _scheduledAlertCount = 0;
+  final TextEditingController _assistantController = TextEditingController(
+    text: 'اشرح مواقع الكواكب والعبور والاتصالات الحالية بلغة عربية واضحة.',
+  );
+  bool _assistantBusy = false;
+  String? _assistantAnswer;
   int _tab = 0;
   int _selectedSign = 0;
   Timer? _ticker;
@@ -80,6 +86,7 @@ class _ZodiacObservatoryScreenState extends State<ZodiacObservatoryScreen> {
   void dispose() {
     _ticker?.cancel();
     _simulationTimer?.cancel();
+    _assistantController.dispose();
     super.dispose();
   }
 
@@ -550,6 +557,39 @@ class _ZodiacObservatoryScreenState extends State<ZodiacObservatoryScreen> {
     ]);
   }
 
+  Future<void> _askLocalAstronomyAssistant(String evidence) async {
+    final question = _assistantController.text.trim();
+    if (question.isEmpty || _assistantBusy) return;
+    final nucleus = NucleusService();
+    if (!nucleus.isModelLoaded) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('حمّل نموذج GGUF المحلي من شاشة النواة أولاً لتفعيل الشرح التوليدي.'),
+          duration: Duration(seconds: 5),
+        ),
+      );
+      return;
+    }
+    setState(() {
+      _assistantBusy = true;
+      _assistantAnswer = null;
+    });
+    try {
+      final answer = await nucleus.generateGroundedAnswer(
+        question: question,
+        evidence: evidence,
+        maxTokens: 420,
+      );
+      if (mounted) setState(() => _assistantAnswer = answer);
+    } catch (error) {
+      if (mounted) {
+        setState(() => _assistantAnswer = 'تعذر تشغيل النموذج المحلي: $error');
+      }
+    } finally {
+      if (mounted) setState(() => _assistantBusy = false);
+    }
+  }
+
   Widget _assistantView(List<CelestialBody> planets) {
     final entries = planets.map((b) => '${b.nameAr}: ارتفاع ${b.altitude.toStringAsFixed(1)}°، سمت ${b.azimuth.toStringAsFixed(1)}°').join('\n');
     final aspectLines = <String>[];
@@ -574,6 +614,14 @@ class _ZodiacObservatoryScreenState extends State<ZodiacObservatoryScreen> {
         }
       }
     }
+    final evidence = [
+      'الوقت UTC: ${_time.toUtc().toIso8601String()}',
+      'الموقع: خط العرض ${_latitude}، خط الطول ${_longitude}.',
+      'المواضع: $entries',
+      'الاتصالات الهندسية: ${aspectLines.isEmpty ? 'لا توجد ضمن هامش 6 درجات' : aspectLines.join('؛ ')}',
+      'الأبراج الاستوائية: ${_zodiac.map((s) => '${s.name}: العنصر ${s.element}، الحاكم ${s.ruler}، الموضوعات ${s.themes}، التحديات ${s.balance}').join('\n')}',
+      'تنبيه منهجي: الاتصالات والعبور مواقع هندسية فلكية؛ صفات الأبراج والتأويلات التنجيمية تراث رمزي غير مثبت علمياً.',
+    ].join('\n\n');
     return ListView(padding: const EdgeInsets.all(16), children: [
       const Text('المساعد الفلكي', style: TextStyle(color: _gold, fontSize: 22, fontWeight: FontWeight.bold)),
       const SizedBox(height: 8),
@@ -588,6 +636,44 @@ class _ZodiacObservatoryScreenState extends State<ZodiacObservatoryScreen> {
               : 'تنبيهات العبور غير مفعلة. استخدم رمز الجرس أعلى الشاشة لجدولة الانتقالات القادمة.',
           style: const TextStyle(color: Colors.white70, fontSize: 11, height: 1.5),
         )),
+      ])),
+      const SizedBox(height: 12),
+      _panel(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const Text('اسأل المساعد المحلي', style: TextStyle(color: _gold, fontWeight: FontWeight.bold)),
+        const SizedBox(height: 8),
+        TextField(
+          controller: _assistantController,
+          minLines: 2,
+          maxLines: 4,
+          style: const TextStyle(color: Colors.white),
+          decoration: InputDecoration(
+            hintText: 'اسأل عن عبور كوكب أو اتصال أو برج...',
+            hintStyle: const TextStyle(color: Colors.white38),
+            filled: true,
+            fillColor: Colors.white.withOpacity(.05),
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+          ),
+        ),
+        const SizedBox(height: 8),
+        SizedBox(
+          width: double.infinity,
+          child: FilledButton.icon(
+            onPressed: _assistantBusy ? null : () => _askLocalAstronomyAssistant(evidence),
+            icon: _assistantBusy
+                ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
+                : const Icon(Icons.auto_awesome),
+            label: Text(_assistantBusy ? 'جارٍ توليد الشرح محلياً…' : 'حلّل السماء وأجب'),
+          ),
+        ),
+        if (_assistantAnswer != null) ...[
+          const SizedBox(height: 10),
+          Text(_assistantAnswer!, style: const TextStyle(color: Colors.white70, height: 1.8, fontSize: 12)),
+        ],
+        if (!NucleusService().isModelLoaded)
+          const Text(
+            'الشرح التوليدي غير نشط حالياً لأن النموذج المحلي غير محمّل. عند تحميله من شاشة النواة، سيستخدم هذا القسم بيانات السماء المحسوبة كأدلة.',
+            style: TextStyle(color: Colors.white38, fontSize: 10, height: 1.5),
+          ),
       ])),
       const SizedBox(height: 12),
       _panel(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
