@@ -150,12 +150,14 @@ class _ZodiacObservatoryScreenState extends State<ZodiacObservatoryScreen> {
   int? _lunarMansionIndexAt(DateTime at) {
     final bodies = AstronomyService.calculate(utc: at.toUtc(), latitude: _latitude, longitude: _longitude);
     CelestialBody? moon;
-    CelestialBody? pleiades;
+    CelestialBody? sharatanA;
+    CelestialBody? sharatanB;
     for (final body in bodies) {
       if (body.id == 'moon') moon = body;
-      if (body.id == 'maia') pleiades = body;
+      if (body.id == 'beta_ari') sharatanA = body;
+      if (body.id == 'gamma_ari') sharatanB = body;
     }
-    if (moon == null || pleiades == null) return null;
+    if (moon == null || sharatanA == null || sharatanB == null) return null;
     final epsilon = _trueObliquity(at);
     double longitude(CelestialBody body) {
       final ra = body.geocentricRightAscensionRadians ?? body.rightAscensionRadians;
@@ -163,7 +165,8 @@ class _ZodiacObservatoryScreenState extends State<ZodiacObservatoryScreen> {
       return (math.atan2(math.sin(ra) * math.cos(epsilon) + math.tan(dec) * math.sin(epsilon), math.cos(ra)) * 180 / math.pi + 360) % 360;
     }
     const width = 360 / 28;
-    final offset = (longitude(moon) - longitude(pleiades) + width / 2 + 360) % 360;
+    final firstMansionCenter = (longitude(sharatanA) + longitude(sharatanB)) / 2;
+    final offset = (longitude(moon) - firstMansionCenter + width / 2 + 360) % 360;
     return (offset / width).floor().clamp(0, 27).toInt();
   }
 
@@ -674,17 +677,19 @@ class _ZodiacObservatoryScreenState extends State<ZodiacObservatoryScreen> {
   }
 
   ({LunarMansionSpec mansion, double longitude, double progress})? _currentLunarMansion(CelestialBody? moon) {
-    CelestialBody? pleiades;
+    CelestialBody? sharatanA;
+    CelestialBody? sharatanB;
     for (final body in _bodies) {
-      if (body.id == 'maia') { pleiades = body; break; }
+      if (body.id == 'beta_ari') sharatanA = body;
+      if (body.id == 'gamma_ari') sharatanB = body;
     }
-    if (moon == null || pleiades == null) return null;
+    if (moon == null || sharatanA == null || sharatanB == null) return null;
     final moonLongitude = (_eclipticLongitude(moon, _time) * 180 / math.pi + 360) % 360;
-    final anchorLongitude = (_eclipticLongitude(pleiades, _time) * 180 / math.pi + 360) % 360;
+    final firstMansionCenter = ((_eclipticLongitude(sharatanA, _time) + _eclipticLongitude(sharatanB, _time)) / 2 * 180 / math.pi + 360) % 360;
     const width = 360 / 28;
-    // Traditional Arabian station belt indexed from the Pleiades. This is a
-    // navigational approximation, not a claim of equal historical asterisms.
-    final offset = (moonLongitude - anchorLongitude + width / 2 + 360) % 360;
+    // Equal-step locator anchored to the first Arabic station (Al-Sharatan).
+    // Historical asterisms remain irregular and are shown as separate anchors.
+    final offset = (moonLongitude - firstMansionCenter + width / 2 + 360) % 360;
     final index = (offset / width).floor().clamp(0, 27).toInt();
     final progress = (offset - index * width) / width;
     return (mansion: arabicLunarMansions[index], longitude: moonLongitude, progress: progress);
@@ -717,7 +722,7 @@ class _ZodiacObservatoryScreenState extends State<ZodiacObservatoryScreen> {
       const Text('منزلة القمر العربية الحالية', style: TextStyle(color: _gold, fontWeight: FontWeight.bold)),
       const SizedBox(height: 6),
       Text(current == null
-          ? 'بيانات القمر أو مرجع الثريا غير متاح.'
+          ? 'بيانات القمر أو نجمي الشرطين غير متاحة.'
           : 'المنزلة ${current.mansion.number}: ${current.mansion.name} — ${current.mansion.asterism}. الطول الكسوفي للقمر ${current.longitude.toStringAsFixed(2)}°.',
         style: const TextStyle(color: Colors.white70, fontSize: 12, height: 1.6)),
       if (current != null && anchor != null)
@@ -729,7 +734,7 @@ class _ZodiacObservatoryScreenState extends State<ZodiacObservatoryScreen> {
         Text('تقدم القمر داخل القطاع التقريبي: ${(current.progress * 100).toStringAsFixed(0)}%', style: const TextStyle(color: Colors.white38, fontSize: 10)),
       ],
       const SizedBox(height: 4),
-      const Text('نموذج فهرسة تقريبي يبدأ من الثريا بخطوات 12.857°؛ النجوم المرجعية تصف الأشكال التراثية ولا تجعل حدودها قطاعات متساوية.', style: TextStyle(color: Colors.white38, fontSize: 10)),
+      const Text('نموذج فهرسة تقريبي يبدأ من متوسط نجمي الشرطين بخطوات 12.857°؛ النجوم المرجعية تصف الأشكال التراثية ولا تجعل حدودها قطاعات متساوية.', style: TextStyle(color: Colors.white38, fontSize: 10)),
     ]));
   }
 
