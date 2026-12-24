@@ -855,6 +855,12 @@ class _ZodiacObservatoryScreenState extends State<ZodiacObservatoryScreen> {
     final lunarEvidence = lunarMatch == null
         ? 'لا تتوفر بيانات القمر أو الثريا لحساب المنزل.'
         : 'المنزلة ${lunarMatch.mansion.name} (${lunarMatch.mansion.asterism})، طول القمر الكسوفي ${lunarMatch.longitude.toStringAsFixed(2)}°، تقدم القطاع ${(lunarMatch.progress * 100).toStringAsFixed(0)}%. النموذج تقريبي.';
+    final futureBodies = AstronomyService.calculate(
+      utc: _time.toUtc().add(const Duration(hours: 6)),
+      latitude: _latitude,
+      longitude: _longitude,
+    );
+    final futureById = {for (final body in futureBodies) body.id: body};
     final aspectLines = <String>[];
     const aspectTargets = <(double, String)>[
       (0, 'اقتران'), (60, 'تسديس'), (90, 'تربيع'),
@@ -868,9 +874,17 @@ class _ZodiacObservatoryScreenState extends State<ZodiacObservatoryScreen> {
         for (final target in aspectTargets) {
           final orb = (separation - target.$1).abs();
           if (orb <= 6) {
+            final futureFirst = futureById[planets[i].id];
+            final futureSecond = futureById[planets[j].id];
+            final futureSeparation = futureFirst == null || futureSecond == null
+                ? separation
+                : _angularSeparation(_eclipticLongitude(futureFirst, _time.add(const Duration(hours: 6))), _eclipticLongitude(futureSecond, _time.add(const Duration(hours: 6))));
+            final futureOrb = (futureSeparation - target.$1).abs();
+            final motion = futureOrb < orb ? 'يتقارب خلال الساعات الست التالية' : futureOrb > orb ? 'ينفصل خلال الساعات الست التالية' : 'شبه ثابت خلال الساعات الست التالية';
+            final precision = orb < .5 ? 'شبه دقيق' : orb < 2 ? 'قريب من الدقة' : 'واسع نسبياً';
             aspectLines.add(
               '${planets[i].nameAr} — ${planets[j].nameAr}: ${target.$2} '
-              '(${separation.toStringAsFixed(1)}°، هامش ${orb.toStringAsFixed(1)}°). '
+              '(${separation.toStringAsFixed(1)}°، هامش ${orb.toStringAsFixed(1)}°، $precision؛ $motion). '
               'المعنى الرمزي: ${_planetArchetype(planets[i].nameAr)} مع ${_planetArchetype(planets[j].nameAr)}؛ ${_aspectInterpretation(target.$2)}',
             );
             break;
