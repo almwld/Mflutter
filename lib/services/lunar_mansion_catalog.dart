@@ -5,6 +5,8 @@
 /// curated star catalogue cannot yet support a positional match for that
 /// mansion. The catalogue does not pretend that the 28 stations are 28 equal
 /// ecliptic sectors; historical Arabic practice is asterism-based.
+/// Star identifications cross-reference the University of Arizona Arabic Star
+/// Catalog and Petra G. Schmidl's scholarly table of the lunar mansions.
 class LunarMansionSpec {
   final int number;
   final String name;
