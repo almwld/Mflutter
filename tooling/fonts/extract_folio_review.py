@@ -11,6 +11,7 @@ detect letters, remove damage, infer missing ink, or create glyph outlines.
 """
 from __future__ import annotations
 import argparse
+import hashlib
 import json
 from pathlib import Path
 from PIL import Image, ImageOps, ImageEnhance, ImageDraw
@@ -23,6 +24,8 @@ def main() -> None:
                     help="JSON list of explicit pixel rectangles; no automatic glyph detection")
     args = ap.parse_args()
 
+    source_bytes = args.input_image.read_bytes()
+    source_sha256 = hashlib.sha256(source_bytes).hexdigest()
     im = Image.open(args.input_image).convert("RGB")
     regions = json.loads(args.regions.read_text("utf-8"))
     if not isinstance(regions, list) or not regions:
@@ -32,6 +35,7 @@ def main() -> None:
     manifest = {
         "source_file": args.input_image.name,
         "source_dimensions_px": list(im.size),
+        "source_sha256": source_sha256,
         "processing": [
             "unaltered RGB crop",
             "grayscale plus fixed contrast factor 1.35 for inspection only"
@@ -40,10 +44,14 @@ def main() -> None:
         "regions": []
     }
     thumbs = []
+    seen_ids: set[str] = set()
     for index, region in enumerate(regions, 1):
         name = region.get("id", f"region_{index:02d}")
         if not name.replace("_", "").replace("-", "").isalnum():
             raise SystemExit(f"invalid region id: {name!r}")
+        if name in seen_ids:
+            raise SystemExit(f"duplicate region id: {name!r}")
+        seen_ids.add(name)
         box = region.get("box")
         if not isinstance(box, list) or len(box) != 4:
             raise SystemExit(f"{name}: box must be [x0,y0,x1,y1]")
@@ -76,7 +84,7 @@ def main() -> None:
         draw.text((x + 8, y + cell_h + 6), name, fill="black")
     sheet.save(args.output_dir / "contact_sheet.jpg", quality=92)
     (args.output_dir / "manifest.json").write_text(
-        json.dumps(manifest, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8"
+        json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
     )
     print(f"Source: {im.width}x{im.height}; exported {len(thumbs)} review regions.")
     print("No letter identification, glyph tracing, or missing-ink reconstruction was performed.")
