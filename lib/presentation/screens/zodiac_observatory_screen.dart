@@ -71,6 +71,7 @@ class _ZodiacObservatoryScreenState extends State<ZodiacObservatoryScreen> {
   Timer? _ticker;
   Timer? _simulationTimer;
   double _simulationOffsetHours = 0;
+  double _simulationSpeedHoursPerSecond = 1;
   String? _lastTransition;
   List<CelestialBody> _bodies = const [];
   final Map<String, List<double>> _trajectoryHistory = <String, List<double>>{};
@@ -82,6 +83,7 @@ class _ZodiacObservatoryScreenState extends State<ZodiacObservatoryScreen> {
   bool _showMansionAnchors = true;
   DateTime? _moonTrackEpochDay;
   List<CelestialBody> _moonTrackBodies = const [];
+  List<int?> _moonTrackMansionIndices = const [];
 
 
   @override
@@ -126,15 +128,20 @@ class _ZodiacObservatoryScreenState extends State<ZodiacObservatoryScreen> {
     if (_moonTrackEpochDay != epochDay) {
       _moonTrackEpochDay = epochDay;
       final track = <CelestialBody>[];
+      final mansionIndices = <int?>[];
       for (var day = -7; day <= 7; day++) {
         final sampleTime = epochDay.add(Duration(days: day, hours: 12));
         final sampleBodies = AstronomyService.calculate(
           utc: sampleTime, latitude: _latitude, longitude: _longitude,
         );
         final moon = sampleBodies.where((body) => body.id == 'moon');
-        if (moon.isNotEmpty) track.add(moon.first);
+        if (moon.isNotEmpty) {
+          track.add(moon.first);
+          mansionIndices.add(_lunarMansionIndexFromBodies(sampleBodies, sampleTime));
+        }
       }
       _moonTrackBodies = List<CelestialBody>.unmodifiable(track);
+      _moonTrackMansionIndices = List<int?>.unmodifiable(mansionIndices);
     }
   }
 
@@ -573,6 +580,19 @@ class _ZodiacObservatoryScreenState extends State<ZodiacObservatoryScreen> {
             _announceLunarMansionTransition(previous, _time);
           },
         ),
+        const SizedBox(height: 6),
+        const Text('سرعة مرور الزمن', style: TextStyle(color: Colors.white60, fontSize: 11)),
+        Wrap(spacing: 6, children: [
+          for (final speed in <double>[1, 6, 24, 168])
+            ChoiceChip(
+              label: Text('${speed.toStringAsFixed(0)}×'),
+              selected: _simulationSpeedHoursPerSecond == speed,
+              onSelected: (_) => setState(() => _simulationSpeedHoursPerSecond = speed),
+              selectedColor: _gold.withOpacity(.2),
+              labelStyle: TextStyle(color: _simulationSpeedHoursPerSecond == speed ? _gold : Colors.white60),
+            ),
+        ]),
+        const SizedBox(height: 4),
         Row(children: [
           IconButton(
             tooltip: 'تشغيل المحاكاة',
@@ -581,7 +601,7 @@ class _ZodiacObservatoryScreenState extends State<ZodiacObservatoryScreen> {
                 if (!mounted) return;
                 final previous = _time;
                 setState(() {
-                  _simulationOffsetHours += 1;
+                  _simulationOffsetHours += _simulationSpeedHoursPerSecond;
                   if (_simulationOffsetHours > 720) _simulationOffsetHours = -720;
                   _time = DateTime.now().add(Duration(minutes: (_simulationOffsetHours * 60).round()));
                   _recalculate();
@@ -617,7 +637,7 @@ class _ZodiacObservatoryScreenState extends State<ZodiacObservatoryScreen> {
             icon: const Icon(Icons.restart_alt, color: Colors.white70),
           ),
           const Spacer(),
-          Text(_simulationTimer == null ? 'متوقفة' : 'تتحرك ساعة كل ثانية', style: const TextStyle(color: Colors.white54, fontSize: 11)),
+          Text(_simulationTimer == null ? 'متوقفة' : '${_simulationSpeedHoursPerSecond.toStringAsFixed(0)} ساعة/ثانية', style: const TextStyle(color: Colors.white54, fontSize: 11)),
         ]),
       ])),
       const SizedBox(height: 18),
@@ -842,6 +862,7 @@ class _ZodiacObservatoryScreenState extends State<ZodiacObservatoryScreen> {
                     size: size,
                     painter: _ConstellationSkyPainter(
                       stars: stars, bodies: skyBodies, moonTrack: _moonTrackBodies,
+                      moonTrackMansionIndices: _moonTrackMansionIndices,
                       epochYear: _time.year + _time.difference(DateTime(_time.year)).inDays / 365.25,
                       selectedBodyId: _selectedSkyBodyId,
                       showBoundaries: _showIauBoundaries,
@@ -1384,12 +1405,14 @@ class _ConstellationSkyPainter extends CustomPainter {
   final List<CelestialBody> stars;
   final List<CelestialBody> bodies;
   final List<CelestialBody> moonTrack;
+  final List<int?> moonTrackMansionIndices;
   final double epochYear;
   final String? selectedBodyId;
   final bool showBoundaries, showFigures, showLabels, showMansionAnchors;
 
   const _ConstellationSkyPainter({
     required this.stars, required this.bodies, required this.moonTrack,
+    required this.moonTrackMansionIndices,
     required this.epochYear, required this.selectedBodyId,
     required this.showBoundaries, required this.showFigures,
     required this.showLabels, required this.showMansionAnchors,
@@ -1445,6 +1468,20 @@ class _ConstellationSkyPainter extends CustomPainter {
       for (var i = 0; i < moonTrack.length; i += 2) {
         final p = _bodyPoint(moonTrack[i], size);
         canvas.drawCircle(p, 2.5, Paint()..color = const Color(0xFF72BFE8));
+      }
+      for (var i = 0; i < moonTrack.length; i++) {
+        final p = _bodyPoint(moonTrack[i], size);
+        canvas.drawCircle(p, 3.1, Paint()..color = const Color(0xFF72BFE8));
+        final station = i < moonTrackMansionIndices.length ? moonTrackMansionIndices[i] : null;
+        final previousStation = i > 0 && i - 1 < moonTrackMansionIndices.length ? moonTrackMansionIndices[i - 1] : null;
+        if (station != null && (i == 0 || station != previousStation)) {
+          final labelText = '${station + 1}';
+          final label = TextPainter(
+            text: TextSpan(text: labelText, style: const TextStyle(color: Color(0xFFBDEBFF), fontSize: 8, fontWeight: FontWeight.bold)),
+            textDirection: TextDirection.ltr,
+          )..layout();
+          label.paint(canvas, p + const Offset(4, -11));
+        }
       }
       final currentMoon = bodies.where((b) => b.id == 'moon');
       if (currentMoon.isNotEmpty) {
@@ -1512,7 +1549,7 @@ class _ConstellationSkyPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _ConstellationSkyPainter old) =>
-    old.stars != stars || old.bodies != bodies || old.moonTrack != moonTrack ||
+    old.stars != stars || old.bodies != bodies || old.moonTrack != moonTrack || old.moonTrackMansionIndices != moonTrackMansionIndices ||
     old.epochYear != epochYear || old.selectedBodyId != selectedBodyId ||
     old.showBoundaries != showBoundaries || old.showFigures != showFigures ||
     old.showLabels != showLabels || old.showMansionAnchors != showMansionAnchors;
