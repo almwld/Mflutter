@@ -861,7 +861,7 @@ class _ZodiacObservatoryScreenState extends State<ZodiacObservatoryScreen> {
       const SizedBox(height: 4),
       const Text('إسقاط تخطيطي للطول الكسوفي؛ أنصاف الحلقات موزعة بصرياً ولا تمثل أنصاف أقطار المدارات أو المسافات الحقيقية.', style: TextStyle(color: Colors.white54, fontSize: 10)),
       const SizedBox(height: 8),
-      SizedBox(height: 245, width: double.infinity, child: CustomPaint(painter: _OrbitAspectPainter(longitudes: positions, aspects: aspects, trails: _trajectoryHistory.map((key, value) => MapEntry(key, List<double>.unmodifiable(value))))),
+      SizedBox(height: 245, width: double.infinity, child: CustomPaint(painter: _OrbitAspectPainter(longitudes: positions, aspects: aspects, trails: _trajectoryHistory.map((key, value) => MapEntry(key, List<double>.unmodifiable(value)))))),
       Text('الاتصالات ضمن هامش 6°: ${aspects.length} · المتقاربة: ${aspects.where((a) => a.applying).length} · المنفصلة: ${aspects.where((a) => !a.applying).length}', style: const TextStyle(color: Colors.white60, fontSize: 11)),
       const Text('يُحدد التقارب والانفصال بمقارنة هامش الزاوية بعد ست ساعات مع الهامش الحالي.', style: TextStyle(color: Colors.white38, fontSize: 10)),
     ]));
