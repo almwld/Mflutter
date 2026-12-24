@@ -989,6 +989,7 @@ class _ZodiacObservatoryScreenState extends State<ZodiacObservatoryScreen> {
       'الوقت UTC: ${_time.toUtc().toIso8601String()}',
       'الموقع: خط العرض ${_latitude}، خط الطول ${_longitude}.',
       'المواضع: $entries',
+      'التمييز بين البرج والكوكبة: البرج الاستوائي قطاع حسابي من 30° ضمن دائرة البروج؛ أما كوكبة IAU فهي منطقة سماوية رسمية غير متساوية الحدود، ويُحدد موضع الجرم فيها بتحويل إحداثياته إلى B1875.',
       'منازل القمر العربية: $lunarEvidence',
       'طور القمر: ${moon?.phaseName ?? 'غير متاح'}، الإضاءة ${moon?.illuminatedFraction == null ? 'غير متاحة' : '${moon!.illuminatedFraction! * 100}%'}',
       'الاتصالات الهندسية: ${aspectLines.isEmpty ? 'لا توجد ضمن هامش 6 درجات' : aspectLines.join('؛ ')}',
