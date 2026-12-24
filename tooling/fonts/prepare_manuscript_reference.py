@@ -33,11 +33,11 @@ def resolve_original(title: str) -> str:
 def download_source(destination: Path):
     sources=[
       (PRIMARY,PRIMARY_SHA1,(4000,3923),[
-        "https://live.staticflickr.com/4354/35599513863_2d51c5ba36_k.jpg",
+        "https://live.staticflickr.com/4354/35599513863_2d51c5ba36_o.jpg",\n        "https://live.staticflickr.com/4354/35599513863_2d51c5ba36_k.jpg",
         "https://live.staticflickr.com/4354/35599513863_2d51c5ba36_h.jpg",
         "https://live.staticflickr.com/4354/35599513863_2d51c5ba36_b.jpg"]),
       (ALTERNATE,None,(5998,3998),[
-        "https://live.staticflickr.com/4387/36239419192_b888ee0f44_k.jpg",
+        "https://live.staticflickr.com/4387/36239419192_b888ee0f44_o.jpg",\n        "https://live.staticflickr.com/4387/36239419192_b888ee0f44_k.jpg",
         "https://live.staticflickr.com/4387/36239419192_b888ee0f44_h.jpg",
         "https://live.staticflickr.com/4387/36239419192_b888ee0f44_b.jpg"])
     ]
