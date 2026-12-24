@@ -57,7 +57,7 @@ class PlanetaryAlertService {
       final ready = await initializeAndRequestPermission();
       if (!ready) return 0;
     }
-    await _plugin.cancelAll();
+    await cancelIngresses();
     final ordered = alerts.where((a) => a.at.isAfter(DateTime.now()))
         .toList()
       ..sort((a, b) => a.at.compareTo(b.at));
@@ -89,5 +89,9 @@ class PlanetaryAlertService {
     return scheduled;
   }
 
-  static Future<void> cancelAll() => _plugin.cancelAll();
+  static Future<void> cancelIngresses() async {
+    for (var id = 4100; id < 4200; id++) {
+      await _plugin.cancel(id);
+    }
+  }
 }
