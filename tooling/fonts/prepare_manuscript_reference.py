@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Download and prepare verified David Collection early-Kufic folio references.
+"""Fetch and prepare research crops from the David Collection early-Kufic folio.
 
-Primary and alternate Wikimedia originals are resolved through the Commons API.\nOnly line-level research crops are produced. This tool does not identify glyphs,
-trace letterforms, or generate font outlines.
+Commons is preferred; Flickr mirrors are used when Commons rate-limits. This
+creates line crops only, not identified glyphs or production font outlines.
 """
 from __future__ import annotations
-import argparse, hashlib, json, time, urllib.parse, urllib.request
+import argparse, hashlib, io, json, time, urllib.parse, urllib.request
 from pathlib import Path
 import numpy as np
 from PIL import Image, ImageEnhance, ImageFilter, ImageOps
@@ -14,56 +14,57 @@ PRIMARY = "Parchment leaf from a copy of the Quran written in early Kufic script
 ALTERNATE = "Parchment leaf from a copy of the Quran written in early Kufic script, Syria, early 8th century, ufa in AH 75 (694), The David Collection, Copenhagen (36239419192).jpg"
 COMMONS_API = "https://commons.wikimedia.org/w/api.php"
 PRIMARY_SHA1 = "849f734baf0cd70f1998ffcf7b0081d0df85383f"
-USER_AGENT = "MudabbirOld-Manuscript-Research/2.1 (GitHub Actions; educational font research)"
+USER_AGENT = "MudabbirOld-Manuscript-Research/2.2 (GitHub Actions; educational font research)"
 ATTRIBUTION = "Photograph by Richard Mortel; David Collection accession 26/2003; CC BY 2.0. Cropped/processed for research."
 
 def fetch(url: str) -> bytes:
-    req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT, "Accept": "*/*"})
-    with urllib.request.urlopen(req, timeout=120) as response:
+    req=urllib.request.Request(url,headers={"User-Agent":USER_AGENT,"Accept":"image/jpeg,*/*"})
+    with urllib.request.urlopen(req,timeout=120) as response:
         return response.read()
 
 def resolve_original(title: str) -> str:
-    query = urllib.parse.urlencode({
-        "action":"query", "format":"json", "formatversion":"2",
-        "titles":"File:"+title, "prop":"imageinfo", "iiprop":"url"
-    })
-    data = json.loads(fetch(COMMONS_API+"?"+query))
-    pages = data.get("query",{}).get("pages",[])
+    query=urllib.parse.urlencode({"action":"query","format":"json","formatversion":"2","titles":"File:"+title,"prop":"imageinfo","iiprop":"url"})
+    data=json.loads(fetch(COMMONS_API+"?"+query))
+    pages=data.get("query",{}).get("pages",[])
     if not pages or "imageinfo" not in pages[0]:
-        raise RuntimeError("Commons API returned no original image URL")
+        raise RuntimeError("Commons API returned no original URL")
     return pages[0]["imageinfo"][0]["url"]
 
 def download_source(destination: Path):
+    sources=[
+      (PRIMARY,PRIMARY_SHA1,(4000,3923),[
+        "https://live.staticflickr.com/4354/35599513863_2d51c5ba36_k.jpg",
+        "https://live.staticflickr.com/4354/35599513863_2d51c5ba36_h.jpg",
+        "https://live.staticflickr.com/4354/35599513863_2d51c5ba36_b.jpg"]),
+      (ALTERNATE,None,(5998,3998),[
+        "https://live.staticflickr.com/4387/36239419192_b888ee0f44_k.jpg",
+        "https://live.staticflickr.com/4387/36239419192_b888ee0f44_h.jpg",
+        "https://live.staticflickr.com/4387/36239419192_b888ee0f44_b.jpg"])
+    ]
     errors=[]
-    for title, expected_sha, expected_size in (
-        (PRIMARY, PRIMARY_SHA1, (4000,3923)),
-        (ALTERNATE, None, (5998,3998)),
-    ):
-        try:
-            url=resolve_original(title)
-            for attempt in range(3):
+    for title,expected_sha,expected_size,mirrors in sources:
+        routes=[]
+        try: routes.append(("Wikimedia Commons",resolve_original(title),True))
+        except Exception as exc: errors.append(f"{title}: Commons resolver: {exc}")
+        routes.extend(("Flickr mirror",u,False) for u in mirrors)
+        for label,url,is_original in routes:
+            for attempt in range(2):
                 try:
                     payload=fetch(url)
-                    if not payload.startswith(bytes.fromhex("ffd8ff")):
-                        raise RuntimeError("not a JPEG")
+                    if not payload.startswith(bytes.fromhex("ffd8ff")): raise RuntimeError("not JPEG")
                     digest=hashlib.sha1(payload).hexdigest()
-                    if expected_sha and digest != expected_sha:
-                        raise RuntimeError("SHA-1 mismatch: "+digest)
-                    import io
-                    with Image.open(io.BytesIO(payload)) as im:
-                        size=im.size
-                    if size != expected_size:
-                        raise RuntimeError(f"unexpected dimensions {size}, expected {expected_size}")
+                    with Image.open(io.BytesIO(payload)) as im: size=im.size
+                    if is_original and expected_sha and digest!=expected_sha: raise RuntimeError("SHA-1 mismatch "+digest)
+                    if is_original and size!=expected_size: raise RuntimeError(f"unexpected original dimensions {size}")
+                    if not is_original and (size[0]<1600 or size[1]<1200): raise RuntimeError(f"mirror too small {size}")
                     destination.parent.mkdir(parents=True,exist_ok=True)
                     destination.write_bytes(payload)
-                    print(f"Verified {title}: {size[0]}x{size[1]}, {len(payload)} bytes, SHA1 {digest}")
-                    return title,url,digest,size
+                    print(f"Downloaded via {label}: {size[0]}x{size[1]}, {len(payload)} bytes, SHA1 {digest}, URL {url}")
+                    return title,url,digest,size,label
                 except Exception as exc:
-                    errors.append(f"{title}, attempt {attempt+1}: {exc}")
+                    errors.append(f"{label} {url} attempt {attempt+1}: {exc}")
                     time.sleep(2**attempt)
-        except Exception as exc:
-            errors.append(f"{title}: resolver: {exc}")
-    raise RuntimeError("All Wikimedia download routes failed:\n"+"\n".join(errors))
+    raise RuntimeError("All manuscript image routes failed:\\n"+"\\n".join(errors))
 
 def detect_lines(image):
     arr=np.asarray(ImageOps.grayscale(image),dtype=np.uint8)
@@ -83,15 +84,14 @@ def detect_lines(image):
     return [(a,b) for a,b in merged if b-a>=22]
 
 def main():
-    p=argparse.ArgumentParser()
-    p.add_argument("--output",default="tooling/fonts/reference_work/david_early_kufic")
-    p.add_argument("--source",default="tooling/fonts/reference_work/david_folio.jpg")
-    args=p.parse_args()
+    parser=argparse.ArgumentParser()
+    parser.add_argument("--output",default="tooling/fonts/reference_work/david_early_kufic")
+    parser.add_argument("--source",default="tooling/fonts/reference_work/david_folio.jpg")
+    args=parser.parse_args()
     output,source=Path(args.output),Path(args.source)
-    title,url,digest,size=download_source(source)
+    title,url,digest,size,route=download_source(source)
     original=Image.open(source).convert("RGB")
     width,height=original.size
-    # The photographed folio is framed with margins; preserve the writing field.
     box=(round(width*.105),round(height*.055),round(width*.895),round(height*.865))
     writing=original.crop(box)
     output.parent.mkdir(parents=True,exist_ok=True)
@@ -110,16 +110,16 @@ def main():
         records.append({"line":n,"crop":name,"y_start":y0,"y_end":y1,"height":y1-y0,"review_required":True})
     page="https://commons.wikimedia.org/wiki/File:"+urllib.parse.quote(title.replace(" ","_"),safe="(),_-'")
     manifest={
-      "source_page":page,"source_image":url,"source_file":title,"source_sha1":digest,
-      "attribution":ATTRIBUTION,"license":"CC BY 2.0",
+      "source_page":page,"downloaded_from":url,"download_route":route,"source_file":title,
+      "source_sha1":digest,"attribution":ATTRIBUTION,"license":"CC BY 2.0",
       "license_url":"https://creativecommons.org/licenses/by/2.0/",
       "folio":"David Collection, Copenhagen, accession 26/2003",
       "date":"first half of 8th century CE","photographer":"Richard Mortel",
-      "original_dimensions":[width,height],"writing_area_box":list(box),
+      "downloaded_dimensions":[width,height],"writing_area_box":list(box),
       "line_count_detected":len(records),"line_crops":records,
       "warning":"Automated line crops only: not glyph segmentation, letter identification, or font outlines. Manual expert review and tracing remain required."
     }
-    (output/"manifest.json").write_text(json.dumps(manifest,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
-    print(f"Prepared {len(records)} review crops from {title}")
+    (output/"manifest.json").write_text(json.dumps(manifest,ensure_ascii=False,indent=2)+"\\n",encoding="utf-8")
+    print(f"Prepared {len(records)} review crops from {title} via {route}")
 
 if __name__=="__main__": main()
