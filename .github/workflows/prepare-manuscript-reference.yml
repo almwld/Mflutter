@@ -32,6 +32,7 @@ jobs:
         with:
           python-version: "3.12"
           cache: pip
+          cache-dependency-path: tooling/fonts/reference-requirements.txt
 
       - name: Install image-processing dependencies
         run: python -m pip install --disable-pip-version-check -r tooling/fonts/reference-requirements.txt
