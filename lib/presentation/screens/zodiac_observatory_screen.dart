@@ -547,7 +547,7 @@ class _ZodiacObservatoryScreenState extends State<ZodiacObservatoryScreen> {
     return _panel(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       const Text('المشهد المداري والاتصالات', style: TextStyle(color: _gold, fontWeight: FontWeight.bold)),
       const SizedBox(height: 4),
-      const Text('إسقاط تخطيطي للطول الكسوفي؛ لا يمثل المسافات أو أحجام المدارات الحقيقية.', style: TextStyle(color: Colors.white54, fontSize: 10)),
+      const Text('إسقاط تخطيطي للطول الكسوفي؛ أنصاف الحلقات موزعة بصرياً ولا تمثل أنصاف أقطار المدارات أو المسافات الحقيقية.', style: TextStyle(color: Colors.white54, fontSize: 10)),
       const SizedBox(height: 8),
       SizedBox(height: 245, width: double.infinity, child: CustomPaint(painter: _OrbitAspectPainter(longitudes: positions, aspects: aspects))),
       Text('الاتصالات الهندسية الحالية ضمن هامش 6°: ${aspects.length}', style: const TextStyle(color: Colors.white60, fontSize: 11)),
@@ -566,9 +566,16 @@ class _ZodiacObservatoryScreenState extends State<ZodiacObservatoryScreen> {
     final ra = moon.geocentricRightAscensionRadians ?? moon.rightAscensionRadians;
     final dec = moon.geocentricDeclinationRadians ?? moon.declinationRadians;
     final byId = {for (final star in stars) star.id: star};
+    final anchorUseCount = <String, int>{};
+    for (final mansion in arabicLunarMansions) {
+      for (final id in mansion.anchorStarIds) {
+        anchorUseCount.update(id, (count) => count + 1, ifAbsent: () => 1);
+      }
+    }
     ({LunarMansionSpec mansion, double separation})? best;
     for (final mansion in arabicLunarMansions) {
       for (final id in mansion.anchorStarIds) {
+        if (anchorUseCount[id] != 1) continue;
         final star = byId[id];
         if (star == null) continue;
         final dot = math.sin(dec) * math.sin(star.declinationRadians) +
@@ -577,6 +584,7 @@ class _ZodiacObservatoryScreenState extends State<ZodiacObservatoryScreen> {
         if (best == null || angle < best.separation) best = (mansion: mansion, separation: angle);
       }
     }
+    if (best != null && best.separation > 15) return null;
     return best;
   }
 
@@ -596,6 +604,21 @@ class _ZodiacObservatoryScreenState extends State<ZodiacObservatoryScreen> {
     ]));
   }
 
+  Widget _moonPhasePanel() {
+    final moon = _firstBodyOfKind(CelestialKind.moon);
+    if (moon == null) return const SizedBox.shrink();
+    final fraction = moon.illuminatedFraction;
+    return _panel(child: Row(children: [
+      const Icon(Icons.nightlight_round, color: _gold, size: 28),
+      const SizedBox(width: 12),
+      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const Text('طور القمر', style: TextStyle(color: _gold, fontWeight: FontWeight.bold)),
+        Text(moon.phaseName ?? 'غير محدد', style: const TextStyle(color: Colors.white70, fontSize: 13)),
+        Text(fraction == null ? 'نسبة الإضاءة غير متاحة' : 'القرص مضاء بنسبة ${(fraction * 100).toStringAsFixed(1)}%', style: const TextStyle(color: Colors.white54, fontSize: 11)),
+      ])),
+    ]));
+  }
+
   Widget _constellationsView() {
     final stars = _bodies.where((b) => b.kind == CelestialKind.star).toList();
     final available = stars.map((s) => s.id).toSet();
@@ -612,6 +635,8 @@ class _ZodiacObservatoryScreenState extends State<ZodiacObservatoryScreen> {
       ])),
       const SizedBox(height: 12),
       _lunarMansionPanel(),
+      const SizedBox(height: 8),
+      _moonPhasePanel(),
       const SizedBox(height: 12),
       _panel(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         const Text('المنازل العربية الثمانية والعشرون', style: TextStyle(color: _gold, fontWeight: FontWeight.bold)),
@@ -787,6 +812,11 @@ class _ZodiacObservatoryScreenState extends State<ZodiacObservatoryScreen> {
           'داخل البرج، طول كسوفي ${longitude.toStringAsFixed(2)}°، '
           'ارتفاع ${b.altitude.toStringAsFixed(1)}°، سمت ${b.azimuth.toStringAsFixed(1)}°';
     }).join('\n');
+    final moon = _firstBodyOfKind(CelestialKind.moon);
+    final lunarMatch = _nearestLunarMansion(moon, _bodies.where((b) => b.kind == CelestialKind.star).toList());
+    final lunarEvidence = lunarMatch == null
+        ? 'لا توجد مطابقة موثوقة لمنزلة قمرية ضمن نجوم الفهرس المتاحة.'
+        : 'أقرب مجموعة مرجعية متاحة: ${lunarMatch.mansion.name} (${lunarMatch.mansion.asterism})، الفصل الزاوي ${lunarMatch.separation.toStringAsFixed(1)} درجة؛ تعيين تقريبي لا حد رسمي.';
     final aspectLines = <String>[];
     const aspectTargets = <(double, String)>[
       (0, 'اقتران'), (60, 'تسديس'), (90, 'تربيع'),
@@ -814,6 +844,8 @@ class _ZodiacObservatoryScreenState extends State<ZodiacObservatoryScreen> {
       'الوقت UTC: ${_time.toUtc().toIso8601String()}',
       'الموقع: خط العرض ${_latitude}، خط الطول ${_longitude}.',
       'المواضع: $entries',
+      'منازل القمر العربية: $lunarEvidence',
+      'طور القمر: ${moon?.phaseName ?? 'غير متاح'}، الإضاءة ${moon?.illuminatedFraction == null ? 'غير متاحة' : '${moon!.illuminatedFraction! * 100}%'}',
       'الاتصالات الهندسية: ${aspectLines.isEmpty ? 'لا توجد ضمن هامش 6 درجات' : aspectLines.join('؛ ')}',
       'العبورات القادمة: ${_upcomingIngresses.take(12).map((e) => '${e.title} في ${e.at.toUtc().toIso8601String()}').join('؛ ')}',
       'الأبراج الاستوائية: ${_zodiac.map((s) => '${s.name}: العنصر ${s.element}، الحاكم ${s.ruler}، الموضوعات ${s.themes}، التحديات ${s.balance}').join('\n')}',
