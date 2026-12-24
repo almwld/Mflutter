@@ -3,6 +3,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:astronomia/sidereal.dart' as sidereal;
+import 'package:astronomia/nutation.dart' as nutation;
 import 'package:geolocator/geolocator.dart';
 
 import '../../models/celestial_body.dart';
@@ -232,14 +233,19 @@ class _ZodiacObservatoryScreenState extends State<ZodiacObservatoryScreen> {
     final bodies = AstronomyService.calculate(utc: time.toUtc(), latitude: _latitude, longitude: _longitude);
     return {
       for (final body in bodies.where((b) => b.kind == CelestialKind.planet || b.kind == CelestialKind.sun || b.kind == CelestialKind.moon))
-        body.id: _signFor(body),
+        body.id: _signFor(body, time),
     };
   }
 
-  int _signFor(CelestialBody body) {
-    // Convert apparent equatorial coordinates to ecliptic longitude using
-    // the mean obliquity for the current epoch (sufficient for sign sectors).
-    const epsilon = 23.4392917 * math.pi / 180;
+  double _trueObliquity(DateTime at) {
+    final jd = at.toUtc().millisecondsSinceEpoch / 86400000.0 + 2440587.5;
+    return nutation.meanObliquity(jd) + nutation.nutation(jd).dEps;
+  }
+
+  int _signFor(CelestialBody body, [DateTime? at]) {
+    // Coordinates are apparent equatorial positions; rotate them using the
+    // true obliquity of the same date (mean obliquity + nutation in obliquity).
+    final epsilon = _trueObliquity(at ?? _time);
     final ra = body.rightAscensionRadians;
     final dec = body.declinationRadians;
     final longitude = math.atan2(
@@ -250,8 +256,8 @@ class _ZodiacObservatoryScreenState extends State<ZodiacObservatoryScreen> {
     return (degrees ~/ 30) % 12;
   }
 
-  double _eclipticLongitude(CelestialBody body) {
-    const epsilon = 23.4392917 * math.pi / 180;
+  double _eclipticLongitude(CelestialBody body, [DateTime? at]) {
+    final epsilon = _trueObliquity(at ?? _time);
     return math.atan2(
       math.sin(body.rightAscensionRadians) * math.cos(epsilon) +
           math.tan(body.declinationRadians) * math.sin(epsilon),
@@ -466,7 +472,7 @@ class _ZodiacObservatoryScreenState extends State<ZodiacObservatoryScreen> {
     final theta = ((apparentSiderealDegrees + _longitude) % 360) *
         math.pi / 180;
     final latitude = _latitude * math.pi / 180;
-    const epsilon = 23.4392917 * math.pi / 180;
+    final epsilon = _trueObliquity(_time);
     final asc = math.atan2(
       -math.cos(theta),
       math.sin(epsilon) * math.tan(latitude) + math.cos(epsilon) * math.sin(theta),
@@ -554,7 +560,7 @@ class _ZodiacObservatoryScreenState extends State<ZodiacObservatoryScreen> {
     for (var i = 0; i < planets.length; i++) {
       for (var j = i + 1; j < planets.length; j++) {
         final separation = _angularSeparation(
-          _eclipticLongitude(planets[i]), _eclipticLongitude(planets[j]),
+          _eclipticLongitude(planets[i], _time), _eclipticLongitude(planets[j], _time),
         );
         for (final target in aspectTargets) {
           final orb = (separation - target.$1).abs();
