@@ -82,3 +82,47 @@ Do not replace the prototype font in the shipped app until:
 ## Current status
 
 Reference direction and inventory are documented. The existing `tooling/fonts/build_mudabbir_old.py` remains a procedural prototype; it has not yet been replaced by a historically traced outline set. No claim of historical fidelity or Qur'anic production readiness is made.
+
+
+## Stage 2 — photographic review and traceability inventory (2026-12-24)
+
+The processed working crop is 2680 × 3150 px, taken from the archival folio image at source-photo origin (x=500, y=250). The earlier 16-band set was overlapping and is superseded for review by 22 non-overlapping provisional bands. These bands are not final paleographic line segmentation: two bands cross the decorative separator, and the top/bottom bands touch the crop edges. They must not be interpreted as 22 confirmed text lines.
+
+### Image observations and damage policy
+
+- Several strokes are faded, abraded, interrupted by folds/stains, or hidden by reflected green light.
+- Contrast enhancement reveals only signal already present in the photograph. It does not restore absent pigment.
+- The green reflected-light stripe, red ornamental separator, circular markers, parchment folds, and border are retained rather than erased.
+- No inpainting, generative completion, or guessed stroke continuation was used.
+- The current crop supports preliminary inspection of visible stroke motifs, but not reliable Unicode assignment for every connected word fragment.
+
+### Preliminary fragment register
+
+Ten context-preserving fragments are recorded in `candidate_fragment_inventory.json` and `candidate_fragment_inventory.csv` in the stage-2 research package. Their IDs F001–F010 are photographic fragment IDs, not glyph names. Each record includes working-crop coordinates, original-photo coordinates, a morphology-only note, and a visibility assessment.
+
+| Fragment IDs | Assessment | Permitted action |
+|---|---|---|
+| F001–F003 | Visible joined forms; some boundaries remain connected | Preserve context; do not split into glyphs without a verified boundary |
+| F004–F006 | Visible or partly faded joined forms | Compare against another clear occurrence before reconstruction |
+| F007–F009 | Partly abraded or joined clusters | Record surviving strokes only; no completed outline |
+| F010 | Damaged horizontal body | Mark as damaged; do not complete missing ink |
+
+No Unicode code point, joining form, or production outline has been assigned to these fragments. This is deliberate: the current photographic crop does not yet provide defensible isolated-glyph boundaries for them.
+
+### Stage 2 deliverables
+
+The stage-2 local research package contains:
+- 22 non-overlapping provisional review bands and their source coordinates.
+- A contact sheet for line-by-line visual inspection.
+- A JSON/CSV fragment register with ten context-preserving examples.
+- A README documenting crop limitations and non-generative processing.
+
+The package is a research artifact and is not included in the app's font assets. Before actual vector tracing, obtain additional high-resolution folios from the same early-Kufic family for letters absent or damaged in this leaf. A missing form must remain marked `unattested` until a documented parallel is available.
+
+### Current trace status
+
+- Directly visible complete isolated glyph masters: **not yet approved**.
+- Partially visible fragments: **10 registered for review; none promoted to glyph masters**.
+- Fully missing/occluded strokes: **not reconstructed**.
+- SVG/TTF production outlines from this folio: **not started**.
+- Historical and Qur'anic production approval: **not granted**.
