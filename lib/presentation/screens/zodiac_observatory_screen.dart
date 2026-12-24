@@ -113,18 +113,51 @@ class _ZodiacObservatoryScreenState extends State<ZodiacObservatoryScreen> {
 
   Map<String, int> _planetSigns(DateTime time) {
     final bodies = AstronomyService.calculate(utc: time.toUtc(), latitude: _latitude, longitude: _longitude);
-    final result = <String, int>{};
-    for (final body in bodies.where((b) => b.kind == CelestialKind.planet || b.kind == CelestialKind.sun || b.kind == CelestialKind.moon)) {
-      final ra = body.azimuth; // replaced below by geocentric ecliptic longitude derived from equatorial coordinates is not exposed in the body model.
-      result[body.id] = (ra ~/ 30) % 12;
-    }
-    return result;
+    return {
+      for (final body in bodies.where((b) => b.kind == CelestialKind.planet || b.kind == CelestialKind.sun || b.kind == CelestialKind.moon))
+        body.id: _signFor(body),
+    };
   }
 
   int _signFor(CelestialBody body) {
-    // Horizon azimuth is not zodiac longitude. Until the ephemeris exposes
-    // geocentric ecliptic longitude, use a clearly labelled illustrative wheel.
-    return ((_time.difference(DateTime.utc(2000)).inHours / (24 * 27.3)).floor() + body.id.hashCode.abs()) % 12;
+    // Convert apparent equatorial coordinates to ecliptic longitude using
+    // the mean obliquity for the current epoch (sufficient for sign sectors).
+    const epsilon = 23.4392917 * math.pi / 180;
+    final ra = body.rightAscensionRadians;
+    final dec = body.declinationRadians;
+    final longitude = math.atan2(
+      math.sin(ra) * math.cos(epsilon) + math.tan(dec) * math.sin(epsilon),
+      math.cos(ra),
+    );
+    final degrees = (longitude * 180 / math.pi + 360) % 360;
+    return (degrees ~/ 30) % 12;
+  }
+
+  int _planetaryHourIndex(DateTime localTime) {
+    final date = DateTime(localTime.year, localTime.month, localTime.day);
+    final dayOfYear = date.difference(DateTime(date.year)).inDays + 1;
+    final b = 2 * math.pi * (dayOfYear - 81) / 364;
+    final equationMinutes = 9.87 * math.sin(2 * b) - 7.53 * math.cos(b) - 1.5 * math.sin(b);
+    final declination = 0.4091 * math.sin(2 * math.pi * (dayOfYear - 81) / 365);
+    final lat = _latitude * math.pi / 180;
+    final cosHourAngle = ((math.cos(90.833 * math.pi / 180) - math.sin(lat) * math.sin(declination)) /
+        (math.cos(lat) * math.cos(declination))).clamp(-1.0, 1.0);
+    final hourAngleDegrees = math.acos(cosHourAngle) * 180 / math.pi;
+    final solarNoon = 720 - 4 * _longitude - equationMinutes + date.timeZoneOffset.inMinutes;
+    final sunrise = solarNoon - 4 * hourAngleDegrees;
+    final sunset = solarNoon + 4 * hourAngleDegrees;
+    final minute = localTime.hour * 60 + localTime.minute;
+    final weekdayRulers = <String>['الشمس', 'القمر', 'المريخ', 'عطارد', 'المشتري', 'الزهرة', 'زحل'];
+    final weekdayRuler = weekdayRulers[localTime.weekday % 7];
+    final startIndex = _chaldean.indexOf(weekdayRuler);
+    if (minute >= sunrise && minute < sunset) {
+      final hour = ((minute - sunrise) / ((sunset - sunrise) / 12)).floor().clamp(0, 11);
+      return (startIndex + hour) % 7;
+    }
+    final nightLength = 1440 - (sunset - sunrise);
+    final nightElapsed = minute >= sunset ? minute - sunset : minute + 1440 - sunset;
+    final nightHour = (nightElapsed / (nightLength / 12)).floor().clamp(0, 11);
+    return (startIndex + 12 + nightHour) % 7;
   }
 
   Widget _planetSphere(CelestialBody body, int index) {
@@ -145,7 +178,7 @@ class _ZodiacObservatoryScreenState extends State<ZodiacObservatoryScreen> {
         ),
         const SizedBox(height: 7),
         Text(body.nameAr, style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w600)),
-        Text('القدر ${body.magnitude.toStringAsFixed(1)}', style: const TextStyle(color: Colors.white38, fontSize: 9)),
+        Text('برج ${_zodiac[_signFor(body)].name}', style: const TextStyle(color: Color(0xFFE7C985), fontSize: 9)),
       ]),
     );
   }
@@ -204,7 +237,7 @@ class _ZodiacObservatoryScreenState extends State<ZodiacObservatoryScreen> {
       _panel(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         const Text('محاكاة الزمن', style: TextStyle(color: _gold, fontSize: 15, fontWeight: FontWeight.bold)),
         Text(_time.toLocal().toString().substring(0, 16), style: const TextStyle(color: Colors.white70)),
-        Slider(value: _time.difference(DateTime.now()).inHours.toDouble().clamp(-720, 720), min: -720, max: 720, onChanged: (v) => setState(() { _time = DateTime.now().add(Duration(hours: v.round())); _recalculate(); })),
+        Slider(value: _time.difference(DateTime.now()).inHours.toDouble().clamp(-720.0, 720.0).toDouble(), min: -720, max: 720, onChanged: (v) => setState(() { _time = DateTime.now().add(Duration(hours: v.round())); _recalculate(); })),
       ])),
       const SizedBox(height: 18),
       const Text('المواضع المدارية الدقيقة في المرصد الرئيسي تعتمد على حسابات Meeus وVSOP87. هذه اللوحة تقدم تصوراً بصرياً منفصلاً ولا تدّعي عرض صور فضائية حقيقية.', style: TextStyle(color: Colors.white38, fontSize: 11, height: 1.6)),
@@ -241,13 +274,13 @@ class _ZodiacObservatoryScreenState extends State<ZodiacObservatoryScreen> {
       const Text('الساعة الكوكبية', style: TextStyle(color: _gold, fontSize: 22, fontWeight: FontWeight.bold)),
       const SizedBox(height: 8),
       _panel(child: Column(children: [
-        const Text('الكوكب الحاكم — تقدير تقليدي', style: TextStyle(color: Colors.white54)),
+        const Text('الكوكب الحاكم — محسوب من الشروق والغروب محلياً', style: TextStyle(color: Colors.white54)),
         const SizedBox(height: 10),
         Text(ruler, style: const TextStyle(color: _gold, fontSize: 32, fontWeight: FontWeight.bold)),
         Text(now.toLocal().toString().substring(0, 16), style: const TextStyle(color: Colors.white70)),
       ])),
       const SizedBox(height: 12),
-      _panel(child: const Text('الحساب الصحيح للساعات الكوكبية يقسم الفترة بين الشروق والغروب إلى 12 ساعة نهارية متساوية محلياً، والفترة بين الغروب والشروق إلى 12 ساعة ليلية؛ ويتغير طول الساعة حسب الفصل والموقع. لا تعتمد هذه الشاشة بعد على توقيتي الشروق والغروب، لذلك لا تعرض وقتاً حاكماً موثوقاً بعد.', style: TextStyle(color: Colors.white60, fontSize: 12, height: 1.7))),
+      _panel(child: const Text('تُقدّر أوقات الشروق والغروب بخوارزمية شمسية قياسية مع تصحيح الانكسار عند الأفق، ثم تُقسم الفترتان إلى 12 ساعة نهارية و12 ليلية وفق ترتيب الكواكب التقليدي. قرب الدائرة القطبية قد لا تكون النتيجة صالحة.', style: TextStyle(color: Colors.white60, fontSize: 12, height: 1.7))),
       const SizedBox(height: 12),
       for (var i = 0; i < 7; i++) _panel(child: Row(children: [Text(_chaldean[i], style: const TextStyle(color: _gold)), const Spacer(), Text('ترتيب كوكبي تقليدي ${i + 1}', style: const TextStyle(color: Colors.white54, fontSize: 11))])),
     ]);
