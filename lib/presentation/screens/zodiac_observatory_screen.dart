@@ -638,7 +638,7 @@ class _ZodiacObservatoryScreenState extends State<ZodiacObservatoryScreen> {
       return '${b.nameAr}: ${sign.name} عند ${(longitude % 30).toStringAsFixed(2)}° '
           'داخل البرج، طول كسوفي ${longitude.toStringAsFixed(2)}°، '
           'ارتفاع ${b.altitude.toStringAsFixed(1)}°، سمت ${b.azimuth.toStringAsFixed(1)}°';
-    }).join('\\n');
+    }).join('\n');
     final aspectLines = <String>[];
     const aspectTargets = <(double, String)>[
       (0, 'اقتران'), (60, 'تسديس'), (90, 'تربيع'),
