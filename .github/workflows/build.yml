@@ -181,10 +181,32 @@ jobs:
 
           PY
 
-      - name: Generate original dotless Kufic font
+      - name: Validate checked-in dotless Kufic font
         run: |
           python3 -m pip install --user fonttools==4.63.0
-          python3 tooling/fonts/build_mudabbir_old.py assets/fonts/MudabbirOld.ttf
+          python3 - <<'PY'
+          from pathlib import Path
+          from fontTools.ttLib import TTFont
+
+          font_path = Path("assets/fonts/MudabbirOld.ttf")
+          if not font_path.is_file() or font_path.stat().st_size == 0:
+              raise SystemExit("Required MudabbirOld.ttf asset is missing or empty")
+
+          # Validate the checked-in binary without synthesizing manuscript
+          # outlines. The production compiler remains gated until reviewed
+          # source-backed SVG masters, metrics and anchors are available.
+          font = TTFont(str(font_path), recalcBBoxes=False, recalcTimestamp=False)
+          cmap = font.getBestCmap() or {}
+          required = set(range(0x0621, 0x064B)) | {0x0671}
+          missing = sorted(required - set(cmap))
+          print(f"Validated MudabbirOld.ttf: {font_path.stat().st_size} bytes, {len(cmap)} mapped code points")
+          if missing:
+              print(f"::warning::MudabbirOld remains an incomplete research font; {len(missing)} Arabic code points are not mapped.")
+              print("The APK build will use this checked-in font as-is. No Amiri substitution or synthetic glyph generation is performed.")
+          else:
+              print("Arabic base-codepoint coverage is present; contextual shaping and manuscript review remain separate gates.")
+          font.close()
+          PY
 
       - name: Generate fixed QCF Mushaf layout
         run: python3 tool/generate_mushaf_layout.py
