@@ -85,6 +85,7 @@ class _ZodiacObservatoryScreenState extends State<ZodiacObservatoryScreen> {
         _recalculate();
       });
       _announceTransitions(previous, next);
+      _announceLunarMansionTransition(previous, next);
     });
   }
 
@@ -141,6 +142,38 @@ class _ZodiacObservatoryScreenState extends State<ZodiacObservatoryScreen> {
     } finally {
       if (mounted) setState(() => _locating = false);
     }
+  }
+
+  int? _lunarMansionIndexAt(DateTime at) {
+    final bodies = AstronomyService.calculate(utc: at.toUtc(), latitude: _latitude, longitude: _longitude);
+    CelestialBody? moon;
+    CelestialBody? pleiades;
+    for (final body in bodies) {
+      if (body.id == 'moon') moon = body;
+      if (body.id == 'maia') pleiades = body;
+    }
+    if (moon == null || pleiades == null) return null;
+    final epsilon = _trueObliquity(at);
+    double longitude(CelestialBody body) {
+      final ra = body.geocentricRightAscensionRadians ?? body.rightAscensionRadians;
+      final dec = body.geocentricDeclinationRadians ?? body.declinationRadians;
+      return (math.atan2(math.sin(ra) * math.cos(epsilon) + math.tan(dec) * math.sin(epsilon), math.cos(ra)) * 180 / math.pi + 360) % 360;
+    }
+    const width = 360 / 28;
+    final offset = (longitude(moon) - longitude(pleiades) + width / 2 + 360) % 360;
+    return (offset / width).floor().clamp(0, 27).toInt();
+  }
+
+  void _announceLunarMansionTransition(DateTime previous, DateTime next) {
+    if (!mounted || !next.isAfter(previous)) return;
+    final oldIndex = _lunarMansionIndexAt(previous);
+    final newIndex = _lunarMansionIndexAt(next);
+    if (oldIndex == null || newIndex == null || oldIndex == newIndex) return;
+    final oldName = arabicLunarMansions[oldIndex].name;
+    final newName = arabicLunarMansions[newIndex].name;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text('انتقل القمر من منزلة $oldName إلى $newName')));
   }
 
   void _announceTransitions(DateTime previous, DateTime next) {
@@ -477,11 +510,15 @@ class _ZodiacObservatoryScreenState extends State<ZodiacObservatoryScreen> {
           value: _simulationOffsetHours.clamp(-720.0, 720.0),
           min: -720, max: 720, divisions: 1440,
           label: '${_simulationOffsetHours.toStringAsFixed(1)} ساعة',
-          onChanged: (v) => setState(() {
-            _simulationOffsetHours = v;
-            _time = DateTime.now().add(Duration(minutes: (v * 60).round()));
-            _recalculate();
-          }),
+          onChanged: (v) {
+            final previous = _time;
+            setState(() {
+              _simulationOffsetHours = v;
+              _time = DateTime.now().add(Duration(minutes: (v * 60).round()));
+              _recalculate();
+            });
+            _announceLunarMansionTransition(previous, _time);
+          },
         ),
         Row(children: [
           IconButton(
@@ -497,6 +534,7 @@ class _ZodiacObservatoryScreenState extends State<ZodiacObservatoryScreen> {
                   _recalculate();
                 });
                 _announceTransitions(previous, _time);
+                _announceLunarMansionTransition(previous, _time);
               });
               setState(() {});
             } : null,
