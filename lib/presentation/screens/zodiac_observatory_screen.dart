@@ -581,7 +581,7 @@ class _ZodiacObservatoryScreenState extends State<ZodiacObservatoryScreen> {
   }
 
   Widget _lunarMansionPanel() {
-    final moon = _bodies.where((b) => b.kind == CelestialKind.moon).first;
+    final moon = _firstBodyOfKind(CelestialKind.moon);
     final stars = _bodies.where((b) => b.kind == CelestialKind.star).toList();
     final nearest = _nearestLunarMansion(moon, stars);
     return _panel(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
