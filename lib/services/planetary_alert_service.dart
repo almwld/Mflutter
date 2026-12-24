@@ -90,8 +90,11 @@ class PlanetaryAlertService {
   }
 
   static Future<void> cancelIngresses() async {
-    for (var id = 4100; id < 4200; id++) {
-      await _plugin.cancel(id);
+    final pending = await _plugin.pendingNotificationRequests();
+    for (final request in pending) {
+      if (request.id >= 4100 && request.id < 4200) {
+        await _plugin.cancel(request.id);
+      }
     }
   }
 }
