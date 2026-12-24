@@ -452,7 +452,7 @@ class _FixedMushafLine extends StatelessWidget {
         final style = TextStyle(
           fontFamily: fontFamily,
           fontSize: mode == MushafVariantMode.kufi ? 23 : 21,
-          fontWeight: FontWeight.normal,
+          fontWeight: mode == MushafVariantMode.kufi ? FontWeight.normal : FontWeight.w700,
           fontFamilyFallback: mode == MushafVariantMode.kufi ? const ['Amiri'] : null,
           letterSpacing: 0,
           color: gold,
