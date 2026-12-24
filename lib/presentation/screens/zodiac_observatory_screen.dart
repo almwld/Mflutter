@@ -311,11 +311,17 @@ class _ZodiacObservatoryScreenState extends State<ZodiacObservatoryScreen> {
   ({int rulerIndex, int hourNumber})? _planetaryHour(DateTime localTime) {
     final date = DateTime(localTime.year, localTime.month, localTime.day);
     final dayOfYear = date.difference(DateTime(date.year)).inDays + 1;
-    final b = 2 * math.pi * (dayOfYear - 81) / 364;
+    final b = 2 * math.pi * (dayOfYear - 81) / 365;
     final equationMinutes = 9.87 * math.sin(2 * b) -
         7.53 * math.cos(b) - 1.5 * math.sin(b);
-    final declination = 0.4091 *
-        math.sin(2 * math.pi * (dayOfYear - 81) / 365);
+    final gamma = 2 * math.pi * (dayOfYear - 1) / 365;
+    final declination = 0.006918 -
+        0.399912 * math.cos(gamma) +
+        0.070257 * math.sin(gamma) -
+        0.006758 * math.cos(2 * gamma) +
+        0.000907 * math.sin(2 * gamma) -
+        0.002697 * math.cos(3 * gamma) +
+        0.001480 * math.sin(3 * gamma);
     final lat = _latitude * math.pi / 180;
     final denominator = math.cos(lat) * math.cos(declination);
     if (denominator.abs() < 1e-10) return null;
@@ -511,10 +517,13 @@ class _ZodiacObservatoryScreenState extends State<ZodiacObservatoryScreen> {
         math.pi / 180;
     final latitude = _latitude * math.pi / 180;
     final epsilon = _trueObliquity(_time);
+    // Select the eastern horizon intersection (the rising ecliptic point).
+    // The +π quadrant shift is essential; without it the opposite horizon
+    // point is returned for ordinary equatorial cases.
     final asc = math.atan2(
       -math.cos(theta),
       math.sin(epsilon) * math.tan(latitude) + math.cos(epsilon) * math.sin(theta),
-    );
+    ) + math.pi;
     return (asc * 180 / math.pi + 360) % 360;
   }
 
