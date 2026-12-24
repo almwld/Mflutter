@@ -673,7 +673,7 @@ class _ZodiacObservatoryScreenState extends State<ZodiacObservatoryScreen> {
     final offset = target.difference(DateTime.now()).inSeconds / 3600.0;
     final previous = _time;
     setState(() {
-      _simulationOffsetHours = offset.clamp(-720.0, 720.0).toDouble();
+      _simulationOffsetHours = offset;
       _time = target;
       _trajectoryHistory.clear();
       _recalculate();
@@ -681,7 +681,7 @@ class _ZodiacObservatoryScreenState extends State<ZodiacObservatoryScreen> {
     _announceTransitions(previous, target);
     _announceLunarMansionTransition(previous, target);
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('انتقلت المحاكاة إلى \${event.title}')),
+      SnackBar(content: Text('انتقلت المحاكاة إلى ${event.title}')),
     );
   }
 
