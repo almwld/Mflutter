@@ -177,9 +177,13 @@ class AstronomyService {
     ));
 
     final moonPosition = moon.position(jde);
-    final obliquity = nutation.meanObliquity(jde);
+    // Apply nutation consistently before converting the Moon's geocentric
+    // ecliptic coordinates to the true equator of date.
+    final lunarNutation = nutation.nutation(jde);
+    final obliquity =
+        nutation.meanObliquity(jde) + lunarNutation.dEps;
     final moonGeocentric = coord.eclToEq(
-      moonPosition.lon,
+      moonPosition.lon + lunarNutation.dPsi,
       moonPosition.lat,
       math.sin(obliquity),
       math.cos(obliquity),
