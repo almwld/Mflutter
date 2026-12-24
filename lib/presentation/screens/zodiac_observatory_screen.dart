@@ -512,6 +512,39 @@ class _ZodiacObservatoryScreenState extends State<ZodiacObservatoryScreen> {
     ],
   );
 
+  String _planetArchetype(String planet) {
+    const themes = <String, String>{
+      'الشمس': 'الهوية والحيوية والظهور',
+      'القمر': 'الإيقاع العاطفي والاحتياجات والتغير',
+      'عطارد': 'التفكير والتواصل والتعلم',
+      'الزهرة': 'القيم والذوق والعلاقات',
+      'المريخ': 'الدافع والمبادرة وطريقة التصرف',
+      'المشتري': 'التوسع والمعرفة والمعتقدات',
+      'زحل': 'المسؤولية والحدود والبناء طويل الأمد',
+    };
+    return themes[planet] ?? 'الموضوعات المرتبطة بالجرم';
+  }
+
+  String _ingressInterpretation(PlanetaryIngressAlert event) {
+    var sign = _zodiac.first;
+    for (final candidate in _zodiac) {
+      if (event.title.endsWith(candidate.name)) {
+        sign = candidate;
+        break;
+      }
+    }
+    var planet = 'الكوكب';
+    for (final name in _planetNames.values) {
+      if (event.title.contains(name)) {
+        planet = name;
+        break;
+      }
+    }
+    return 'في القراءة التنجيمية التراثية: يرمز ${_planetArchetype(planet)} '
+        'عند مروره بموضوعات ${sign.themes}، مع تحديات رمزية مثل ${sign.balance}. '
+        'هذا تأويل ثقافي لا يثبت أثراً فيزيائياً ولا يتنبأ بحدث شخصي.';
+  }
+
   String _aspectInterpretation(String aspect) {
     switch (aspect) {
       case 'اقتران': return 'يرمز تقليدياً إلى تركيز موضوعي أو بداية دورة مشتركة؛ لا يثبت تأثيراً سببياً.';
@@ -833,7 +866,7 @@ class _ZodiacObservatoryScreenState extends State<ZodiacObservatoryScreen> {
             aspectLines.add(
               '${planets[i].nameAr} — ${planets[j].nameAr}: ${target.$2} '
               '(${separation.toStringAsFixed(1)}°، هامش ${orb.toStringAsFixed(1)}°). '
-              'قراءة رمزية: ${_aspectInterpretation(target.$2)}',
+              'المعنى الرمزي: ${_planetArchetype(planets[i].nameAr)} مع ${_planetArchetype(planets[j].nameAr)}؛ ${_aspectInterpretation(target.$2)}',
             );
             break;
           }
@@ -847,7 +880,7 @@ class _ZodiacObservatoryScreenState extends State<ZodiacObservatoryScreen> {
       'منازل القمر العربية: $lunarEvidence',
       'طور القمر: ${moon?.phaseName ?? 'غير متاح'}، الإضاءة ${moon?.illuminatedFraction == null ? 'غير متاحة' : '${moon!.illuminatedFraction! * 100}%'}',
       'الاتصالات الهندسية: ${aspectLines.isEmpty ? 'لا توجد ضمن هامش 6 درجات' : aspectLines.join('؛ ')}',
-      'العبورات القادمة: ${_upcomingIngresses.take(12).map((e) => '${e.title} في ${e.at.toUtc().toIso8601String()}').join('؛ ')}',
+      'العبورات القادمة وتفسيرها: ${_upcomingIngresses.take(12).map((e) => '${e.title} في ${e.at.toUtc().toIso8601String()}: ${_ingressInterpretation(e)}').join('؛ ')}',
       'الأبراج الاستوائية: ${_zodiac.map((s) => '${s.name}: العنصر ${s.element}، الحاكم ${s.ruler}، الموضوعات ${s.themes}، التحديات ${s.balance}').join('\n')}',
       'تنبيه منهجي: الاتصالات والعبور مواقع هندسية فلكية؛ صفات الأبراج والتأويلات التنجيمية تراث رمزي غير مثبت علمياً.',
     ].join('\n\n');
@@ -866,7 +899,7 @@ class _ZodiacObservatoryScreenState extends State<ZodiacObservatoryScreen> {
               const Icon(Icons.schedule, size: 15, color: Colors.white38),
               const SizedBox(width: 8),
               Expanded(child: Text(
-                '${event.title} · ${event.at.toLocal().toString().substring(0, 16)}',
+                '${event.title} · ${event.at.toLocal().toString().substring(0, 16)}\n${_ingressInterpretation(event)}',
                 style: const TextStyle(color: Colors.white70, fontSize: 11, height: 1.5),
               )),
             ]),
@@ -1021,7 +1054,8 @@ class _OrbitAspectPainter extends CustomPainter {
     final points = <String, Offset>{};
     final entries = longitudes.entries.toList();
     for (var i = 0; i < entries.length; i++) {
-      final e = entries[i], angle = (e.value - 90) * math.pi / 180;
+      final e = entries[i];
+      final angle = (e.value - 90) * math.pi / 180;
       final orbit = radius * (.36 + (i % 4) * .16);
       points[e.key] = Offset(center.dx + math.cos(angle) * orbit, center.dy + math.sin(angle) * orbit);
     }
