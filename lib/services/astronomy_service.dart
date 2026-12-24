@@ -423,6 +423,8 @@ class AstronomyService {
       kind: kind,
       azimuth: _normalize(azimuth * _deg),
       altitude: altitude * _deg,
+      rightAscensionRadians: ra,
+      declinationRadians: dec,
       magnitude: magnitude,
       distanceAu: distanceAu,
       distanceKilometers: distanceKilometers,
