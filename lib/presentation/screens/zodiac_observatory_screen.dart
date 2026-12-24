@@ -908,7 +908,7 @@ class _ZodiacObservatoryScreenState extends State<ZodiacObservatoryScreen> {
                         final distance = (point - closest).distance;
                         if (distance < nearestLineDistance) {
                           nearestLineDistance = distance;
-                          nearestConstellation = entry.key;
+                          nearestConstellation = _constellationName(first);
                         }
                       }
                     }
@@ -919,18 +919,13 @@ class _ZodiacObservatoryScreenState extends State<ZodiacObservatoryScreen> {
                       });
                     } else if (nearest != null) {
                       final selectedId = nearest.id;
-                      String? starConstellation;
-                      for (final entry in _constellationPatterns.entries) {
-                        if (entry.value.any((segment) =>
-                          segment.$1 == selectedId || segment.$2 == selectedId)) {
-                          starConstellation = entry.key;
-                          break;
-                        }
-                      }
                       setState(() {
                         _selectedSkyBodyId = selectedId;
-                        _selectedConstellation = starConstellation;
+                        _selectedConstellation = _constellationName(nearest!);
                       });
+                    } else {
+                      final region = _constellationAtMapPoint(point, size);
+                      if (region != null) setState(() => _selectedConstellation = region);
                     }
                   },
                   child: CustomPaint(
@@ -998,6 +993,26 @@ class _ZodiacObservatoryScreenState extends State<ZodiacObservatoryScreen> {
       checkmarkColor: _gold,
       labelStyle: TextStyle(color: selected ? _gold : Colors.white60));
 
+  String? _constellationAtMapPoint(Offset point, Size size) {
+    if (size.width <= 0 || size.height <= 0 ||
+        point.dx < 0 || point.dx > size.width ||
+        point.dy < 0 || point.dy > size.height) return null;
+    final raJ2000 = (1 - point.dx / size.width) * 2 * math.pi;
+    final decJ2000 = (.5 - point.dy / size.height) * math.pi;
+    final b1875 = precess.position(raJ2000, decJ2000, 2000.0, 1875.0, 0, 0);
+    final hours = b1875.ra * 12 / math.pi;
+    final degrees = b1875.dec * 180 / math.pi;
+    for (final region in iauConstellationRegions) {
+      if (region.raLowerHours < hours && hours < region.raUpperHours &&
+          degrees > region.declinationLowerDegrees) {
+        return iauConstellationArabicNames[region.abbreviation] ??
+          iauConstellationEnglishNames[region.abbreviation] ??
+          region.abbreviation;
+      }
+    }
+    return null;
+  }
+
   Offset _skyPoint(CelestialBody body, Size size) {
     final j2000 = precess.position(body.rightAscensionRadians,
       body.declinationRadians,
@@ -1009,9 +1024,7 @@ class _ZodiacObservatoryScreenState extends State<ZodiacObservatoryScreen> {
   }
 
   Widget _selectedConstellationPanel(String name, List<CelestialBody> stars) {
-    final ids = _constellationPatterns[name]
-      ?.expand((segment) => [segment.$1, segment.$2]).toSet() ?? <String>{};
-    final members = stars.where((star) => ids.contains(star.id)).toList()
+    final members = stars.where((star) => _constellationName(star) == name).toList()
       ..sort((a, b) => a.magnitude.compareTo(b.magnitude));
     return Container(
       margin: const EdgeInsets.only(bottom: 8),
@@ -1031,7 +1044,7 @@ class _ZodiacObservatoryScreenState extends State<ZodiacObservatoryScreen> {
             icon: const Icon(Icons.close, color: Colors.white54, size: 17),
           ),
         ]),
-        const Text('رسم نجمي إرشادي؛ لا يمثل حدود الكوكبة الرسمية. حدود IAU معروضة كطبقة مستقلة.', style: TextStyle(color: Colors.white54, fontSize: 10, height: 1.5)),
+        const Text('تحديد المنطقة وفق حدود الاتحاد الفلكي الدولي IAU بإحداثيات B1875. خطوط توصيل النجوم رسم إرشادي وليست حدود المنطقة.', style: TextStyle(color: Colors.white54, fontSize: 10, height: 1.5)),
         const SizedBox(height: 6),
         if (members.isEmpty)
           const Text('لا تتوفر نجوم هذا الرسم ضمن بيانات الرصد الحالية.', style: TextStyle(color: Colors.white54, fontSize: 11))
