@@ -682,7 +682,7 @@ class _MushafScreenState extends State<MushafScreen> with TickerProviderStateMix
                         ),
                         child: Center(
                           child: Text(
-                            getVerseEndSymbol(verseNumber),
+                            glyph,
                             textAlign: TextAlign.center,
                             style: QuranTextStyles.hafsStyle(
                               color: markerColor,
