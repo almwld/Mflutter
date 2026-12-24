@@ -76,6 +76,7 @@ class _ZodiacObservatoryScreenState extends State<ZodiacObservatoryScreen> {
   List<CelestialBody> _bodies = const [];
   final Map<String, List<double>> _trajectoryHistory = <String, List<double>>{};
   String? _selectedSkyBodyId;
+  String? _selectedConstellation;
   final TransformationController _skyTransformationController = TransformationController();
   bool _showIauBoundaries = true;
   bool _showConstellationFigures = true;
@@ -887,7 +888,44 @@ class _ZodiacObservatoryScreenState extends State<ZodiacObservatoryScreen> {
                         nearest = body;
                       }
                     }
-                    if (nearest != null) setState(() => _selectedSkyBodyId = nearest!.id);
+                    String? nearestConstellation;
+                    var nearestLineDistance = 18.0;
+                    final starsById = {for (final star in stars) star.id: star};
+                    for (final entry in _constellationPatterns.entries) {
+                      for (final segment in entry.value) {
+                        final first = starsById[segment.$1];
+                        final second = starsById[segment.$2];
+                        if (first == null || second == null) continue;
+                        final a = _skyPoint(first, size);
+                        final b = _skyPoint(second, size);
+                        final delta = b - a;
+                        final lengthSquared = delta.dx * delta.dx + delta.dy * delta.dy;
+                        if (lengthSquared == 0) continue;
+                        final projection = (((point.dx - a.dx) * delta.dx +
+                          (point.dy - a.dy) * delta.dy) / lengthSquared).clamp(0.0, 1.0);
+                        final closest = a + delta * projection;
+                        final distance = (point - closest).distance;
+                        if (distance < nearestLineDistance) {
+                          nearestLineDistance = distance;
+                          nearestConstellation = entry.key;
+                        }
+                      }
+                    }
+                    if (nearestConstellation != null) {
+                      setState(() {
+                        _selectedConstellation = nearestConstellation;
+                        _selectedSkyBodyId = nearest?.id;
+                      });
+                    } else if (nearest != null) {
+                      final starConstellation = _constellationPatterns.entries
+                        .where((entry) => entry.value.any((segment) =>
+                          segment.$1 == nearest!.id || segment.$2 == nearest.id))
+                        .map((entry) => entry.key).firstOrNull;
+                      setState(() {
+                        _selectedSkyBodyId = nearest!.id;
+                        _selectedConstellation = starConstellation;
+                      });
+                    }
                   },
                   child: CustomPaint(
                     size: size,
@@ -898,6 +936,7 @@ class _ZodiacObservatoryScreenState extends State<ZodiacObservatoryScreen> {
                       currentMansionIndex: _lunarMansionIndexFromBodies(_bodies, _time),
                       epochYear: _time.year + _time.difference(DateTime(_time.year)).inDays / 365.25,
                       selectedBodyId: _selectedSkyBodyId,
+                      selectedConstellation: _selectedConstellation,
                       showBoundaries: _showIauBoundaries,
                       showFigures: _showConstellationFigures,
                       showLabels: _showStarLabels,
@@ -917,6 +956,7 @@ class _ZodiacObservatoryScreenState extends State<ZodiacObservatoryScreen> {
           _SkyLegend(color: Color(0xFFFFC45C), label: 'الكواكب'),
         ]),
         const SizedBox(height: 8),
+        if (_selectedConstellation != null) _selectedConstellationPanel(_selectedConstellation!, stars),
         if (selected != null) _selectedSkyBodyPanel(selected),
         if (selected == null)
           const Text('اختر نقطة مضيئة على الخريطة لعرض الاسم والإحداثيات والقدر والمسافة والكوكبة.', style: TextStyle(color: Colors.white38, fontSize: 10)),
@@ -960,6 +1000,43 @@ class _ZodiacObservatoryScreenState extends State<ZodiacObservatoryScreen> {
     final ra = (j2000.ra % (2 * math.pi) + 2 * math.pi) % (2 * math.pi);
     return Offset(size.width * (1 - ra / (2 * math.pi)),
       size.height * (.5 - j2000.dec / math.pi));
+  }
+
+  Widget _selectedConstellationPanel(String name, List<CelestialBody> stars) {
+    final ids = _constellationPatterns[name]
+      ?.expand((segment) => [segment.$1, segment.$2]).toSet() ?? <String>{};
+    final members = stars.where((star) => ids.contains(star.id)).toList()
+      ..sort((a, b) => a.magnitude.compareTo(b.magnitude));
+    return Container(
+      margin: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.all(11),
+      decoration: BoxDecoration(
+        color: const Color(0xFF14243A),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: const Color(0xFFFFD27A).withOpacity(.55)),
+      ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          Expanded(child: Text('كوكبة $name', style: const TextStyle(color: Color(0xFFFFD27A), fontSize: 16, fontWeight: FontWeight.bold))),
+          Text('${members.length} نجوم مرجعية', style: const TextStyle(color: Colors.white54, fontSize: 10)),
+          IconButton(
+            tooltip: 'إلغاء تحديد الكوكبة',
+            onPressed: () => setState(() => _selectedConstellation = null),
+            icon: const Icon(Icons.close, color: Colors.white54, size: 17),
+          ),
+        ]),
+        const Text('رسم نجمي إرشادي؛ لا يمثل حدود الكوكبة الرسمية. حدود IAU معروضة كطبقة مستقلة.', style: TextStyle(color: Colors.white54, fontSize: 10, height: 1.5)),
+        const SizedBox(height: 6),
+        if (members.isEmpty)
+          const Text('لا تتوفر نجوم هذا الرسم ضمن بيانات الرصد الحالية.', style: TextStyle(color: Colors.white54, fontSize: 11))
+        else
+          Wrap(spacing: 6, runSpacing: 5, children: members.map((star) => Chip(
+            visualDensity: VisualDensity.compact,
+            backgroundColor: Colors.white.withOpacity(.05),
+            label: Text('${star.nameAr} · ${star.magnitude.toStringAsFixed(1)}', style: const TextStyle(color: Colors.white70, fontSize: 10)),
+          )).toList()),
+      ]),
+    );
   }
 
   Widget _selectedSkyBodyPanel(CelestialBody body) {
@@ -1450,6 +1527,7 @@ class _ConstellationSkyPainter extends CustomPainter {
   final int? currentMansionIndex;
   final double epochYear;
   final String? selectedBodyId;
+  final String? selectedConstellation;
   final bool showBoundaries, showFigures, showLabels, showMansionAnchors;
 
   const _ConstellationSkyPainter({
@@ -1457,6 +1535,7 @@ class _ConstellationSkyPainter extends CustomPainter {
     required this.moonTrackMansionIndices, required this.skyTrajectories,
     required this.currentMansionIndex,
     required this.epochYear, required this.selectedBodyId,
+    required this.selectedConstellation,
     required this.showBoundaries, required this.showFigures,
     required this.showLabels, required this.showMansionAnchors,
   });
@@ -1574,7 +1653,11 @@ class _ConstellationSkyPainter extends CustomPainter {
         for (final segment in segments) {
           final a = points[segment.$1], b = points[segment.$2];
           if (a != null && b != null) {
-            canvas.drawLine(a, b, Paint()..color = const Color(0xFF6D86A8).withOpacity(.65)..strokeWidth = 1);
+            final selected = entry.key == selectedConstellation;
+            canvas.drawLine(a, b, Paint()
+              ..color = selected ? const Color(0xFFFFD27A) : const Color(0xFF6D86A8).withOpacity(.65)
+              ..strokeWidth = selected ? 2.8 : 1
+              ..strokeCap = StrokeCap.round);
           }
         }
       }
@@ -1628,7 +1711,7 @@ class _ConstellationSkyPainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant _ConstellationSkyPainter old) =>
     old.stars != stars || old.bodies != bodies || old.moonTrack != moonTrack || old.moonTrackMansionIndices != moonTrackMansionIndices || old.skyTrajectories != skyTrajectories || old.currentMansionIndex != currentMansionIndex ||
-    old.epochYear != epochYear || old.selectedBodyId != selectedBodyId ||
+    old.epochYear != epochYear || old.selectedBodyId != selectedBodyId || old.selectedConstellation != selectedConstellation ||
     old.showBoundaries != showBoundaries || old.showFigures != showFigures ||
     old.showLabels != showLabels || old.showMansionAnchors != showMansionAnchors;
 }
