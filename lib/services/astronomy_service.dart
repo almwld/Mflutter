@@ -188,6 +188,16 @@ class AstronomyService {
     _StarSpec('beta_psc', 'فم السمكة', 'Fum al Samakah', 23.064611, 3.8200, 4.53, 0xFFEAF2FF, null, null, 'بيتا الحوت؛ من نجوم كوكبة الحوت.'),
     _StarSpec('gamma_psc', 'جاما الحوت', 'Gamma Piscium', 23.286111, 3.2822, 3.69, 0xFFFFD6A0, null, null, 'جاما الحوت؛ من نجوم كوكبة الحوت.'),
     _StarSpec('iota_psc', 'إيوتا الحوت', 'Iota Piscium', 23.655833, 5.6263, 4.13, 0xFFEAF2FF, null, null, 'إيوتا الحوت؛ من نجوم كوكبة الحوت.'),
+
+    _StarSpec('lambda_leo', 'لامبدا الأسد', 'Lambda Leonis', 9.528667, 22.9678, 4.32, 0xFFFFD6A0, null, null, 'مرجع نجمي للطرف في الأسد.'),
+    _StarSpec('zeta_leo', 'زيتا الأسد', 'Zeta Leonis', 10.278167, 23.4173, 3.44, 0xFFEAF2FF, null, null, 'أحد نجوم جبهة الأسد.'),
+    _StarSpec('eta_leo', 'إيتا الأسد', 'Eta Leonis', 10.121889, 16.7627, 3.49, 0xFFFFE5C4, null, null, 'أحد نجوم جبهة الأسد.'),
+    _StarSpec('chi_cnc', 'خي السرطان', 'Chi Cancri', 8.904917, 27.9267, 5.14, 0xFFEAF2FF, null, null, 'مرجع نجمي للطرف في السرطان.'),
+    _StarSpec('heze', 'الهاء', 'Heze', 13.578222, -0.5958, 3.37, 0xFFEAF2FF, null, null, 'زيتا العذراء؛ نجم في كوكبة العذراء.'),
+    _StarSpec('algedi', 'الجدي', 'Algedi', 20.300889, -12.5449, 3.57, 0xFFFFD6A0, null, null, 'ألفا الجدي؛ مرجع سعد الذابح.'),
+    _StarSpec('xi_aqr', 'كسي الدلو', 'Xi Aquarii', 21.629167, -7.8542, 4.69, 0xFFEAF2FF, null, null, 'كسي الدلو؛ مرجع سعد السعود.'),
+    _StarSpec('zeta_aqr', 'زيتا الدلو', 'Zeta Aquarii', 22.480472, -0.0201, 3.65, 0xFFEAF2FF, null, null, 'زيتا الدلو؛ مرجع سعد الأخبية.'),
+    _StarSpec('eta_aqr', 'إيتا الدلو', 'Eta Aquarii', 22.589278, -0.1172, 4.02, 0xFFEAF2FF, null, null, 'إيتا الدلو؛ مرجع سعد الأخبية.'),
   ];
 
   static List<CelestialBody> calculate({
