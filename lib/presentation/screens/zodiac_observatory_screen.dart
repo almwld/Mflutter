@@ -554,6 +554,13 @@ class _ZodiacObservatoryScreenState extends State<ZodiacObservatoryScreen> {
     ]));
   }
 
+  CelestialBody? _firstBodyOfKind(CelestialKind kind) {
+    for (final body in _bodies) {
+      if (body.kind == kind) return body;
+    }
+    return null;
+  }
+
   ({LunarMansionSpec mansion, double separation})? _nearestLunarMansion(CelestialBody? moon, List<CelestialBody> stars) {
     if (moon == null) return null;
     final ra = moon.geocentricRightAscensionRadians ?? moon.rightAscensionRadians;
@@ -574,7 +581,7 @@ class _ZodiacObservatoryScreenState extends State<ZodiacObservatoryScreen> {
   }
 
   Widget _lunarMansionPanel() {
-    final moon = _bodies.where((b) => b.kind == CelestialKind.moon).firstOrNull;
+    final moon = _bodies.where((b) => b.kind == CelestialKind.moon).first;
     final stars = _bodies.where((b) => b.kind == CelestialKind.star).toList();
     final nearest = _nearestLunarMansion(moon, stars);
     return _panel(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -902,7 +909,13 @@ class _ZodiacObservatoryScreenState extends State<ZodiacObservatoryScreen> {
   Widget _panel({required Widget child}) => Container(padding: const EdgeInsets.all(15), decoration: BoxDecoration(color: const Color(0xFF101D31), borderRadius: BorderRadius.circular(17), border: Border.all(color: Colors.white10)), child: child);
 }
 
-class _AspectVisual {\n  final String first, second;\n  final int kind;\n  const _AspectVisual({required this.first, required this.second, required this.kind});\n}\n\nclass _Sign {
+class _AspectVisual {
+  final String first, second;
+  final int kind;
+  const _AspectVisual({required this.first, required this.second, required this.kind});
+}
+
+class _Sign {
   final String name, english, glyph, element, ruler, themes, balance;
   const _Sign(this.name, this.english, this.glyph, this.element, this.ruler, this.themes, this.balance);
 }
