@@ -94,6 +94,11 @@ class _ZodiacObservatoryScreenState extends State<ZodiacObservatoryScreen> {
     super.initState();
     _recalculate();
     _restoreIngressAlerts();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final events = _findUpcomingIngresses(DateTime.now());
+      if (mounted) setState(() => _upcomingIngresses = events);
+    });
     _ticker = Timer.periodic(const Duration(minutes: 1), (_) {
       final previous = _time;
       final next = DateTime.now().add(Duration(minutes: (_simulationOffsetHours * 60).round()));
@@ -576,6 +581,8 @@ class _ZodiacObservatoryScreenState extends State<ZodiacObservatoryScreen> {
       Wrap(alignment: WrapAlignment.spaceAround, runSpacing: 18, children: [for (final body in planets) _planetSphere(body, futureById[body.id])]),
       const SizedBox(height: 14),
       _orbitVisualization(planets),
+      const SizedBox(height: 12),
+      _eventTimelinePanel(),
       const SizedBox(height: 18),
       _panel(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         const Text('محاكاة الزمن', style: TextStyle(color: _gold, fontSize: 15, fontWeight: FontWeight.bold)),
@@ -658,6 +665,62 @@ class _ZodiacObservatoryScreenState extends State<ZodiacObservatoryScreen> {
       const Text('المواضع المدارية الدقيقة في المرصد الرئيسي تعتمد على حسابات Meeus وVSOP87. هذه اللوحة تقدم تصوراً بصرياً منفصلاً ولا تدّعي عرض صور فضائية حقيقية.', style: TextStyle(color: Colors.white38, fontSize: 11, height: 1.6)),
     ],
   );
+
+  void _seekToIngress(PlanetaryIngressAlert event) {
+    _simulationTimer?.cancel();
+    _simulationTimer = null;
+    final target = event.at.toLocal();
+    final offset = target.difference(DateTime.now()).inSeconds / 3600.0;
+    final previous = _time;
+    setState(() {
+      _simulationOffsetHours = offset.clamp(-720.0, 720.0).toDouble();
+      _time = target;
+      _trajectoryHistory.clear();
+      _recalculate();
+    });
+    _announceTransitions(previous, target);
+    _announceLunarMansionTransition(previous, target);
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('انتقلت المحاكاة إلى \${event.title}')),
+    );
+  }
+
+  Widget _eventTimelinePanel() {
+    final events = _upcomingIngresses.take(10).toList();
+    return _panel(child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text('الخط الزمني للعبورات', style: TextStyle(color: _gold, fontWeight: FontWeight.bold)),
+        const SizedBox(height: 4),
+        const Text('اختر حدثاً للانتقال بالمحاكاة إلى لحظة العبور المحسوبة. المواعيد تقديرية ضمن دقة نموذج المواضع.', style: TextStyle(color: Colors.white54, fontSize: 10, height: 1.5)),
+        const SizedBox(height: 8),
+        if (events.isEmpty)
+          const Text('جارٍ حساب الأحداث القادمة…', style: TextStyle(color: Colors.white54, fontSize: 11))
+        else
+          ...events.map((event) => InkWell(
+            onTap: () => _seekToIngress(event),
+            borderRadius: BorderRadius.circular(8),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
+              child: Row(
+                children: [
+                  const Icon(Icons.event, color: _gold, size: 17),
+                  const SizedBox(width: 8),
+                  Expanded(child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(event.title, style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w600)),
+                      Text(event.at.toLocal().toString().substring(0, 16), style: const TextStyle(color: Colors.white54, fontSize: 10)),
+                    ],
+                  )),
+                  const Icon(Icons.play_circle_outline, color: Colors.white54, size: 18),
+                ],
+              ),
+            ),
+          )),
+      ],
+    ));
+  }
 
   String _planetArchetype(String planet) {
     const themes = <String, String>{
@@ -1668,8 +1731,8 @@ class _ConstellationSkyPainter extends CustomPainter {
     }
 
     if (showFigures) {
-      for (final segments in _constellationPatterns.values) {
-        for (final segment in segments) {
+      for (final entry in _constellationPatterns.entries) {
+        for (final segment in entry.value) {
           final a = points[segment.$1], b = points[segment.$2];
           if (a != null && b != null) {
             final selected = entry.key == selectedConstellation;
