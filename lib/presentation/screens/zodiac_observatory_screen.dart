@@ -1517,7 +1517,7 @@ class _ConstellationSkyPainter extends CustomPainter {
         canvas.drawCircle(p, 5, Paint()..color = const Color(0xFF72BFE8)..style = PaintingStyle.stroke..strokeWidth = 1.6);
         if (currentMansionIndex != null) {
           final currentLabel = TextPainter(
-            text: TextSpan(text: 'م\${currentMansionIndex! + 1}', style: const TextStyle(color: Color(0xFFBDEBFF), fontSize: 9, fontWeight: FontWeight.bold)),
+            text: TextSpan(text: 'م${currentMansionIndex! + 1}', style: const TextStyle(color: Color(0xFFBDEBFF), fontSize: 9, fontWeight: FontWeight.bold)),
             textDirection: TextDirection.rtl,
           )..layout();
           currentLabel.paint(canvas, p + const Offset(9, 5));
