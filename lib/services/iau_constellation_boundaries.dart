@@ -4,7 +4,7 @@
 /// Boundaries are shared edges; each polyline is stored once.
 class IauConstellationBoundary {
   final String adjacentConstellations;
-  final List<(double raHours, double declinationDegrees)> points;
+  final List<(double, double)> points;
   const IauConstellationBoundary(this.adjacentConstellations, this.points);
 }
 
