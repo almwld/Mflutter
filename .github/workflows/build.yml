@@ -153,6 +153,25 @@ jobs:
                   chr(10).join(missing_permissions) + chr(10) + "    <application",
                   1,
               )
+          notification_receivers = """    <receiver
+                  android:exported="false"
+                  android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver" />
+              <receiver
+                  android:exported="false"
+                  android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationBootReceiver">
+                  <intent-filter>
+                      <action android:name="android.intent.action.BOOT_COMPLETED" />
+                      <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                      <action android:name="android.intent.action.QUICKBOOT_POWERON" />
+                      <action android:name="com.htc.intent.action.QUICKBOOT_POWERON" />
+                  </intent-filter>
+              </receiver>"""
+          if "com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver" not in manifest_text:
+              manifest_text = manifest_text.replace(
+                  "</application>",
+                  notification_receivers + chr(10) + "    </application>",
+                  1,
+              )
           manifest.write_text(manifest_text)
 
           activity_template = Path("tool/android/MainActivity.kt.template")
