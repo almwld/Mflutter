@@ -91,6 +91,7 @@ class _ZodiacObservatoryScreenState extends State<ZodiacObservatoryScreen> {
   double? _timelineCacheLatitude;
   double? _timelineCacheLongitude;
   List<_ObservatoryTimelineEvent> _timelineCache = const [];
+  int _timelineCacheIngressCount = -1;
 
 
   @override
@@ -692,7 +693,7 @@ class _ZodiacObservatoryScreenState extends State<ZodiacObservatoryScreen> {
   List<_ObservatoryTimelineEvent> _buildExtendedTimeline() {
     final now = DateTime.now();
     final cacheDay = DateTime(now.year, now.month, now.day);
-    if (_timelineCacheDay == cacheDay && _timelineCacheLatitude == _latitude && _timelineCacheLongitude == _longitude) return _timelineCache;
+    if (_timelineCacheDay == cacheDay && _timelineCacheLatitude == _latitude && _timelineCacheLongitude == _longitude && _timelineCacheIngressCount == _upcomingIngresses.length) return _timelineCache;
     final horizon = now.add(const Duration(days: 30));
     final events = <_ObservatoryTimelineEvent>[];
     var left = now;
@@ -729,7 +730,7 @@ class _ZodiacObservatoryScreenState extends State<ZodiacObservatoryScreen> {
         final aspectIndex = int.tryParse(parts.last) ?? 0;
         events.add(_ObservatoryTimelineEvent(title: 'اقتراب اتصال ${aspectNames[aspectIndex]}: $names', detail: 'دخل الهامش الزاوي البالغ درجة واحدة؛ وقت العبور تقديري بدقة النموذج.', at: hi, kind: _TimelineEventKind.aspect));
       }
-      left = right; leftBodies = rightBodies; leftMansion = rightMansion; leftAspects = rightAspects;
+      left = right; leftMansion = rightMansion; leftAspects = rightAspects;
     }
     events.addAll(_upcomingIngresses.map((e) => _ObservatoryTimelineEvent(title: e.title, detail: 'عبور حدّ البرج الاستوائي المحسوب.', at: e.at, kind: _TimelineEventKind.ingress)).where((e) => e.at.isAfter(now) && !e.at.isAfter(horizon)));
     events.sort((x, y) => x.at.compareTo(y.at));
