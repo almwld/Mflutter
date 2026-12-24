@@ -11,6 +11,7 @@ import '../../models/celestial_body.dart';
 import '../../services/astronomy_service.dart';
 import '../../services/planetary_alert_service.dart';
 import '../../services/nucleus_service.dart';
+import '../../services/lunar_mansion_catalog.dart';
 
 const _zodiac = <_Sign>[
   _Sign('الحمل', 'Aries', '♈', 'النار', 'المريخ', 'المبادرة والشجاعة والبدايات', 'اندفاع سريع؛ يفيده التمهّل ومراجعة الأولويات.'),
@@ -411,6 +412,7 @@ class _ZodiacObservatoryScreenState extends State<ZodiacObservatoryScreen> {
           _zodiacView(),
           _clockView(),
           _assistantView(planets),
+          _constellationsView(),
         ])),
       ]),
     );
@@ -419,7 +421,7 @@ class _ZodiacObservatoryScreenState extends State<ZodiacObservatoryScreen> {
   Widget _tabs() => Padding(
     padding: const EdgeInsets.fromLTRB(10, 6, 10, 10),
     child: Row(children: [
-      _tabButton(0, 'الكواكب'), _tabButton(1, 'الأبراج'), _tabButton(2, 'الساعة'), _tabButton(3, 'المساعد الذكي'),
+      _tabButton(0, 'الكواكب'), _tabButton(1, 'الأبراج'), _tabButton(2, 'الساعة'), _tabButton(3, 'المساعد'), _tabButton(4, 'الكوكبات'),
     ]),
   );
 
@@ -444,6 +446,8 @@ class _ZodiacObservatoryScreenState extends State<ZodiacObservatoryScreen> {
       const Text('تصوير كروي إيضاحي بتظليل حجمي؛ الأحجام والألوان ليست مقياساً نسبياً للمسافات الحقيقية.', style: TextStyle(color: Colors.white54, fontSize: 11)),
       const SizedBox(height: 18),
       Wrap(alignment: WrapAlignment.spaceAround, runSpacing: 18, children: [for (var i = 0; i < planets.length; i++) _planetSphere(planets[i], i)]),
+      const SizedBox(height: 14),
+      _orbitVisualization(planets),
       const SizedBox(height: 18),
       _panel(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         const Text('محاكاة الزمن', style: TextStyle(color: _gold, fontSize: 15, fontWeight: FontWeight.bold)),
@@ -508,6 +512,117 @@ class _ZodiacObservatoryScreenState extends State<ZodiacObservatoryScreen> {
     ],
   );
 
+  String _aspectInterpretation(String aspect) {
+    switch (aspect) {
+      case 'اقتران': return 'يرمز تقليدياً إلى تركيز موضوعي أو بداية دورة مشتركة؛ لا يثبت تأثيراً سببياً.';
+      case 'تسديس': return 'يرمز إلى فرصة تعاون أو تيسير؛ وهو وصف رمزي لا تنبؤ.';
+      case 'تربيع': return 'يرمز إلى توتر أو تعارض بين موضوعين يستدعيان الموازنة؛ لا يعني وقوع ضرر.';
+      case 'تثليث': return 'يرمز إلى الانسجام وسهولة الجمع بين الموضوعين؛ ليس ضماناً لنتيجة.';
+      case 'مقابلة': return 'ترمز إلى قطبين متقابلين أو حاجة إلى موازنة؛ لا تعني مواجهة حتمية.';
+      default: return 'زاوية هندسية بين اتجاهين سماويين.';
+    }
+  }
+
+  Widget _orbitVisualization(List<CelestialBody> planets) {
+    final positions = <String, double>{
+      for (final body in planets)
+        body.id: (_eclipticLongitude(body, _time) * 180 / math.pi + 360) % 360,
+    };
+    final aspects = <_AspectVisual>[];
+    const targets = <(double, int)>[(0, 0), (60, 1), (90, 2), (120, 3), (180, 4)];
+    for (var i = 0; i < planets.length; i++) {
+      for (var j = i + 1; j < planets.length; j++) {
+        final separation = _angularSeparation(
+          positions[planets[i].id]! * math.pi / 180,
+          positions[planets[j].id]! * math.pi / 180,
+        );
+        for (final target in targets) {
+          if ((separation - target.$1).abs() <= 6) {
+            aspects.add(_AspectVisual(first: planets[i].id, second: planets[j].id, kind: target.$2));
+            break;
+          }
+        }
+      }
+    }
+    return _panel(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      const Text('المشهد المداري والاتصالات', style: TextStyle(color: _gold, fontWeight: FontWeight.bold)),
+      const SizedBox(height: 4),
+      const Text('إسقاط تخطيطي للطول الكسوفي؛ لا يمثل المسافات أو أحجام المدارات الحقيقية.', style: TextStyle(color: Colors.white54, fontSize: 10)),
+      const SizedBox(height: 8),
+      SizedBox(height: 245, width: double.infinity, child: CustomPaint(painter: _OrbitAspectPainter(longitudes: positions, aspects: aspects))),
+      Text('الاتصالات الهندسية الحالية ضمن هامش 6°: ${aspects.length}', style: const TextStyle(color: Colors.white60, fontSize: 11)),
+    ]));
+  }
+
+  ({LunarMansionSpec mansion, double separation})? _nearestLunarMansion(CelestialBody? moon, List<CelestialBody> stars) {
+    if (moon == null) return null;
+    final ra = moon.geocentricRightAscensionRadians ?? moon.rightAscensionRadians;
+    final dec = moon.geocentricDeclinationRadians ?? moon.declinationRadians;
+    final byId = {for (final star in stars) star.id: star};
+    ({LunarMansionSpec mansion, double separation})? best;
+    for (final mansion in arabicLunarMansions) {
+      for (final id in mansion.anchorStarIds) {
+        final star = byId[id];
+        if (star == null) continue;
+        final dot = math.sin(dec) * math.sin(star.declinationRadians) +
+            math.cos(dec) * math.cos(star.declinationRadians) * math.cos(ra - star.rightAscensionRadians);
+        final angle = math.acos(dot.clamp(-1.0, 1.0).toDouble()) * 180 / math.pi;
+        if (best == null || angle < best.separation) best = (mansion: mansion, separation: angle);
+      }
+    }
+    return best;
+  }
+
+  Widget _lunarMansionPanel() {
+    final moon = _bodies.where((b) => b.kind == CelestialKind.moon).firstOrNull;
+    final stars = _bodies.where((b) => b.kind == CelestialKind.star).toList();
+    final nearest = _nearestLunarMansion(moon, stars);
+    return _panel(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      const Text('منازل القمر العربية', style: TextStyle(color: _gold, fontWeight: FontWeight.bold)),
+      const SizedBox(height: 6),
+      Text(nearest == null
+          ? 'لا يتوفر نجم مرجعي كافٍ لمطابقة موقع القمر.'
+          : 'أقرب مرجع نجمي متاح: المنزل ${nearest.mansion.number} — ${nearest.mansion.name}، ${nearest.mansion.asterism}، بفاصل زاوي ${nearest.separation.toStringAsFixed(1)}°.',
+        style: const TextStyle(color: Colors.white70, fontSize: 12, height: 1.6)),
+      const SizedBox(height: 4),
+      const Text('مطابقة تراثية تقريبية اعتماداً على النجوم المرجعية المدرجة، وليست حدوداً فلكية معيارية.', style: TextStyle(color: Colors.white38, fontSize: 10)),
+    ]));
+  }
+
+  Widget _constellationsView() {
+    final stars = _bodies.where((b) => b.kind == CelestialKind.star).toList();
+    final available = stars.map((s) => s.id).toSet();
+    return ListView(padding: const EdgeInsets.all(16), children: [
+      const Text('الكوكبات ومنازل القمر', style: TextStyle(color: _gold, fontSize: 21, fontWeight: FontWeight.bold)),
+      const SizedBox(height: 5),
+      const Text('خريطة إحداثية استوائية للنجوم المدرجة في فهرس المرصد. خطوط الكوكبات توضيحية وليست حدود IAU الرسمية.', style: TextStyle(color: Colors.white54, fontSize: 11, height: 1.6)),
+      const SizedBox(height: 12),
+      _panel(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const Text('خريطة النجوم', style: TextStyle(color: _gold, fontWeight: FontWeight.bold)),
+        const SizedBox(height: 8),
+        SizedBox(height: 260, width: double.infinity, child: CustomPaint(painter: _ConstellationSkyPainter(stars: stars))),
+        const Text('الإسقاط لا يعبّر عن المسافات ثلاثية الأبعاد.', style: TextStyle(color: Colors.white38, fontSize: 10)),
+      ])),
+      const SizedBox(height: 12),
+      _lunarMansionPanel(),
+      const SizedBox(height: 12),
+      _panel(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const Text('المنازل العربية الثمانية والعشرون', style: TextStyle(color: _gold, fontWeight: FontWeight.bold)),
+        const SizedBox(height: 8),
+        ...arabicLunarMansions.map((m) {
+          final ids = m.anchorStarIds.where(available.contains).toList();
+          return Padding(padding: const EdgeInsets.symmetric(vertical: 5), child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            SizedBox(width: 25, child: Text('${m.number}.', style: const TextStyle(color: _gold, fontSize: 11))),
+            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('${m.name} — ${m.asterism}', style: const TextStyle(color: Colors.white70, fontSize: 11)),
+              Text(ids.isEmpty ? m.note : 'المراجع المتاحة: ${ids.join('، ')}', style: const TextStyle(color: Colors.white38, fontSize: 10, height: 1.4)),
+            ])),
+          ]));
+        }),
+      ])),
+    ]);
+  }
+
   double _ascendantLongitude() {
     final utc = _time.toUtc();
     final jd = utc.millisecondsSinceEpoch / 86400000.0 + 2440587.5;
@@ -559,6 +674,8 @@ class _ZodiacObservatoryScreenState extends State<ZodiacObservatoryScreen> {
       const Text('الأبراج الاستوائية مقاطع حسابية من 30° على دائرة الكسوف، وليست هي كوكبات النجوم ذات الحدود غير المتساوية.', style: TextStyle(color: Colors.white54, fontSize: 11, height: 1.5)),
       const SizedBox(height: 14),
       SizedBox(height: 290, child: CustomPaint(painter: _ZodiacWheelPainter(selected: _selectedSign))),
+      const SizedBox(height: 12),
+      _lunarMansionPanel(),
       const SizedBox(height: 12),
       Wrap(spacing: 8, runSpacing: 8, children: List.generate(12, (i) => ChoiceChip(label: Text('${_zodiac[i].glyph} ${_zodiac[i].name}'), selected: i == _selectedSign, onSelected: (_) => setState(() => _selectedSign = i), selectedColor: _gold.withOpacity(.2), labelStyle: TextStyle(color: i == _selectedSign ? _gold : Colors.white70)))),
       const SizedBox(height: 14),
@@ -678,7 +795,8 @@ class _ZodiacObservatoryScreenState extends State<ZodiacObservatoryScreen> {
           if (orb <= 6) {
             aspectLines.add(
               '${planets[i].nameAr} — ${planets[j].nameAr}: ${target.$2} '
-              '(${separation.toStringAsFixed(1)}°، هامش ${orb.toStringAsFixed(1)}°)',
+              '(${separation.toStringAsFixed(1)}°، هامش ${orb.toStringAsFixed(1)}°). '
+              'قراءة رمزية: ${_aspectInterpretation(target.$2)}',
             );
             break;
           }
@@ -784,7 +902,7 @@ class _ZodiacObservatoryScreenState extends State<ZodiacObservatoryScreen> {
   Widget _panel({required Widget child}) => Container(padding: const EdgeInsets.all(15), decoration: BoxDecoration(color: const Color(0xFF101D31), borderRadius: BorderRadius.circular(17), border: Border.all(color: Colors.white10)), child: child);
 }
 
-class _Sign {
+class _AspectVisual {\n  final String first, second;\n  final int kind;\n  const _AspectVisual({required this.first, required this.second, required this.kind});\n}\n\nclass _Sign {
   final String name, english, glyph, element, ruler, themes, balance;
   const _Sign(this.name, this.english, this.glyph, this.element, this.ruler, this.themes, this.balance);
 }
@@ -826,6 +944,91 @@ class _SpherePainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _SpherePainter old) => old.color != color || old.phase != phase || old.saturn != saturn;
+}
+
+class _OrbitAspectPainter extends CustomPainter {
+  final Map<String, double> longitudes;
+  final List<_AspectVisual> aspects;
+  const _OrbitAspectPainter({required this.longitudes, required this.aspects});
+  static const colors = <Color>[Color(0xFFE7C985), Color(0xFF73C8E8), Color(0xFFE68B78), Color(0xFF91C99A), Color(0xFFB69AE8)];
+  static const planetColors = <String, Color>{
+    'sun': Color(0xFFFFC45C), 'moon': Color(0xFFDCE4F2), 'mercury': Color(0xFFAAA9A2),
+    'venus': Color(0xFFE4C58B), 'mars': Color(0xFFC65D45), 'jupiter': Color(0xFFD9A878), 'saturn': Color(0xFFC9B48A),
+  };
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = Offset(size.width / 2, size.height / 2);
+    final radius = math.min(size.width * .42, size.height * .42);
+    for (var i = 1; i <= 4; i++) {
+      canvas.drawCircle(center, radius * i / 4, Paint()..color = Colors.white.withOpacity(.10)..style = PaintingStyle.stroke..strokeWidth = .7);
+    }
+    canvas.drawCircle(center, 8, Paint()..color = planetColors['sun']!);
+    final points = <String, Offset>{};
+    final entries = longitudes.entries.toList();
+    for (var i = 0; i < entries.length; i++) {
+      final e = entries[i], angle = (e.value - 90) * math.pi / 180;
+      final orbit = radius * (.36 + (i % 4) * .16);
+      points[e.key] = Offset(center.dx + math.cos(angle) * orbit, center.dy + math.sin(angle) * orbit);
+    }
+    for (final a in aspects) {
+      final p = points[a.first], q = points[a.second];
+      if (p != null && q != null) canvas.drawLine(p, q, Paint()..color = colors[a.kind].withOpacity(.75)..strokeWidth = 1.2);
+    }
+    for (final e in points.entries) {
+      final color = planetColors[e.key] ?? Colors.white;
+      canvas.drawCircle(e.value, 5, Paint()..color = color);
+      final label = switch (e.key) {'sun' => 'شمس', 'moon' => 'قمر', 'mercury' => 'عطارد', 'venus' => 'زهرة', 'mars' => 'مريخ', 'jupiter' => 'مشتري', 'saturn' => 'زحل', _ => e.key};
+      final tp = TextPainter(text: TextSpan(text: label, style: const TextStyle(color: Colors.white70, fontSize: 9)), textDirection: TextDirection.rtl)..layout(maxWidth: 40);
+      tp.paint(canvas, e.value + const Offset(7, -7));
+    }
+  }
+  @override
+  bool shouldRepaint(covariant _OrbitAspectPainter old) => old.longitudes.toString() != longitudes.toString() || old.aspects.length != aspects.length || old.aspects.toString() != aspects.toString();
+}
+
+const _constellationPatterns = <String, List<String>>{
+  'الجبار': ['betelgeuse', 'alnilam', 'alnitak', 'mintaka', 'rigel', 'saiph'],
+  'الدب الأكبر': ['dubhe', 'merak', 'phecda', 'megrez', 'alioth', 'mizar', 'alkaid'],
+  'ذات الكرسي': ['schedar', 'caph', 'gamma_cas', 'ruchbah', 'segin'],
+  'التوأمان': ['castor', 'pollux'],
+  'الأسد': ['regulus', 'algieba', 'denebola'],
+  'العقرب': ['antares', 'shaula', 'sargas'],
+  'العقاب': ['alshain', 'altair', 'tarazed'],
+  'القيثارة': ['vega', 'sheliak', 'sulafat'],
+};
+
+class _ConstellationSkyPainter extends CustomPainter {
+  final List<CelestialBody> stars;
+  const _ConstellationSkyPainter({required this.stars});
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.drawRect(Offset.zero & size, Paint()..color = const Color(0xFF091426));
+    final points = <String, Offset>{};
+    for (final s in stars) {
+      final ra = s.rightAscensionRadians % (2 * math.pi);
+      points[s.id] = Offset(size.width * (1 - ra / (2 * math.pi)), size.height * (.5 - s.declinationRadians / math.pi));
+    }
+    for (final ids in _constellationPatterns.values) {
+      final found = ids.where(points.containsKey).toList();
+      for (var i = 1; i < found.length; i++) {
+        canvas.drawLine(points[found[i - 1]]!, points[found[i]]!, Paint()..color = const Color(0xFF6D86A8).withOpacity(.65)..strokeWidth = 1);
+      }
+    }
+    for (final s in stars) {
+      final p = points[s.id]!;
+      final r = (4.2 - s.magnitude * .55).clamp(1.1, 4.5).toDouble();
+      canvas.drawCircle(p, r + 2, Paint()..color = s.color.withOpacity(.12)..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3));
+      canvas.drawCircle(p, r, Paint()..color = s.color);
+    }
+    for (final e in _constellationPatterns.entries) {
+      final ids = e.value.where(points.containsKey).toList();
+      if (ids.isEmpty) continue;
+      final tp = TextPainter(text: TextSpan(text: e.key, style: const TextStyle(color: Color(0xFFB8C7DC), fontSize: 9)), textDirection: TextDirection.rtl)..layout(maxWidth: 65);
+      tp.paint(canvas, points[ids.first]! + const Offset(4, 4));
+    }
+  }
+  @override
+  bool shouldRepaint(covariant _ConstellationSkyPainter old) => old.stars != stars;
 }
 
 class _ZodiacWheelPainter extends CustomPainter {
