@@ -312,7 +312,8 @@ class _ZodiacObservatoryScreenState extends State<ZodiacObservatoryScreen> {
 
   Widget _clockView() {
     final now = _time;
-    final ruler = _chaldean[(now.hour + now.weekday * 3) % 7];
+    final planetaryHour = _planetaryHourIndex(now);
+    final ruler = _chaldean[planetaryHour];
     return ListView(padding: const EdgeInsets.all(16), children: [
       const Text('الساعة الكوكبية', style: TextStyle(color: _gold, fontSize: 22, fontWeight: FontWeight.bold)),
       const SizedBox(height: 8),
@@ -321,6 +322,8 @@ class _ZodiacObservatoryScreenState extends State<ZodiacObservatoryScreen> {
         const SizedBox(height: 10),
         Text(ruler, style: const TextStyle(color: _gold, fontSize: 32, fontWeight: FontWeight.bold)),
         Text(now.toLocal().toString().substring(0, 16), style: const TextStyle(color: Colors.white70)),
+        const SizedBox(height: 5),
+        Text('الساعة الكوكبية رقم ${planetaryHour + 1} من 24', style: const TextStyle(color: Colors.white54, fontSize: 11)),
       ])),
       const SizedBox(height: 12),
       _panel(child: const Text('تُقدّر أوقات الشروق والغروب بخوارزمية شمسية قياسية مع تصحيح الانكسار عند الأفق، ثم تُقسم الفترتان إلى 12 ساعة نهارية و12 ليلية وفق ترتيب الكواكب التقليدي. قرب الدائرة القطبية قد لا تكون النتيجة صالحة.', style: TextStyle(color: Colors.white60, fontSize: 12, height: 1.7))),
@@ -405,7 +408,9 @@ class _ZodiacWheelPainter extends CustomPainter {
     for (var i = 0; i < 12; i++) {
       final start = -math.pi / 2 + i * math.pi / 6;
       final rect = Rect.fromCircle(center: c, radius: r);
-      final sectorPaint = Paint()..color = i == selected ? const Color(0xFF8D7442).withOpacity(.6) : const Color(0xFF23334A);\n      sectorPaint.style = PaintingStyle.fill;\n      canvas.drawArc(rect, start, math.pi / 6, true, sectorPaint);
+      final sectorPaint = Paint()..color = i == selected ? const Color(0xFF8D7442).withOpacity(.6) : const Color(0xFF23334A);
+      sectorPaint.style = PaintingStyle.fill;
+      canvas.drawArc(rect, start, math.pi / 6, true, sectorPaint);
       final a = start + math.pi / 12;
       final tp = TextPainter(text: TextSpan(text: _zodiac[i].glyph, style: TextStyle(fontSize: 21, color: i == selected ? const Color(0xFFFFE1A0) : Colors.white70)), textDirection: TextDirection.ltr)..layout();
       tp.paint(canvas, Offset(c.dx + math.cos(a) * r * .72 - tp.width / 2, c.dy + math.sin(a) * r * .72 - tp.height / 2));
