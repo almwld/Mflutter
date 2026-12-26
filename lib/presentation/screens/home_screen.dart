@@ -41,6 +41,7 @@ import 'community_screen.dart';
 import 'challenges_screen.dart';
 import 'leaderboard_screen.dart';
 import 'planets_screen.dart';
+import 'quran/dot_matrix_cosmos_screen.dart';
 import 'letters_screen.dart';
 import 'prayer_times_screen.dart';
 import 'dhikr_screen.dart';
@@ -535,6 +536,7 @@ class _MoreScreenState extends State<MoreScreen> {
       ('المجتمع', Icons.groups_rounded, const CommunityScreen()),
       ('التحديات', Icons.flag_outlined, const ChallengesScreen()),
       ('لوحة المتصدرين', Icons.leaderboard_rounded, const LeaderboardScreen()),
+      ('كون القرآن النجمي', Icons.blur_on_rounded, const DotMatrixCosmosScreen()),
       ('علم الكواكب', Icons.public_rounded, const PlanetsScreen()),
       ('علم الحروف', Icons.abc_rounded, const LettersScreen()),
     ];
