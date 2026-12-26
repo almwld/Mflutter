@@ -204,4 +204,11 @@ void main() {
     });
   });
 
+  test('download progress reports a bounded fraction only with a known total', () {
+    expect(const GgufDownloadProgress(50, 100).fraction, 0.5);
+    expect(const GgufDownloadProgress(150, 100).fraction, 1.0);
+    expect(const GgufDownloadProgress(50, null).fraction, isNull);
+    expect(const GgufDownloadProgress(50, 0).fraction, isNull);
+  });
+
 }
