@@ -179,35 +179,6 @@ class _PrayerCountdownCardState extends State<PrayerCountdownCard> {
     return next;
   }
 
-  Future<void> _publishWidget(
-    Map<String, dynamic> values,
-    Object? nextDayFajr,
-    DateTime now,
-  ) async {
-    final next = _nextPrayer(values, now);
-    final at = next ?? _at(now.add(const Duration(days: 1)), nextDayFajr);
-    final name = next == null
-        ? 'الفجر'
-        : labels.entries
-            .firstWhere((entry) => _at(now, values[entry.key]) == next)
-            .value;
-    await HomeWidget.saveWidgetData<String>('prayer_widget_timings', jsonEncode(values));
-    await HomeWidget.saveWidgetData<String>('prayer_widget_tomorrow_fajr', _clock(nextDayFajr));
-    await HomeWidget.saveWidgetData<String>('prayer_widget_title', 'الصلاة القادمة');
-    await HomeWidget.saveWidgetData<String>('prayer_widget_name', name);
-    await HomeWidget.saveWidgetData<String>(
-      'prayer_widget_time',
-      at == null
-          ? '--:--'
-          : '${at.hour.toString().padLeft(2, '0')}:${at.minute.toString().padLeft(2, '0')}',
-    );
-    await HomeWidget.saveWidgetData<String>(
-      'prayer_widget_date',
-      '${at?.day ?? now.day}/${at?.month ?? now.month}/${at?.year ?? now.year}',
-    );
-    await HomeWidget.updateWidget(name: 'PrayerTimesWidgetProvider');
-  }
-
   @override
   void dispose() {
     ticker?.cancel();
