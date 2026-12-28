@@ -50,6 +50,8 @@ import 'letters_screen.dart';
 import 'star_sky_screen.dart';
 import 'video_studio_screen.dart';
 import 'luma_template_gallery_screen.dart';
+import 'islamic_companion_screen.dart';
+import 'islamic_hub_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -434,6 +436,8 @@ class _MushafHome extends StatelessWidget {
       ('مرصد Star Walk', Icons.nights_stay_rounded, const SkyAtlasScreen()),
       ('التدبر والبصائر', Icons.lightbulb_outline_rounded, const InsightScreen()),
       ('الأسماء الحسنى', Icons.mosque_outlined, const DivineNamesScreen()),
+      ('المركز الإسلامي', Icons.mosque_rounded, const IslamicHubScreen()),
+      ('رفيقي الإيماني', Icons.nightlight_round, const IslamicCompanionScreen()),
       ('الآيات العظيمة', Icons.star_outline_rounded, const GreatVersesScreen()),
       ('الوكلاء', Icons.psychology_alt_rounded, const AgentsScreen()),
       ('مستكشف المعرفة', Icons.auto_stories_rounded, const OccultExplorerScreen()),
