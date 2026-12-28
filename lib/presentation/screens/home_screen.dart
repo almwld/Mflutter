@@ -604,6 +604,8 @@ class _MoreScreenState extends State<MoreScreen> {
       ('مستكشف المعرفة', Icons.auto_stories_rounded, const OccultExplorerScreen()),
       ('التدبر', Icons.lightbulb_outline_rounded, const InsightScreen()),
       ('الأسماء الحسنى', Icons.mosque_outlined, const DivineNamesScreen()),
+      ('المركز الإسلامي', Icons.mosque_rounded, const IslamicHubScreen()),
+      ('رفيقي الإيماني', Icons.nightlight_round, const IslamicCompanionScreen()),
       ('المفضلة', Icons.bookmark_outline_rounded, const FavoritesScreen()),
       ('الآيات العظيمة', Icons.star_outline_rounded, const GreatVersesScreen()),
       ('الإحصائيات', Icons.insights_rounded, const StatsScreen()),
