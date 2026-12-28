@@ -5,6 +5,7 @@ import 'dart:math' as math;
 import 'package:camera/camera.dart';
 import 'package:face_detection_tflite/face_detection_tflite.dart';
 import 'package:flutter/material.dart';
+import 'package:permission_handler/permission_handler.dart';
 import 'package:sensors_plus/sensors_plus.dart';
 
 import '../../../core/constants/app_colors.dart';
@@ -81,30 +82,44 @@ class _GazeTrackingScreenState extends State<GazeTrackingScreen>
     final generation = ++_generation;
     if (mounted) setState(() { _loading = true; _error = null; });
     await _releaseCamera();
+    FaceDetector? detector;
+    CameraController? camera;
     try {
+      final permission = await Permission.camera.request();
+      if (!permission.isGranted) {
+        final detail = permission.isPermanentlyDenied
+            ? 'إذن الكاميرا مرفوض نهائياً. افتح إعدادات التطبيق واسمح باستخدام الكاميرا.'
+            : 'يحتاج تتبع النظر إلى إذن الكاميرا. اسمح به ثم أعد المحاولة.';
+        throw StateError(detail);
+      }
+
       await _fusion.load();
-      final detector = await FaceDetector.create(model: FaceDetectionModel.frontCamera);
+      detector = await FaceDetector.create(model: FaceDetectionModel.frontCamera);
       final cameras = await availableCameras();
       final front = cameras.where((c) => c.lensDirection == CameraLensDirection.front);
       final info = front.isNotEmpty ? front.first : (cameras.isEmpty ? null : cameras.first);
-      if (info == null) throw StateError('لم يتم العثور على كاميرا.');
-      final camera = CameraController(
+      if (info == null) throw StateError('لم يتم العثور على كاميرا أمامية أو خلفية.');
+
+      final cameraController = CameraController(
         info,
         ResolutionPreset.medium,
         enableAudio: false,
         imageFormatGroup: ImageFormatGroup.yuv420,
       );
-      await camera.initialize();
+      camera = cameraController;
+      await cameraController.initialize();
       if (!mounted || generation != _generation) {
-        await camera.dispose();
+        await cameraController.dispose();
         await detector.dispose();
         return;
       }
-      _camera = camera;
+      _camera = cameraController;
       _detector = detector;
       setState(() => _loading = false);
       if (_tracking) await _startStream();
     } catch (error) {
+      await camera?.dispose();
+      await detector?.dispose();
       if (mounted && generation == _generation) {
         setState(() { _loading = false; _error = 'تعذر تهيئة تتبع النظر المحلي: $error'; });
       }
@@ -171,8 +186,28 @@ class _GazeTrackingScreenState extends State<GazeTrackingScreen>
     _dwellNoticeShown = false;
   }
 
+  CameraFrameRotation? _rotationForFrame(CameraImage image) {
+    final camera = _camera;
+    if (camera == null) return null;
+    return rotationForFrame(
+      width: image.width,
+      height: image.height,
+      sensorOrientation: camera.description.sensorOrientation,
+      isFrontCamera: camera.description.lensDirection == CameraLensDirection.front,
+      deviceOrientation: camera.value.deviceOrientation,
+    );
+  }
+
+  Face _largestFace(List<Face> faces) {
+    return faces.reduce((a, b) =>
+        a.boundingBox.width * a.boundingBox.height >=
+                b.boundingBox.width * b.boundingBox.height
+            ? a
+            : b);
+  }
+
   Future<void> _processFrame(CameraImage image) async {
-    if (_processing || !_tracking || !mounted || _detector == null) return;
+    if (_processing || !_tracking || !mounted || _detector == null || _camera == null) return;
     if (_viewSize.isEmpty) {
       _rejectFrame();
       return;
@@ -180,14 +215,17 @@ class _GazeTrackingScreenState extends State<GazeTrackingScreen>
     _processing = true;
     try {
       final faces = await _detector!.detectFacesFromCameraImage(
-        image, mode: FaceDetectionMode.full, maxDim: 640,
+        image,
+        rotation: _rotationForFrame(image),
+        mode: FaceDetectionMode.full,
+        maxDim: 640,
       );
       if (!mounted) return;
       if (faces.isEmpty) {
         _rejectFrame();
         return;
       }
-      final eyes = faces.first.eyes;
+      final eyes = _largestFace(faces).eyes;
       final leftEye = eyes?.leftEye;
       final rightEye = eyes?.rightEye;
       final leftX = _eyeRatio(leftEye, true);
