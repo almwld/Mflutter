@@ -1,0 +1,83 @@
+name: Upload historical Mudabbir APK to Appetize
+
+on:
+  workflow_dispatch:
+    inputs:
+      source_run_id:
+        description: "GitHub Actions run ID for a successful Mudabbir Build (run #2053 or newer)"
+        required: true
+        type: string
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  upload:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Validate source build
+        id: source
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_RUN_ID: ${{ inputs.source_run_id }}
+          REPOSITORY: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          if ! [[ "$SOURCE_RUN_ID" =~ ^[0-9]+$ ]]; then
+            echo "::error::source_run_id must be a numeric GitHub Actions run ID."
+            exit 1
+          fi
+          run_json="$(gh api "repos/$REPOSITORY/actions/runs/$SOURCE_RUN_ID")"
+          run_number="$(jq -r '.run_number' <<< "$run_json")"
+          branch="$(jq -r '.head_branch' <<< "$run_json")"
+          status="$(jq -r '.status' <<< "$run_json")"
+          conclusion="$(jq -r '.conclusion' <<< "$run_json")"
+          workflow_name="$(jq -r '.name' <<< "$run_json")"
+          if [[ "$run_number" -lt 2053 || "$branch" != "recovery/unified-three-months-2026-12-16" || "$status" != "completed" || "$conclusion" != "success" || "$workflow_name" != "Mudabbir Build" ]]; then
+            echo "::error::Source must be a successful Mudabbir Build on the recovery branch, run #2053 or newer."
+            exit 1
+          fi
+          echo "run_number=$run_number" >> "$GITHUB_OUTPUT"
+          echo "Validated Mudabbir build #$run_number."
+
+      - name: Download ARM64 APK from source build
+        uses: actions/download-artifact@v4
+        with:
+          name: mudabbir-arm64-v8a
+          path: ./historical-apk
+          run-id: ${{ inputs.source_run_id }}
+          github-token: ${{ github.token }}
+
+      - name: Verify APK
+        run: |
+          test -s ./historical-apk/app-arm64-v8a-release.apk || {
+            echo "::error::ARM64 APK artifact is missing or empty."
+            exit 1
+          }
+
+      - name: Upload historical APK to Appetize
+        id: appetize
+        uses: appetizeio/github-action-appetize@v1.1.0
+        with:
+          apiToken: ${{ secrets.APPETIZE_API_TOKEN }}
+          publicKey: ${{ secrets.APPETIZE_PUBLIC_KEY }}
+          appFile: ./historical-apk/app-arm64-v8a-release.apk
+          platform: android
+          note: "Mudabbir historical ARM64 release - build #${{ steps.source.outputs.run_number }} - source run ${{ inputs.source_run_id }}"
+          buttonText: "Open Mudabbir"
+          postSessionButtonText: "Restart Mudabbir"
+
+      - name: Publish Appetize link
+        if: ${{ success() }}
+        env:
+          APPETIZE_BUILD_ID: ${{ steps.appetize.outputs.publicKey }}
+          BUILD_NUMBER: ${{ steps.source.outputs.run_number }}
+        run: |
+          {
+            echo "## Mudabbir historical Appetize upload"
+            echo
+            echo "Source build: #$BUILD_NUMBER"
+            echo
+            echo "[Open Mudabbir in Appetize](https://appetize.io/app/$APPETIZE_BUILD_ID)"
+          } >> "$GITHUB_STEP_SUMMARY"
