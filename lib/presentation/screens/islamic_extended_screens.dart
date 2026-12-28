@@ -137,7 +137,6 @@ class IslamicPrayerNotificationService {
               category: AndroidNotificationCategory.alarm,
             ),
           ),
-          uiLocalNotificationDateInterpretation: UILocalNotificationDateInterpretation.absoluteTime,
           androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
           payload: entry.key,
         );
