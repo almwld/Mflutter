@@ -60,8 +60,13 @@ class _SkyObserverScreenState extends State<SkyObserverScreen> with WidgetsBindi
     _gyroSub=gyroscopeEventStream().listen((e){
       final now=DateTime.now();
       if(_gyroAt!=null&&_gyroInitialized){
-        final dt=now.difference(_gyroAt!).inMicroseconds/1000000;
-        _gyroHeading=(_gyroHeading+e.z*dt*180/math.pi+360)%360;
+        // Ignore long scheduling gaps and soften angular velocity so the
+        // telescope overlay follows deliberate hand movement instead of
+        // jumping after delayed sensor callbacks.
+        final elapsed=now.difference(_gyroAt!).inMicroseconds/1000000;
+        final dt=elapsed.clamp(0.0,0.1).toDouble();
+        const gyroSensitivity=0.45;
+        _gyroHeading=(_gyroHeading+e.z*dt*gyroSensitivity*180/math.pi+360)%360;
       }
       _gyroAt=now;
       _updateOrientation();
@@ -75,7 +80,7 @@ class _SkyObserverScreenState extends State<SkyObserverScreen> with WidgetsBindi
     final magnetic=(math.atan2(hy,hx)*180/math.pi+360)%360;
     if(!_gyroInitialized){_gyroHeading=magnetic;_gyroInitialized=true;}
     final correction=(magnetic-_gyroHeading+540)%360-180;
-    _gyroHeading=(_gyroHeading+correction*.06+360)%360;
+    _gyroHeading=(_gyroHeading+correction*.08+360)%360;
     final h=_gyroHeading;
     final p=pitch*180/math.pi;
     if(!mounted)return;
